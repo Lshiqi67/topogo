@@ -2,3 +2,5 @@ node_modules/
 archive/cube-room/data/
 archive/cube-room/dist/
 test-results/
+training-runs/
+__pycache__/

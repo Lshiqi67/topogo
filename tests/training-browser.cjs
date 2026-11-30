@@ -2,9 +2,12 @@ const assert=require('node:assert/strict');
 const {readFile}=require('node:fs/promises');
 const {resolve}=require('node:path');
 const {pathToFileURL}=require('node:url');
+const {parseArgs}=require('node:util');
+const {createHash}=require('node:crypto');
 const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.CODEX_MCP_NODE_PATH||process.cwd()]}));
 
 (async()=>{
+  const {values}=parseArgs({options:{screenshot:{type:'boolean'},record:{type:'string',multiple:true,default:[]}}});
   const {cubeBoard}=await import('../src/practice-boards.mjs');
   const {problems}=await import('../src/training-problems.mjs');
   const {replay,adjudicate}=await import('../src/training-referee.mjs');
@@ -67,7 +70,7 @@ const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.C
     }
     await page.click('[data-size="5"]');await page.selectOption('#problem','eye-6-1');await page.click('#reference');
     await page.click('#next');await page.click('#solid');
-    if(process.argv.includes('--screenshot')){
+    if(values.screenshot){
       await page.evaluate(()=>scrollTo(0,0));
       await page.screenshot({path:resolve(__dirname,'../assets/cube-training.png'),fullPage:true});
     }
@@ -86,6 +89,20 @@ const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.C
     await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('已导入'));
     assert.match(await page.textContent('#step'),/0 \/ 2/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    for(const input of values.record){
+      const path=resolve(input),record=JSON.parse(await readFile(path,'utf8'));
+      const {graph,history}=replay(record),last=history.at(-1),ply=record.moves.length;
+      await page.locator('#file').setInputFiles(path);
+      await page.waitForFunction(p=>document.querySelector('#notice').textContent.startsWith('已导入 '+p+' 手'),ply);
+      await page.locator('#scrub').press('End');
+      const actual=await download();
+      assert.deepEqual(actual.moves,record.moves);
+      assert.deepEqual(actual.frame,{ply,turn:last.turn,last:last.last,passes:last.passes,taken:last.taken,board:[...last.board]});
+      assert.deepEqual(actual.end,adjudicate(graph,history));
+      assert.deepEqual(actual.end.labels,record.end.labels);
+      const digest=createHash('sha256').update(Buffer.from(actual.frame.board)).digest('hex');
+      console.log(record.gameId,record.source,'ply',ply,'boardBytes',last.board.length,'sha256',digest,actual.end.status);
+    }
     assert.deepEqual(errors,[]);
     console.log(frames+' browser/Node frames match; offline navigation, editing, scoring, import, export and restoration passed.');
   }finally{await browser.close();}
