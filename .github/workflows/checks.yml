@@ -1,0 +1,18 @@
+name: Research checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify published HTML
+        run: node scripts/build.mjs --check
+      - name: Run regression tests and replay recorded games
+        run: node --test tests/*.test.mjs
+      - name: Check the original cube room prototype
+        run: node --test archive/cube-room/test.mjs
