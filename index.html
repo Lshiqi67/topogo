@@ -12,6 +12,7 @@ button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.45;cur
 button{border:1px solid var(--line);border-radius:7px;background:var(--paper);transition:background .15s}button:hover:enabled{background:#eaf0e8}
 .mast{background:#fafbf7;border-bottom:1px solid var(--line)}.mast-inner{height:64px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:.09em}.brand-mark,.small-ring{display:inline-block;width:32px;height:19px;border:2px solid #326354;border-radius:50%;transform:rotate(-30deg);position:relative}.brand-mark:after,.small-ring:after{content:"";position:absolute;inset:3px 4px;border:1.5px solid currentColor;border-radius:50%}.brand-mark{box-shadow:0 3px 0 #326354}
 nav{display:flex;align-items:stretch;gap:26px;height:100%;font-size:14px}
+.site-version{color:var(--muted);font:500 13px/1.2 "IBM Plex Mono",Consolas,monospace;letter-spacing:0;white-space:nowrap}
 .heading{display:flex;align-items:center;justify-content:space-between;margin:clamp(20px,3.5vh,42px) 0 20px}.mode{color:#527165;font-size:13px;letter-spacing:.12em;display:flex;align-items:center;gap:8px}.mode i{width:7px;height:7px;background:#538675;border-radius:50%}h1{margin:5px 0 0;font-family:"STSong","SimSun",serif;font-size:clamp(32px,3vw,47px);font-weight:600;letter-spacing:.06em;line-height:1.25}h1 em{font:italic 400 .56em Georgia,serif;color:#6c8276;margin-left:6px;letter-spacing:0;white-space:nowrap}
 .new-game{padding:9px 14px;font-size:14px}.new-game b{font-size:17px;font-weight:400}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,26%);gap:18px;align-items:start}.board-card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 10px #253c2e05}.board-card{overflow:hidden}.board-bar,.board-foot,.panel-head{display:flex;align-items:center;justify-content:space-between}.board-bar{padding:11px 16px 11px 20px;gap:8px}h2{margin:0;font-size:17px;font-weight:650;letter-spacing:.06em}.board-bar h2{display:flex;align-items:center;gap:10px}.small-ring{width:22px;height:13px;border-width:1.5px}.small-ring:after{inset:2px 3px;border-width:1px}
 .switch{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;background:#eff3ed}.switch button{padding:6px 13px;font-size:14px;border:0;background:transparent;color:var(--muted)}.switch button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #1b342322}
@@ -47,12 +48,15 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 @media(max-width:740px){nav{gap:3px}nav button{white-space:nowrap}.mast-inner{height:auto;flex-direction:column;align-items:stretch}.brand{padding-top:10px}nav{height:42px;justify-content:space-between}}
 #band-mode{width:fit-content;margin-top:9px}
 #map.paper-faces{height:142px}
+#map.projective-map{height:clamp(140px,18vh,180px)}
+@media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
+@media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
 </style>
 </head>
 <body>
 <header class="mast"><div class="shell mast-inner">
-  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</div>
-  <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button></nav>
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.0.0</small></div>
+  <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
 </div></header>
 <main class="shell">
   <div class="heading"><div><div class="mode"><i></i><span id="mode-name">单人练习</span></div><h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
@@ -980,6 +984,75 @@ const sphere={
 
 return {sphere};
 })();
+const module_projective_game=(()=>{
+const {createGoRules}=module_rules;
+
+// Take the upper half of a subdivided cube. Only antipodes on its equator
+// occur twice on the display. Game rules work on their shared point IDs.
+const limit=5,span=2*limit,points=[],locations=[],pointIds=[],duplicates=[];
+function flipped([x,y,z]){return y<0||(y===0&&(z<0||(z===0&&x<0)));}
+for(let y=0;y<=limit;y++)for(let z=-limit;z<=limit;z++)for(let x=-limit;x<=limit;x++){
+  if(Math.max(Math.abs(x),y,Math.abs(z))!==limit)continue;
+  const p=[x,y,z];
+  (flipped(p)?duplicates:points).push(p);
+}
+locations.push(...points,...duplicates);
+const visualIndex=new Map(locations.map((p,i)=>[p.join(),i]));
+function pointId(x,y,z){
+  return visualIndex.get((flipped([x,y,z])?[-x,-y,-z]:[x,y,z]).join());
+}
+const copies=points.map(()=>[]),localLinks=locations.map(()=>[]),links=points.map(()=>new Set()),edges=[];
+for(const [i,p] of locations.entries()){
+  const j=pointId(...p);
+  pointIds.push(j);copies[j].push(i);
+  for(let axis=0;axis<3;axis++){
+    const q=p.slice();q[axis]++;
+    const k=visualIndex.get(q.join());
+    if(k===undefined)continue;
+    const n=pointId(...q);
+    edges.push([i,k]);localLinks[i].push(k);localLinks[k].push(i);
+    links[j].add(n);links[n].add(j);
+  }
+}
+const neighbors=links.map(set=>[...set]);
+const faces=[];
+for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+  const position=(u,v)=>{
+    const p=[0,0,0];p[axis]=side*limit;p[(axis+1)%3]=u-limit;p[(axis+2)%3]=v-limit;
+    return p;
+  };
+  faces.push({axis,position,id:(u,v)=>pointId(...position(u,v))});
+}
+const patches=[{height:span,position:(u,v)=>[u-limit,limit,v-limit]}];
+for(const [c,s] of [[1,0],[0,1],[-1,0],[0,-1]]){
+  patches.push({height:limit,position:(u,v)=>[c*limit-s*(u-limit),v,s*limit+c*(u-limit)]});
+}
+// Equidistant polar projection of the upper hemisphere, with equally spaced
+// angular samples along each cube edge. The disk and wooden cap share this chart.
+function disk([x,y,z]){
+  const tangent=t=>Math.tan(t*Math.PI/(4*limit));
+  const X=tangent(x),Y=tangent(y),Z=tangent(z),h=Math.hypot(X,Z);
+  if(h===0)return [0,0];
+  const r=Math.atan2(h,Y)*2/Math.PI;
+  return [r*X/h,r*Z/h];
+}
+const diskPoints=locations.map(disk);
+const equator=points.map((p,id)=>({p,id})).filter(({p})=>p[1]===0)
+  .sort((a,b)=>Math.atan2(a.p[2],a.p[0])-Math.atan2(b.p[2],b.p[0]));
+const labels=points.map(([x,y,z])=>'('+[x,y,z].join(', ')+')');
+for(const [i,{id}] of equator.entries())labels[id]='赤道 '+String(i+1).padStart(2,'0');
+const projective={
+  id:'projective',title:'实射影平面围棋',symbol:'ℝP²',size:'301 点 · 20 对赤道点',faceSize:span+1,
+  points,neighbors,faces,patches,pointId,locations,pointIds,copies,localLinks,edges,disk,diskPoints,
+  visualId:p=>visualIndex.get(p.join()),coordinate:j=>labels[j],keyboardStart:pointId(0,limit,0),
+  rules:createGoRules(points,neighbors),storageKey:'projective.practice.cube10.v1',
+  note:'赤道上正对的两个位置共用一颗棋子，两侧一起数气。',
+  flatNote:'选中赤道交点，可见直径另一端的同一点。',
+  description:'弧形木盘表示一个半球。赤道上 40 个位置两两配对，连同内部 281 个交点，共 301 点。赤道处的棋子在两个位置同时显示，提子、悔棋和数子都按一颗计算。',
+};
+
+return {projective};
+})();
 const module_gomoku=(()=>{
 const directions=[[1,0],[0,1],[1,1],[1,-1]];
 
@@ -1015,8 +1088,11 @@ function createGomokuRules(topology){
     lines.push(line);
     for(const j of line)through[j].push(line);
   }
-  if(topology.id==='cube'){
+  if(topology.id==='cube'||topology.id==='projective'){
     const index=new Map(topology.points.map((p,j)=>[p.join(),j]));
+    if(topology.id==='projective'){
+      for(const [j,p] of topology.points.entries())index.set(p.map(x=>-x).join(),j);
+    }
     const limit=(topology.faceSize-1)/2;
     for(const face of topology.faces){
       for(let v=0;v<topology.faceSize;v++)for(let u=0;u<topology.faceSize;u++){
@@ -1060,6 +1136,7 @@ const module_practice_boards=(()=>{
 const cube=module_rules;
 const torus=module_torus_game;
 const {sphere}=module_sphere_game;
+const {projective}=module_projective_game;
 const {createGomokuRules}=module_gomoku;
 
 const columns=32, rows=9;
@@ -1137,9 +1214,9 @@ const boards={
   torus:{id:'torus',title:'环面围棋',symbol:'S¹ × S¹',size:'24 × 10',...torus,
     columnLabel:u=>torus.letters[u],rowLabel:v=>String(v+1),
     note:'左右相接，上下相接。',description:'24 列、10 排，两组对边分别首尾相接。全部 240 个交点都有四个邻点。',storageKey:'torus.practice.24x10.v1'},
-  mobius:band,'mobius-single':paperBand,sphere,klein:kleinBoard()
+  mobius:band,'mobius-single':paperBand,sphere,klein:kleinBoard(),projective
 };
-for(const board of [boards.cube,boards.torus,band,paperBand,boards.klein])board.gomoku=createGomokuRules(board);
+for(const board of [boards.cube,boards.torus,band,paperBand,boards.klein,projective])board.gomoku=createGomokuRules(board);
 
 return {boards};
 })();
@@ -1295,7 +1372,43 @@ function cubeShape(board){
   return {surfaces,frames,home:{yaw:.64,tilt:.42,zoom:1}};
 }
 function boardShape(board){
-  return {torus:torusShape,mobius:bandShape,'mobius-single':bandShape,cube:cubeShape,sphere:sphereShape,klein:kleinShape}[board.id](board);
+  return {torus:torusShape,mobius:bandShape,'mobius-single':bandShape,cube:cubeShape,sphere:sphereShape,klein:kleinShape,projective:projectiveShape}[board.id](board);
+}
+
+function projectiveShape(board){
+  const radius=3.5,rise=1.65,span=board.faceSize-1;
+  function cap([x,z]){
+    const p=[radius*x,rise*(1-x*x-z*z)-rise/2,radius*z];
+    const n=unit([2*rise*x/radius,1,2*rise*z/radius]);
+    return {p,n};
+  }
+  const frames=board.diskPoints.map((d,i)=>{
+    const {p,n}=cap(d),a=unit(cross(n,[0,0,1])),b=cross(a,n);
+    const spacing=Math.min(...board.localLinks[i].map(k=>Math.hypot(...d.map((c,j)=>c-board.diskPoints[k][j]))));
+    return {p,n,a,b,radius:.42*radius*spacing};
+  });
+  const surfaces=board.patches.map(({height,position})=>{
+    const geometry=mesh(span*6,height*6,(s,t)=>{
+      const u=s*span,v=t*height,{p,n}=cap(board.disk(position(u,v)));
+      return [...p,...n,u,v];
+    });
+    const woodUV=geometry.vertices.map(([x,,z])=>[x*112,z*88]);
+    return {...chart(geometry,span,height,(u,v)=>board.visualId(position(u,v))),
+      woodUV,backLight:new Float32Array(geometry.vertices.length)};
+  });
+  const rimIds=[];
+  for(const [i,[x,z]] of board.diskPoints.entries()){
+    if(board.locations[i][1]===0)rimIds[(Math.round(Math.atan2(z,x)*40/tau)+40)%40]=i;
+  }
+  const rim=mesh(200,12,(s,t)=>{
+    const c=Math.cos(tau*s),d=Math.sin(tau*s),h=Math.cos(tau*t),y=Math.sin(tau*t);
+    const r=radius+.066+.074*h;
+    return [r*c,-rise/2-.035+.074*y,r*d,h*c,y,h*d,40*s,t];
+  });
+  surfaces.push(chart(rim,40,0,u=>rimIds[u%40],true));
+  return {frames,surfaces,pointIds:board.pointIds,doubleSidedStones:true,focalDistance:38,
+    orbitDiameter:2*Math.hypot(radius+.18,rise/2+.12),orbitDepth:.65*rise,
+    home:{yaw:.22,tilt:1.03,roll:-.07,zoom:1}};
 }
 
 function sphereShape(board){
@@ -1373,6 +1486,8 @@ function makeModel(canvas, board=boards.torus) {
   const ctx=canvas.getContext('2d'), wood=woodTexture??=makeWood();
   const shape=boardShape(board), {surfaces,frames}=shape, stoneVertices=new Map();
   const focal=shape.focalDistance;
+  const pointIds=shape.pointIds;
+  let paired=-1;
   const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
@@ -1442,6 +1557,7 @@ function makeModel(canvas, board=boards.torus) {
       const dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-dy*ex;
       if(Math.abs(det)<.005||(det>0&&!chart?.backLight))continue;
       const back=det>0?chart.backLight:null;
+      const grain=chart?.woodUV,ga=grain?.[indices[k]],gb=grain?.[indices[k+1]],gc=grain?.[indices[k+2]];
       const qa=focal?1/(focal-data[a+2]):1,qb=focal?1/(focal-data[b+2]):1,qc=focal?1/(focal-data[c+2]):1;
       const la=back?back[indices[k]]:data[a+3],lb=back?back[indices[k+1]]:data[b+3],lc=back?back[indices[k+2]]:data[c+3];
       const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)), right=Math.min(width-1,Math.floor(Math.max(ax,bx,cx)-.5));
@@ -1472,11 +1588,13 @@ function makeModel(canvas, board=boards.torus) {
           if(material===0){
             const col=Math.round(u), line=Math.round(row);
             const point=chart.ids[line*chart.stride+col];
+            const logical=pointIds?pointIds[point]:point;
             const gapU=Math.abs(u-col),gapV=Math.abs(row-line);
             const grid=Math.max(clamp(.55+.48*pixelRatio-gapU*spacingU,0,1)*Math.min(1,spacingU/4),
               clamp(.55+.48*pixelRatio-gapV*spacingV,0,1)*Math.min(1,spacingV/4));
             const cubeStar=(col===4&&line===4)||((col===2||col===6)&&(line===2||line===6));
-            const starPoint=board.star?board.star(col,line):!isSphere && (isBand ? col%8===0 && line===4 : isCube ? cubeStar : col%6===0&&line%5===0);
+            const starPoint=pointIds?board.neighbors[logical].length===3||board.points[logical][0]===0&&board.points[logical][2]===0:
+              board.star?board.star(col,line):!isSphere && (isBand ? col%8===0 && line===4 : isCube ? cubeStar : col%6===0&&line%5===0);
             const star=starPoint&&gapU*gapU+gapV*gapV<.005;
             if(wire){
               const owner=territory&&gapU<.14&&gapV<.14&&territory[point];
@@ -1489,24 +1607,30 @@ function makeModel(canvas, board=boards.torus) {
               }
               continue;
             }
-            const tx=Math.floor(u*64+.5)&(textureWidth-1), ty=Math.floor(row*64+.5)&(textureHeight-1);
+            const tx=Math.floor((grain?w*ga[0]+wb*gb[0]+wc*gc[0]:u*64)+.5)&(textureWidth-1);
+            const ty=Math.floor((grain?w*ga[1]+wb*gb[1]+wc*gc[1]:row*64)+.5)&(textureHeight-1);
             const color=wood[ty*textureWidth+tx];
             const ink=star ? .85 : grid*.75;
             r=((color&255)*(1-ink)+82*ink)*light;
             g=(((color>>8)&255)*(1-ink)+55*ink)*light;
             blue=((color>>16)*(1-ink)+35*ink)*light;
-            if(isSphere && gapU*gapU+gapV*gapV<.0225 && board.neighbors[point].length===3){
+            if(paired>=0&&logical===paired){
+              const ring=gapU*gapU+gapV*gapV;
+              if(ring>.17&&ring<.25){r=38*light;g=113*light;blue=100*light;}
+            }
+            if((isSphere||pointIds) && gapU*gapU+gapV*gapV<.0225 && board.neighbors[logical].length===3){
               r=169*light;g=91*light;blue=44*light;
             }
             hits[off]=gapU*gapU+gapV*gapV<.56**2 ? point : -1;
-            if(territory && gapU<.14 && gapV<.14 && territory[hits[off]]){
-              const shade=territory[hits[off]]===1?43:238;
+            if(territory && gapU<.14 && gapV<.14 && territory[logical]){
+              const shade=territory[logical]===1?43:238;
               r=shade*light;g=(shade+3)*light;blue=(shade-4)*light;
             }
           }else if(material===4){
-            const inlay=Math.abs(row-.5)<.12;
+            const mark=Math.round(u),gap=Math.abs(u-mark);
+            const inlay=pointIds?Math.abs(row-.25)<.085||gap<(mark%5===0?.07:.025):Math.abs(row-.5)<.12;
             r=(inlay?228:122)*light;g=(inlay?182:85)*light;blue=(inlay?102:49)*light;
-            hits[off]=-1;
+            hits[off]=pointIds&&gap<.46?chart.ids[mark]:-1;
           }else{
             const pole=shape.doubleSidedStones?Math.abs(row):row;
             const dark=material===1, rim=marker && pole>.905 && pole<.963;
@@ -1573,6 +1697,8 @@ function makeModel(canvas, board=boards.torus) {
   }
   function draw(state,dead,hover,finished,score) {
     territory=score?.territory;
+    const selected=hover>=0?hover:state.last;
+    paired=pointIds&&board.copies[selected]?.length===2?selected:-1;
     const box=canvas.getBoundingClientRect(),displayRatio=globalThis.devicePixelRatio||1;
     const dpr=focal?Math.min(Math.max(1.35,displayRatio),2,Math.sqrt(1800000/Math.max(1,box.width*box.height)))
       :Math.min(displayRatio,1.65,1500/box.width);
@@ -1586,14 +1712,17 @@ function makeModel(canvas, board=boards.torus) {
     matrix=axes();
     // Fit the rotated silhouette, including the off-centre outline of the twisted strip.
     let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
-    for(const f of frames){
+    if(!shape.orbitDiameter)for(const f of frames){
       const [x,y]=viewPoint(f.p);
       xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);
     }
     const fitHeight=focal?Math.max(height*.65,height-48*dpr):height*.86;
-    scale=Math.min(width*.94/(xmax-xmin+.53),fitHeight/(ymax-ymin+.53))*camera.zoom;
-    offsetX=width*(.5+camera.panX)-scale*(xmax+xmin)/2;
-    offsetY=height*(.50+camera.panY)-scale*(ymax+ymin)/2-(focal?8*dpr:0);
+    scale=shape.orbitDiameter?Math.min(width*.96,height*.96)/shape.orbitDiameter*camera.zoom:
+      Math.min(width*.94/(xmax-xmin+.53),fitHeight/(ymax-ymin+.53))*camera.zoom;
+    // Place the pivot behind the playable side of a shallow cap, including when flipped.
+    const [pivotX,pivotY]=shape.orbitDiameter?viewPoint([0,-shape.orbitDepth*matrix[7],0]):[(xmax+xmin)/2,(ymax+ymin)/2];
+    offsetX=width*(.5+camera.panX)-scale*pivotX;
+    offsetY=height*(.50+camera.panY)-scale*pivotY-(focal&&!shape.orbitDiameter?8*dpr:0);
     centers=frames.map(f=>project(f.p));
     let wireChart;
     for(const chart of surfaces){
@@ -1614,13 +1743,17 @@ function makeModel(canvas, board=boards.torus) {
       else triangles(surface,chart.rim?4:0,-1,false,chart);
     }
     for(let j=0;j<frames.length;j++){
-      if(!state.board[j]||(finished&&dead.has(j)))continue;
-      const marker=state.winningPoints?.includes(j)?4:dead.has(j)?2:j===state.last?1:0;
-      drawStone(j,state.board[j],marker);
+      const id=pointIds?pointIds[j]:j;
+      if(!state.board[id]||(finished&&dead.has(id)))continue;
+      const marker=state.winningPoints?.includes(id)?4:dead.has(id)?2:id===state.last?1:0;
+      drawStone(j,state.board[id],marker);
     }
     if(focal)shadeContacts();
     if(wireChart)markWireIntersections();
-    if(hover>=0 && !state.board[hover] && !finished && state.passes!==2)drawStone(hover,state.turn,3);
+    if(hover>=0 && !state.board[hover] && !finished && state.passes!==2){
+      if(pointIds){for(const j of board.copies[hover])drawStone(j,state.turn,3);}
+      else drawStone(hover,state.turn,3);
+    }
     if(wireChart)triangles(wireChart.geometry,0,-1,false,wireChart);
     ctx.putImageData(image,0,0);
   }
@@ -1634,17 +1767,119 @@ function makeModel(canvas, board=boards.torus) {
     if(ix<0||iy<0||ix>=image.width||iy>=image.height)return -1;
     // A nearby visible patch can wrap around an occluded intersection at a silhouette.
     if(depths[iy*image.width+ix]-cz>.34)return -1;
-    return j;
+    return pointIds?pointIds[j]:j;
   }
   return {draw,pick,camera,reset,rotate};
 }
 
 return {makeModel};
 })();
+const module_projective_map=(()=>{
+function makeProjectiveMap(canvas,mini,board,paintStone){
+  const ctx=canvas.getContext('2d'),dots=board.diskPoints,ids=board.pointIds;
+  const curves=board.edges.map(([a,b])=>{
+    const p=board.locations[a],q=board.locations[b];
+    return [dots[a],board.disk(p.map((c,k)=>(c+q[k])/2)),dots[b]];
+  });
+  const spacing=dots.map(([x,y],i)=>Math.min(...board.localLinks[i].map(k=>Math.hypot(x-dots[k][0],y-dots[k][1]))));
+  let cx=0,cy=0,radius=0,active=-1;
+  function draw(state,dead,score,hover,finished){
+    const {width,height}=canvas.getBoundingClientRect();
+    if(!width||!height)return;
+    const density=Math.min(globalThis.devicePixelRatio||1,2);
+    const w=Math.round(width*density),h=Math.round(height*density);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    ctx.setTransform(w/width,0,0,h/height,0,0);ctx.clearRect(0,0,width,height);
+    cx=width/2;cy=height/2;radius=Math.max(1,Math.min(cx,cy)-(mini?5:28));
+    function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);}
+    circle(cx,cy,radius+2);
+    const wood=ctx.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius);
+    wood.addColorStop(0,mini?'#f3ebd7':'#f1d2a1');wood.addColorStop(1,mini?'#d5c6a3':'#d3a16a');
+    ctx.fillStyle=wood;ctx.fill();ctx.strokeStyle='#ae834e';ctx.lineWidth=mini?1:3;ctx.stroke();
+    ctx.lineWidth=mini?.55:1;ctx.strokeStyle=mini?'#8c8066':'#815e3c';ctx.beginPath();
+    for(const [a,m,b] of curves){
+      ctx.moveTo(cx+radius*a[0],cy+radius*a[1]);ctx.lineTo(cx+radius*m[0],cy+radius*m[1]);ctx.lineTo(cx+radius*b[0],cy+radius*b[1]);
+    }
+    ctx.stroke();
+    const selected=hover>=0?hover:state.last,pair=board.copies[selected];
+    if(pair?.length===2){
+      const [a,b]=pair.map(i=>dots[i]);
+      ctx.beginPath();ctx.moveTo(cx+radius*a[0],cy+radius*a[1]);ctx.lineTo(cx+radius*b[0],cy+radius*b[1]);
+      ctx.setLineDash(mini?[2,2]:[4,6]);ctx.strokeStyle='#267466';ctx.lineWidth=mini?.8:1.2;ctx.stroke();ctx.setLineDash([]);
+    }
+    for(const [i,[x,y]] of dots.entries()){
+      const j=ids[i],xx=cx+radius*x,yy=cy+radius*y,r=.42*radius*spacing[i];
+      const color=finished&&dead.has(j)?0:state.board[j],preview=j===hover&&!color&&!finished&&state.passes!==2;
+      if(pair?.length===2&&j===selected){
+        circle(xx,yy,r+Math.max(mini?.8:2,r*.16));ctx.strokeStyle='#216c60';ctx.lineWidth=mini?1:2;ctx.stroke();
+      }
+      if(color||preview)paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview);
+      else if(score?.territory[j]){
+        ctx.fillStyle=score.territory[j]===1?'#35413b':'#fff9e9';ctx.fillRect(xx-r*.30,yy-r*.30,r*.60,r*.60);
+      }else if(board.neighbors[j].length===3||x===0&&y===0){
+        circle(xx,yy,Math.max(.65,r*.24));ctx.fillStyle='#835a32';ctx.fill();
+      }
+      if(!mini&&board.copies[j].length===2){
+        const number=board.coordinate(j).slice(-2);
+        if((Number(number)-1)%5===0||j===selected){
+          ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e1e9df';ctx.font='12px Consolas, monospace';
+          ctx.fillText(number,cx+(radius+20)*x,cy+(radius+20)*y);
+        }
+      }
+    }
+  }
+  function pick(x,y){
+    let nearest=-1,best=Infinity;
+    for(const [i,d] of dots.entries()){
+      const dist=Math.hypot(x-cx-radius*d[0],y-cy-radius*d[1]);
+      if(dist<best&&dist<radius*spacing[i]*.59){best=dist;nearest=i;}
+    }
+    if(nearest<0)return -1;
+    active=nearest;return ids[active];
+  }
+  function move(j,dx,dy){
+    if(ids[active]!==j)active=board.copies[j][0];
+    let best=.38,next=active;
+    // Continue through the opposite copy if the arrow points off the disk.
+    for(const i of [active,...board.copies[j].filter(k=>k!==active)]){
+      for(const k of board.localLinks[i]){
+        const x=dots[k][0]-dots[i][0],y=dots[k][1]-dots[i][1];
+        const along=(x*dx+y*dy)/Math.hypot(x,y);
+        if(along>best+.0001){best=along;next=k;}
+      }
+      if(best>.72)break;
+    }
+    active=next;return ids[active];
+  }
+  return {draw,pick,move};
+}
+
+return {makeProjectiveMap};
+})();
 const module_torus_map=(()=>{
 const {boards}=module_practice_boards;
 
+const {makeProjectiveMap}=module_projective_map;
+
+function paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview){
+  const black=(color||state.turn)===1;
+  const fill=ctx.createRadialGradient(xx-r*.33,yy-r*.43,r*.02,xx,yy,r);
+  fill.addColorStop(0,black?'#717c78':'#fffefa');fill.addColorStop(.55,black?'#303a36':'#f1f1e7');fill.addColorStop(1,black?'#141b18':'#bec4bb');
+  ctx.globalAlpha=preview?.55:1;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(xx,yy,r,0,2*Math.PI);ctx.fill();ctx.globalAlpha=1;
+  if(state.winningPoints?.includes(j)){
+    ctx.strokeStyle='#eaa539';ctx.lineWidth=mini?1:2;ctx.beginPath();ctx.arc(xx,yy,r*.70,0,2*Math.PI);ctx.stroke();
+  }else if(j===state.last||dead.has(j)||j===hover){
+    ctx.strokeStyle=black?'#f4d29d':'#8e603c';ctx.lineWidth=mini?1:1.6;ctx.beginPath();
+    if(dead.has(j)){
+      ctx.moveTo(xx-r*.45,yy-r*.45);ctx.lineTo(xx+r*.45,yy+r*.45);
+      ctx.moveTo(xx+r*.45,yy-r*.45);ctx.lineTo(xx-r*.45,yy+r*.45);
+    }else{ctx.arc(xx,yy,r*.33,0,2*Math.PI);}
+    ctx.stroke();
+  }
+}
+
 function makeMap(canvas, mini=false, board=boards.torus){
+  if(board.id==='projective')return makeProjectiveMap(canvas,mini,board,paintStone);
   const ctx=canvas.getContext('2d'),faceted=Boolean(board.faces),band=board.id==='mobius'||Boolean(board.paperFaces),sphere=board.id==='sphere';
   let panels=[],vertical=false,activeFace=0;
   function layout(w,h){
@@ -1737,20 +1972,7 @@ function makeMap(canvas, mini=false, board=boards.torus){
           }
           continue;
         }
-        const black=(color||state.turn)===1;
-        const fill=ctx.createRadialGradient(xx-r*.33,yy-r*.43,r*.02,xx,yy,r);
-        fill.addColorStop(0,black?'#717c78':'#fffefa');fill.addColorStop(.55,black?'#303a36':'#f1f1e7');fill.addColorStop(1,black?'#141b18':'#bec4bb');
-        ctx.globalAlpha=preview?.55:1;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(xx,yy,r,0,2*Math.PI);ctx.fill();ctx.globalAlpha=1;
-        if(state.winningPoints?.includes(j)){
-          ctx.strokeStyle='#eaa539';ctx.lineWidth=mini?1:2;ctx.beginPath();ctx.arc(xx,yy,r*.70,0,2*Math.PI);ctx.stroke();
-        }else if(j===state.last||dead.has(j)||j===hover){
-          ctx.strokeStyle=black?'#f4d29d':'#8e603c';ctx.lineWidth=mini?1:1.6;ctx.beginPath();
-          if(dead.has(j)){
-            ctx.moveTo(xx-r*.45,yy-r*.45);ctx.lineTo(xx+r*.45,yy+r*.45);
-            ctx.moveTo(xx+r*.45,yy-r*.45);ctx.lineTo(xx-r*.45,yy+r*.45);
-          }else{ctx.arc(xx,yy,r*.33,0,2*Math.PI);}
-          ctx.stroke();
-        }
+        paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview);
       }
     }
   }
@@ -1923,6 +2145,7 @@ function selectBoard(id){
   if(isBand)preferredBand=id;
   for(const btn of document.querySelectorAll('[data-band-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.bandMode===id));
   $('map').classList.toggle('paper-faces',Boolean(topology.paperFaces));
+  $('map').classList.toggle('projective-map',id==='projective');
   $('game-switch').hidden=!topology.gomoku;
   for(const btn of document.querySelectorAll('[data-game]'))btn.setAttribute('aria-pressed',String(btn.dataset.game===game));
   $('go-rules').hidden=gomoku;$('gomoku-rules').hidden=!gomoku;
@@ -1935,11 +2158,12 @@ function selectBoard(id){
     torus:'两个方向都首尾相接，横线、竖线和斜线都可跨过对应接缝。',
     mobius:'左右两端反向接合。斜线越过接缝后按镜像方向续接，带子的长边是边界。',
     'mobius-single':'越过纸条接缝后，连线延续到另一面。斜线按镜像方向延伸。',
-    klein:'上下接缝沿原方向续接，左右接缝按镜像方向续接。瓶颈与瓶壁相交处的两层分别判定连线。'
+    klein:'上下接缝沿原方向续接，左右接缝按镜像方向续接。瓶颈与瓶壁相交处的两层分别判定连线。',
+    projective:'沿网格横、竖或斜向连五。跨赤道从对面继续，配对的赤道位置只算一颗。铜色三邻点只作连线端点。'
   }[id];
   $('dimensions').textContent=topology.size;$('mini-coord').textContent=points.length+' 点';
   $('topology-note').textContent=topology.note;$('board-rules').textContent=topology.description;
-  $('flat').textContent=id==='sphere'?'分区视图':id==='cube'?'分面视图':'展开视图';
+  $('flat').textContent=id==='projective'?'圆盘视图':id==='sphere'?'分区视图':id==='cube'?'分面视图':'展开视图';
   const mapLabel='打开'+$('flat').textContent;
   $('open-map').title=mapLabel;$('open-map').setAttribute('aria-label',mapLabel);
   for(const btn of document.querySelectorAll('[data-board]'))btn.setAttribute('aria-pressed',String(btn.dataset.board===(isBand?'mobius':id)));
@@ -1953,7 +2177,7 @@ function draw(){
   frame=0;
   if(mode==='solid')model.draw(current(),dead,hover,finished,score);
   else flat.draw(current(),dead,score,hover,finished);
-  map.draw(current(),dead,score,-1,finished);
+  map.draw(current(),dead,score,topology.id==='projective'?hover:-1,finished);
   $('cursor-label').textContent=hover<0?'':coordinate(hover);
   $('zoom').value=Math.round(model.camera.zoom*100)+'%';
   $('minus').disabled=model.camera.zoom<=.7;$('plus').disabled=model.camera.zoom>=2.5;
@@ -1964,6 +2188,7 @@ function render(){
   if(gomoku)finished=Boolean(s.result);
   score=counting?rules.countArea(s.board,dead):null;
   $('scene').classList.toggle('flat',mode==='flat');
+  $('scene').classList.toggle('projective',topology.id==='projective');
   $('scene').classList.toggle('wire-bottle',mode==='solid'&&topology.id==='klein'&&model.camera.cutaway);
   $('bottle-views').hidden=topology.id!=='klein'||mode!=='solid';
   $('cutaway').setAttribute('aria-pressed',String(Boolean(model.camera.cutaway)));
@@ -2136,7 +2361,7 @@ board.onkeydown=e=>{
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!dir)return;
   e.preventDefault();
-  const from=hover>=0?hover:current().last>=0?current().last:0;
+  const from=hover>=0?hover:current().last>=0?current().last:(topology.keyboardStart??0);
   if(mode!=='flat')changeView('flat');
   // Lay out the flat chart before the first keyboard step after changing views.
   if(frame){cancelAnimationFrame(frame);draw();}
@@ -2151,6 +2376,7 @@ const initialBoard=()=>{
   if(location.pathname.endsWith('/mobius-single'))return 'mobius-single';
   if(location.pathname.endsWith('/sphere'))return 'sphere';
   if(location.pathname.endsWith('/klein'))return 'klein';
+  if(location.pathname.endsWith('/projective'))return 'projective';
   try{const last=localStorage.getItem('topology.practice.active');if(Object.hasOwn(boards,last))return last;}catch{}
   return 'mobius';
 };

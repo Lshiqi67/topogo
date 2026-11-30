@@ -1,8 +1,14 @@
 # 拓扑围棋 · TopoGo
 
-**[在线试玩](https://lshiqi67.github.io/topogo/)** · [莫比乌斯带](https://lshiqi67.github.io/topogo/#mobius) · [克莱因瓶](https://lshiqi67.github.io/topogo/#klein)
+**[在线试玩](https://lshiqi67.github.io/topogo/)** · [莫比乌斯带](https://lshiqi67.github.io/topogo/#mobius) · [克莱因瓶](https://lshiqi67.github.io/topogo/#klein) · [实射影平面](https://lshiqi67.github.io/topogo/#projective)
 
 如果棋盘的两端扭转半圈后接在一起，一颗白子的最后一口气会在哪里？在浏览器里旋转棋盘、切换到展开视图，分别执黑白落子，就能看到答案。
+
+## 网页版本
+
+从 v1.0.0 起，每次发布都更新页首「拓扑棋室」旁的版本号，并用同名 Git 标签保存该版网页。在线版和离线版使用同一版本号。
+
+- [v1.0.0](https://github.com/Lshiqi67/topogo/tree/v1.0.0) 加入 301 点实射影平面，支持围棋和五子棋，可在立体棋盘和圆盘视图之间切换。
 
 ## 试一局跨接缝提子
 
@@ -29,6 +35,7 @@
 | 莫比乌斯带 | 左右反向相接，1·A 与 32·J 相邻。切换「两面独立」后，跨接缝同时换到纸带另一面。 |
 | 球面 | 相邻分区在边界处拼接，棋块可越过分区边界。 |
 | 克莱因瓶 | 上下同向相接，左右反向相接。三维模型中瓶颈穿过瓶壁的位置，两层各自连通。 |
+| 实射影平面 | 圆盘内部有 281 个交点，赤道上 40 个位置按直径两两配对，共 301 点。在赤道落一子，直径两端同时显示，可从两侧连棋。 |
 
 ## 操作与本地运行
 
