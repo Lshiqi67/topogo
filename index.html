@@ -4,6 +4,8 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0"><title>拓扑棋室 · 单人练习</title>
   <style>*{box-sizing:border-box}
+#opponent-control,#go-time-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
+#opponent,#go-time{max-width:70%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
 :root{color-scheme:light;--ink:#233731;--muted:#587067;--line:#d5ddd4;--paper:#fbfcf8;--accent:#22584b;font-family:"Source Sans 3","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:#f2f4ee}
 body{margin:0} .shell{width:min(1360px,94%);margin:auto}button,a,summary{-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #cc924c;outline-offset:2px}button[hidden],[hidden]{display:none!important}
@@ -53,7 +55,7 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
   <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button></nav>
 </div></header>
 <main class="shell">
-  <div class="heading"><div><div class="mode"><i></i>单人练习</div><h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
+  <div class="heading"><div><div class="mode"><i></i><span id="mode-name">单人练习</span></div><h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
   <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div></div>
   <div class="game-controls"><div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
   <button id="new" class="new-game"><b aria-hidden="true">＋</b> 新开一局</button></div></div>
@@ -71,6 +73,8 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
     </section>
     <aside>
       <section class="panel game"><div class="panel-head"><h2>对局</h2><button id="export">导出棋谱</button></div>
+        <label id="opponent-control" for="opponent">对弈模式<select id="opponent"><option value="0">自由练习 · 自执黑白</option><option value="2">人机对弈 · 我执黑</option><option value="1">人机对弈 · 我执白</option></select></label>
+        <label id="go-time-control" for="go-time" hidden>每手思考时间<select id="go-time"><option value="500">快棋 · 0.5 秒</option><option value="1500" selected>标准 · 1.5 秒</option><option value="4000">慢棋 · 4 秒</option></select></label>
         <div class="turn" aria-live="polite"><i id="turn-stone" class="stone black"></i><div><strong id="turn">黑方行棋</strong><small id="move">已行 0 手</small></div></div>
         <div class="captures" id="captures"><div><span><i class="pip black"></i>黑方提子</span><b id="black-captures">0</b></div><div><span><i class="pip white"></i>白方提子</span><b id="white-captures">0</b></div></div>
         <div class="actions"><button id="undo" disabled>悔棋</button><button id="pass" class="primary">停一手</button><button id="resume" hidden>恢复行棋</button><button id="finish" class="primary" hidden>确认终局</button></div>
@@ -183,7 +187,727 @@ function createGoRules(points, neighbors, initial) {
 const {group, fresh, advance, countArea} = createGoRules(points, neighbors, initial);
 
 
-return {points,faces,createGoRules,fresh,advance,group,countArea};
+return {points,faces,neighbors,createGoRules,fresh,advance,group,countArea};
+})();
+const module_go_ai=(()=>{
+// All distances and liberties use the board graph, including identified seams.
+function rankGoMoves(neighbors, rules, history, random, deadline, width = 14, considerQuiet = false) {
+  const {board, turn, passes} = history.at(-1);
+  if (passes >= 2) return [];
+  const other = 3 - turn;
+  const stoneValue = size => 8 + 15 * Math.min(size, 30);
+  const groups = Array(board.length);
+  const chains = [];
+  const distance = [null, new Uint8Array(board.length).fill(7), new Uint8Array(board.length).fill(7)];
+  const queues = [null, [], []];
+  function chainAt(position, j) {
+    const {stones} = rules.group(position, j);
+    const liberties = new Set();
+    for (const stone of stones) {
+      for (const n of neighbors[stone]) if (!position[n]) liberties.add(n);
+    }
+    return {anchor: j, color: position[j], stones, liberties, eyes: 0};
+  }
+  for (let j = 0; j < board.length; j++) {
+    if (!board[j]) continue;
+    queues[board[j]].push(j);
+    distance[board[j]][j] = 0;
+    if (groups[j]) continue;
+    const group = chainAt(board, j);
+    chains.push(group);
+    for (const stone of group.stones) groups[stone] = group;
+  }
+  for (const side of [1, 2]) {
+    const field = distance[side], queue = queues[side];
+    for (let i = 0; i < queue.length; i++) {
+      const j = queue[i];
+      for (const n of neighbors[j]) {
+        if (board[n] || field[n] <= field[j] + 1) continue;
+        field[n] = field[j] + 1;
+        queue.push(n);
+      }
+    }
+  }
+
+  // Small pockets with a one-color boundary are usually settled. Avoid
+  // filling them unless the move helps an adjacent chain in a fight.
+  const seen = new Uint8Array(board.length), pocket = new Uint8Array(board.length);
+  const contested = new Uint8Array(board.length);
+  const eyeOwner = Array(board.length);
+  for (let start = 0; start < board.length; start++) {
+    if (board[start] || seen[start]) continue;
+    const region = [start];
+    let border = 0, boundaryChain, oneChain = true;
+    seen[start] = 1;
+    for (let i = 0; i < region.length; i++) {
+      for (const n of neighbors[region[i]]) {
+        if (board[n]) {
+          border |= board[n];
+          if (!boundaryChain) boundaryChain = groups[n];
+          else if (boundaryChain !== groups[n]) oneChain = false;
+        }
+        else if (!seen[n]) { seen[n] = 1; region.push(n); }
+      }
+    }
+    if (region.length <= 12 && (border === 1 || border === 2)) {
+      for (const j of region) pocket[j] = 1;
+    }
+    if (border === 3) for (const j of region) contested[j] = 1;
+    // A vital empty region is enclosed by one chain and every point in it
+    // touches that chain. Two distinct such regions suffice for its life.
+    if (oneChain && boundaryChain && region.every(j => boundaryChain.liberties.has(j))) {
+      boundaryChain.eyes++;
+      for (const j of region) eyeOwner[j] = boundaryChain;
+    }
+  }
+  // Defer taking a prisoner which cannot make an eye or escape. Require a
+  // small closed compartment in which every point touches the same living wall.
+  const prisoners = new Set();
+  for (const target of chains) {
+    if (target.color !== other || target.liberties.size !== 1) continue;
+    const wall = neighbors[target.anchor].map(n => groups[n]).find(g => g?.color === turn && g.eyes >= 2);
+    if (!wall) continue;
+    const region = new Set([target.anchor]);
+    let secure = true;
+    for (const j of region) {
+      if (region.size > 16 || !neighbors[j].some(n => groups[n] === wall)) { secure = false; break; }
+      for (const n of neighbors[j]) if (groups[n] !== wall) region.add(n);
+    }
+    if (secure) prisoners.add(target);
+  }
+  // A boundary move can turn disputed empty intersections into actual points,
+  // or prevent the opponent from doing the same. Inspect only compact regions.
+  const marks = new Int32Array(board.length), counted = new Int32Array(board.length), flood = new Int32Array(board.length);
+  let generation = 0;
+  function boundaryValue(j) {
+    if (!contested[j] || distance[turn][j] > 2 || distance[other][j] > 2) return 0;
+    let points = 0;
+    for (const start of neighbors[j]) {
+      if (board[start] || counted[start] === j + 1) continue;
+      generation++; marks[j] = generation;
+      let count = 1, border = 0;
+      marks[start] = generation; flood[0] = start;
+      for (let i = 0; i < count; i++) {
+        for (const n of neighbors[flood[i]]) {
+          if (board[n]) border |= board[n];
+          else if (marks[n] !== generation) { marks[n] = generation; flood[count++] = n; }
+        }
+        if (border === 3 || count > 16) break;
+      }
+      if (border === 3 || count > 16) continue;
+      for (let i = 0; i < count; i++) counted[flood[i]] = j + 1;
+      if (border === turn) points += 4.5 * count;
+      if (border === other) points += 3.5 * count;
+    }
+    return points;
+  }
+  // A capture several intersections away can rescue a chain just as
+  // effectively as extending its last liberty.
+  const rescues = new Map(), endangered = [];
+  function addRescue(j, group) {
+    if (!rescues.has(j)) rescues.set(j, new Set());
+    rescues.get(j).add(group);
+  }
+  for (const group of chains) {
+    if (group.color !== turn || group.liberties.size !== 1) continue;
+    endangered.push(group);
+    addRescue(group.liberties.values().next().value, group);
+    for (const stone of group.stones) for (const n of neighbors[stone]) {
+      const enemy = groups[n];
+      if (enemy?.color === other && enemy.liberties.size === 1) addRescue(enemy.liberties.values().next().value, group);
+    }
+  }
+  const largestEndangered = endangered.reduce((n, group) => Math.max(n, group.stones.size), 0);
+  const candidates = [];
+  for (let j = 0; j < board.length; j++) {
+    if (board[j] || eyeOwner[j]?.eyes >= 2) continue;
+    const adjacent = new Set(), empty = [];
+    for (const n of neighbors[j]) {
+      if (board[n]) adjacent.add(groups[n]);
+      else empty.push(n);
+    }
+    let friendly = 0, enemies = 0, tactics = 0;
+    const targets = [], friends = [], foes = [];
+    for (const group of adjacent) {
+      const worth = stoneValue(group.stones.size);
+      if (group.color === turn) {
+        friendly++; friends.push(group);
+        if (group.liberties.size === 2 && group.eyes < 2) tactics += Math.min(22, 0.20 * worth);
+      } else {
+        enemies++; foes.push(group);
+        if (group.liberties.size === 1) tactics += prisoners.has(group) ? 1 : worth;
+        if (group.liberties.size === 2 && group.eyes < 2) { tactics += Math.min(58, 0.58 * worth); targets.push(group); }
+      }
+    }
+    for (const group of rescues.get(j) || []) tactics += stoneValue(group.stones.size);
+    // A one-point cut or connection matters most when the groups cannot
+    // simply reconnect at a second common liberty.
+    function separation(adjacentChains) {
+      let urgency = 0;
+      for (let a = 0; a < adjacentChains.length; a++) for (let b = a + 1; b < adjacentChains.length; b++) {
+        const first = adjacentChains[a], second = adjacentChains[b];
+        if (first.eyes >= 2 && second.eyes >= 2) continue;
+        let alternative = false;
+        for (const liberty of first.liberties) {
+          if (liberty !== j && second.liberties.has(liberty)) { alternative = true; break; }
+        }
+        if (!alternative) {
+          const weak = Math.min(first.liberties.size, second.liberties.size);
+          urgency = Math.max(urgency, (weak <= 3 ? 7 : 3) + Math.min(4, Math.min(first.stones.size, second.stones.size)));
+        }
+      }
+      return urgency;
+    }
+    let shape = empty.length + separation(friends) + separation(foes) + boundaryValue(j);
+    const ownDistance = distance[turn][j], enemyDistance = distance[other][j];
+    if (ownDistance >= 2 && ownDistance <= 5) shape += 4;
+    if (enemyDistance >= 2 && enemyDistance <= 4) shape += 3;
+    if (ownDistance >= 2 && enemyDistance >= 2) shape += 2;
+    if (ownDistance >= 3 && enemyDistance >= 3) shape += 2;
+    // Prefer closing a gap between friendly flanks on a contested boundary.
+    if (ownDistance === 2 && enemyDistance <= 4 && neighbors[j].filter(n => distance[turn][n] === 1).length >= 2) shape += 3;
+    if (friendly && !enemies && enemyDistance >= 4 && ownDistance === 1) shape -= 3;
+    if (eyeOwner[j]?.color === turn) shape -= 15;
+    if (friendly && !enemies) shape -= neighbors[j].length - empty.length;
+    if (!empty.length && !enemies) shape -= 30;
+    if (pocket[j] && !tactics) shape -= 15;
+    shape += random() * 2;
+    const deferred = foes.filter(g => prisoners.has(g)).reduce((n,g) => n + g.stones.size, 0);
+    candidates.push({j, targets, shape, deferred, priority: tactics + shape});
+  }
+  candidates.sort((a, b) => b.priority - a.priority);
+  // Compare a quiet alternative even if speculative attacks crowd the shortlist.
+  if (!passes || considerQuiet) {
+    const reserve = Math.max(1, Math.floor(width / 4));
+    const quiet = candidates.filter(c => c.shape > 0 && c.priority === c.shape).slice(0, reserve);
+    for (const [i, move] of quiet.entries()) {
+      const index = candidates.indexOf(move), slot = width - reserve + i;
+      if (index > slot) candidates.splice(slot, 0, candidates.splice(index, 1)[0]);
+    }
+  }
+
+  // In a liberty race the defender can extend or capture a surrounding chain.
+  function defenses(position, target) {
+    const replies = new Set(target.liberties), visited = new Set();
+    for (const stone of target.stones) for (const n of neighbors[stone]) {
+      if (position[n] !== 3 - target.color || visited.has(n)) continue;
+      const enemy = chainAt(position, n);
+      for (const p of enemy.stones) visited.add(p);
+      if (enemy.liberties.size === 1) replies.add(enemy.liberties.values().next().value);
+    }
+    return replies;
+  }
+  // Read only forcing attacks that put the target in atari. Three liberties,
+  // exhaustion of the node budget, or an unresolved fight earns no kill bonus.
+  function caught(stack, anchor, attacker, depth, allowance) {
+    const state = stack.at(-1);
+    if (!state.board[anchor]) return true;
+    if (!depth || --allowance.nodes < 0 || performance.now() >= deadline) return false;
+    const target = chainAt(state.board, anchor);
+    const attacking = state.turn === attacker;
+    if (target.liberties.size > (attacking ? 2 : 1)) return false;
+    const replies = attacking ? target.liberties : defenses(state.board, target);
+    for (const j of replies) {
+      const next = rules.advance(stack, j);
+      if (typeof next === 'string') continue;
+      const capture = caught([state, next], anchor, attacker, depth - 1, allowance);
+      if (capture === attacking) return attacking;
+    }
+    return !attacking;
+  }
+
+  // Play out the opponent's answers to a double atari. Both blocks may be
+  // saved by the same extension or by taking the stone that separates them.
+  function forkGain(prev, next, targets) {
+    if (targets.length < 2) return 0;
+    const responses = new Set();
+    for (const target of targets) {
+      for (const j of defenses(next.board, chainAt(next.board, target.anchor))) responses.add(j);
+    }
+    let worst = Infinity;
+    for (const j of responses) {
+      if (performance.now() >= deadline) return 0;
+      const reply = rules.advance([prev, next], j);
+      if (typeof reply === 'string') continue;
+      let largest = 0;
+      for (const target of targets) {
+        const saved = chainAt(reply.board, target.anchor);
+        if (saved.liberties.size !== 1) continue;
+        const capture = rules.advance([next, reply], saved.liberties.values().next().value);
+        if (typeof capture !== 'string') largest = Math.max(largest, capture.taken);
+      }
+      worst = Math.min(worst, largest - reply.taken);
+      if (worst <= 0) return 0;
+    }
+    return Number.isFinite(worst) ? Math.max(0, worst) : 0;
+  }
+  const prev = history.at(-1);
+  const ranked = [], threshold = passes && !considerQuiet ? 18 : 0;
+  let examined = 0;
+  for (const {j, targets, shape, deferred, priority} of candidates) {
+    if (priority <= 0) break;
+    if (passes && !considerQuiet && priority === shape) continue;
+    if (examined >= width || (examined && performance.now() >= deadline)) break;
+    const next = rules.advance(history, j);
+    if (typeof next === 'string') continue;
+    if (next.taken && history.some(s => s.turn === next.turn && s.board.every((v, k) => v === next.board[k]))) continue;
+    const played = chainAt(next.board, j), stack = [prev, next];
+    if (played.liberties.size === 1 && played.stones.size === 1 && next.taken === 1 && history.some(s => s.last === j)) continue;
+    examined++;
+    const gain = next.taken - deferred;
+    let value = shape + (gain > 0 ? stoneValue(gain) : 0);
+    let unsafe = false, snapback = 0;
+    if (played.liberties.size === 1) {
+      const recapture = rules.advance(stack, played.liberties.values().next().value);
+      unsafe = typeof recapture !== 'string';
+      if (unsafe) {
+        const capturingChain = chainAt(recapture.board, recapture.last);
+        if (capturingChain.liberties.size === 1) {
+          const retake = rules.advance([next,recapture], capturingChain.liberties.values().next().value);
+          if (typeof retake !== 'string') snapback = Math.max(0, retake.taken - recapture.taken);
+        }
+      }
+    } else if (played.liberties.size === 2) {
+      unsafe = caught(stack, j, other, 14, {nodes: 96});
+    }
+    // Deduct the stones a legal recapture or a forced chase would actually cost.
+    if (snapback > 0) unsafe = false;
+    if (snapback && targets.length) value += Math.min(stoneValue(snapback), stoneValue(targets[0].stones.size)) * 0.8;
+    if (unsafe) value -= stoneValue(played.stones.size) + 10;
+    if (played.liberties.size === 1 && unsafe && !next.taken) value -= 12;
+
+    let exposed = 0;
+    for (const group of endangered) {
+      if (rescues.get(j)?.has(group)) {
+        const joined = played.stones.has(group.anchor);
+        const saved = joined ? played : chainAt(next.board, group.anchor);
+        if (saved.liberties.size >= 2 && !(joined ? unsafe : caught(stack, group.anchor, other, 12, {nodes: 64}))) {
+          value += 0.90 * stoneValue(group.stones.size);
+          continue;
+        }
+      }
+      if (!played.stones.has(group.anchor)) exposed = Math.max(exposed, group.stones.size);
+    }
+    // Passing is worth zero. A distant threat affects the relative choice of
+    // moves, but should never make passing look like a way to save that chain.
+    const savedElsewhere = largestEndangered - exposed;
+    if (savedElsewhere && !unsafe) value += Math.min(12, savedElsewhere * 2);
+    if (!unsafe) {
+      let attack = 0;
+      for (const group of targets) {
+        const worth = stoneValue(group.stones.size);
+        const trapped = caught(stack, group.anchor, turn, 14, {nodes: 96});
+        // Do not treat an atari as profit if the extension gives the enemy
+        // a stronger chain. This is particularly costly against large groups.
+        if (trapped) attack = Math.max(attack, worth * 0.92);
+        else {
+          const exit = [...group.liberties].find(p => p !== j);
+          const escape = rules.advance(stack, exit);
+          if (typeof escape !== 'string') {
+            const joined = chainAt(escape.board, group.anchor);
+            if (joined.liberties.size >= 4 || joined.stones.size > group.stones.size + 1) value -= 3;
+            else attack = Math.max(attack, 2);
+          }
+        }
+      }
+      const fork = forkGain(prev, next, targets);
+      value += Math.max(attack, fork > 0 ? stoneValue(fork) : 0);
+      for (const group of new Set(neighbors[j].map(n => groups[n]))) {
+        if (group?.color === turn && group.liberties.size === 2 && played.liberties.size > 2) {
+          value += Math.min(16, 0.22 * stoneValue(group.stones.size));
+        }
+      }
+    }
+    if (value > threshold) ranked.push({move: j, score: value, state: next});
+  }
+  return ranked.sort((a,b) => b.score - a.score);
+}
+
+function chooseGoMove(neighbors, rules, history, random = Math.random, budgetMs = 180) {
+  return rankGoMoves(neighbors, rules, history, random, performance.now() + budgetMs)[0]?.move ?? -1;
+}
+
+return {chooseGoMove,rankGoMoves};
+})();
+const module_go_search=(()=>{
+const {rankGoMoves}=module_go_ai;
+
+// PUCT (Monte Carlo tree search with move priors). All values stored on nodes
+// use Black's perspective. Selection reverses exploitation at White nodes.
+function searchGoMove(neighbors, rules, history, options = {}) {
+  const {timeMs = 1500, simulations = Math.min(6000, timeMs * 2), random = Math.random, stats} = options;
+  const deadline = performance.now() + timeMs;
+  const initial = history.at(-1), size = neighbors.length;
+  if (initial.passes >= 2) return -1;
+  const stack = history.slice(-24);
+  const queue = new Int32Array(size), seen = new Uint8Array(size);
+  const libertySeen = new Int32Array(size);
+  const fields = [null, new Uint8Array(size), new Uint8Array(size)];
+  const strength = new Float32Array(size), layerA = new Float32Array(size), layerB = new Float32Array(size);
+  const influence = [1, 0.86, 0.63, 0.39, 0.20, 0.08, 0.03, 0];
+  // Estimate unsettled positions by chain safety and both sides' reach.
+  // A lone stone influences a neighborhood, even on an edgeless surface.
+  function estimate(state) {
+    const board = state.board;
+    seen.fill(0); libertySeen.fill(-1); strength.fill(0);
+    let value = -7.5;
+    for (let j = 0; j < size; j++) {
+      const color = board[j];
+      if (!color || seen[j]) continue;
+      queue[0] = j; seen[j] = 1;
+      let count = 1, libs = 0;
+      for (let i = 0; i < count; i++) {
+        for (const n of neighbors[queue[i]]) {
+          if (!board[n] && libertySeen[n] !== j) { libertySeen[n] = j; libs++; }
+          if (board[n] === color && !seen[n]) { seen[n] = 1; queue[count++] = n; }
+        }
+      }
+      // Count healthy stones, and discount a chain that can be removed in sente.
+      let worth = count;
+      if (libs === 1) worth -= (state.turn === color ? 0.63 : 1.6) * count + 1;
+      else if (libs === 2) worth -= 0.32 * count + 0.6;
+      else if (libs === 3) worth -= 0.10 * count;
+      value += color === 1 ? worth : -worth;
+      const safety = libs === 1 ? 0.20 : libs === 2 ? 0.55 : libs === 3 ? 0.85 : 1;
+      for (let i = 0; i < count; i++) strength[queue[i]] = color === 1 ? safety : -safety;
+    }
+    for (const side of [1, 2]) {
+      const field = fields[side];
+      field.fill(7);
+      let count = 0;
+      for (let j = 0; j < size; j++) if (board[j] === side) { field[j] = 0; queue[count++] = j; }
+      for (let i = 0; i < count; i++) {
+        const j = queue[i], distance = field[j] + 1;
+        for (const n of neighbors[j]) {
+          if (!board[n] && distance < field[n]) { field[n] = distance; queue[count++] = n; }
+        }
+      }
+    }
+    // Diffuse influence from living stones. Several supporting directions
+    // exert more control than the same distance to a single isolated stone.
+    let field = layerA, next = layerB;
+    field.set(strength);
+    for (let step = 0; step < 4; step++) {
+      for (let j = 0; j < size; j++) {
+        if (board[j]) { next[j] = strength[j]; continue; }
+        let sum = 0;
+        for (const n of neighbors[j]) sum += field[n];
+        next[j] = 0.94 * sum / neighbors[j].length;
+      }
+      [field,next] = [next,field];
+    }
+    for (let start = 0; start < size; start++) {
+      if (seen[start]) continue;
+      queue[0] = start; seen[start] = 1;
+      let count = 1, border = 0, stability = 1, radius = 0, projected = 0;
+      for (let i = 0; i < count; i++) {
+        const j = queue[i], black = fields[1][j], white = fields[2][j];
+        radius = Math.max(radius, Math.min(black, white));
+        projected += 0.67 * field[j] + 0.33 * (influence[black] - influence[white]);
+        for (const n of neighbors[j]) {
+          if (board[n]) { border |= board[n]; stability = Math.min(stability, Math.abs(strength[n])); }
+          else if (!seen[n]) { seen[n] = 1; queue[count++] = n; }
+        }
+      }
+      // Count compact enclosed space by area. Open frameworks and large
+      // invadable regions retain only the probabilistic influence estimate.
+      if ((border === 1 || border === 2) && count <= size / 4 && radius <= 4) {
+        const confidence = stability / Math.max(1, radius - 1);
+        value += confidence * count * (border === 1 ? 1 : -1) + (1 - confidence) * projected;
+      } else value += projected;
+    }
+    return value;
+  }
+  function areaMargin(state) {
+    const area = rules.countArea(state.board, []);
+    return area.black - area.white;
+  }
+  // All simulated moves go through the same replay rules as a click, with
+  // the actual preceding boards available for ko and cycle checks.
+  function candidates(width) {
+    const s = stack.at(-1);
+    const acceptPass = s.passes === 1 && (s.turn === 1 ? 1 : -1) * areaMargin(s) >= 0;
+    const choices = acceptPass ? [] : rankGoMoves(neighbors, rules, stack.slice(-24), random, deadline, width, s.passes === 1);
+    if (!choices.length) choices.push({move: -1, state: rules.advance(stack, -1), score: 0});
+    return choices;
+  }
+  const base = estimate(initial);
+  function reward(state) {
+    if (state.passes === 2) return Math.sign(areaMargin(state));
+    const score = estimate(state);
+    // Center most of the value on the starting position to distinguish good
+    // continuations even in a game where one player already leads by a lot.
+    return 0.85 * Math.tanh((score - base) / 10) + 0.15 * Math.tanh(score / 24);
+  }
+  function node(choice, prior) {
+    return {move: choice.move, state: choice.state, prior, visits: 0, total: 0, children: null};
+  }
+  function expand(parent, width) {
+    const moves = candidates(width);
+    const best = moves[0].score, temperature = Math.max(3.0, best * 0.17);
+    let sum = 0;
+    const children = moves.slice(0, width).map(choice => {
+      const prior = Math.exp((choice.score - best) / temperature);
+      sum += prior;
+      return node(choice, prior);
+    });
+    for (const child of children) child.prior /= sum;
+    parent.children = children;
+  }
+  function select(parent) {
+    const sign = parent.state.turn === 1 ? 1 : -1;
+    const exploration = 1.3 * Math.sqrt(parent.visits + 1);
+    const parentMean = parent.visits ? parent.total / parent.visits : 0;
+    let best = null, bestScore = -Infinity;
+    for (const child of parent.children) {
+      const mean = child.visits ? child.total / child.visits : parentMean;
+      const score = sign * mean + exploration * child.prior / (1 + child.visits);
+      if (score > bestScore) { bestScore = score; best = child; }
+    }
+    return best;
+  }
+  function sampleMove(moves) {
+    const best = moves[0].score, temperature = Math.max(2.2, best * 0.12);
+    const weights = moves.map(c => Math.exp((c.score - best) / temperature));
+    let draw = random() * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < moves.length; i++) {
+      draw -= weights[i];
+      if (draw <= 0) return moves[i];
+    }
+    return moves[0];
+  }
+  const root = node({move: -1, state: initial}, 1);
+  expand(root, 14);
+  const rootLength = stack.length;
+  let depth = 0;
+  if (root.children.length > 1) {
+    for (let iteration = 0; iteration < simulations && performance.now() < deadline; iteration++) {
+      let current = root;
+      const path = [root];
+      while (current.children) {
+        current = select(current);
+        path.push(current); stack.push(current.state);
+        if (!current.children && current.visits && current.state.passes < 2) expand(current, 7);
+      }
+      depth = Math.max(depth, path.length - 1);
+      const leafValue = reward(current.state);
+      // Sample tactical continuations and evaluate the truncated rollout. Full
+      // random endgames on 240–576 points consume the budget and add noise.
+      for (let ply = 0; ply < 4 && stack.at(-1).passes < 2 && performance.now() < deadline; ply++) {
+        stack.push(sampleMove(candidates(5)).state);
+      }
+      const end = stack.at(-1);
+      const value = end.passes === 2 ? reward(end) : 0.32 * leafValue + 0.68 * reward(end);
+      for (const ancestor of path) { ancestor.visits++; ancestor.total += value; }
+      stack.length = rootLength;
+    }
+  }
+  if (stats) Object.assign(stats, {simulations: root.visits, depth, candidates: root.children.length});
+  return root.children.reduce((best, child) => child.visits > best.visits ? child : best).move;
+}
+
+return {searchGoMove};
+})();
+const module_gomoku_ai=(()=>{
+// The rules supply the actual five-point windows, including folded diagonals.
+// Keep this function self-contained so it can also run in the offline worker.
+function chooseGomokuMove(lines, state, budgetMs = 1000) {
+  if (state.result) return -1;
+  const deadline = performance.now() + budgetMs;
+  const board = state.board.slice(), size = board.length;
+  const through = Array.from({length: size}, () => []);
+  lines.forEach((line, id) => { for (const j of line) through[j].push(id); });
+  if (!board.some(Boolean)) {
+    const reach = Math.max(...through.map(ids => ids.length));
+    const openings = through.map((ids, j) => ids.length === reach ? j : -1).filter(j => j >= 0);
+    return openings[Math.floor(Math.random() * openings.length)];
+  }
+
+  // A window's code is blackCount + 6 * whiteCount. Cache its contribution to
+  // every move on that window, so a search ply updates only the affected lines.
+  const weights = [0, 5, 54, 1100, 60000, 0];
+  const values = [0, 2, 26, 290, 3800, 0];
+  const blackWeight = new Int32Array(36), whiteWeight = new Int32Array(36);
+  const lineValue = new Int32Array(36);
+  for (let n = 1; n <= 5; n++) {
+    blackWeight[n] = whiteWeight[n * 6] = weights[n];
+    lineValue[n] = values[n]; lineValue[n * 6] = -values[n];
+  }
+  const codes = new Uint8Array(lines.length);
+  const potential = [null, new Int32Array(size), new Int32Array(size)];
+  // Two independent xor components make an exactly representable 53-bit key.
+  let seed = 9812357, hashLo = 0, hashHi = 0, evaluation = 0;
+  function nextBits() {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return seed >>> 0;
+  }
+  const keysLo = Uint32Array.from({length: size * 2}, nextBits);
+  const keysHi = Uint32Array.from({length: size * 2}, () => nextBits() & 0x1fffff);
+  function change(j, side, place) {
+    board[j] = place ? side : 0;
+    const key = j + (side - 1) * size;
+    hashLo ^= keysLo[key]; hashHi ^= keysHi[key];
+    const step = (side === 1 ? 1 : 6) * (place ? 1 : -1);
+    for (const id of through[j]) {
+      const before = codes[id], after = before + step;
+      codes[id] = after;
+      evaluation += lineValue[after] - lineValue[before];
+      const black = blackWeight[after] - blackWeight[before];
+      const white = whiteWeight[after] - whiteWeight[before];
+      for (const p of lines[id]) {
+        potential[1][p] += black; potential[2][p] += white;
+      }
+    }
+  }
+  for (let j = 0; j < size; j++) if (board[j]) change(j, board[j], true);
+
+  // Two windows completing at the same empty point are only one threat.
+  function winningReplies(j, side) {
+    let first = -1;
+    const three = side === 1 ? 3 : 18;
+    for (const id of through[j]) {
+      if (codes[id] !== three) continue;
+      for (const p of lines[id]) {
+        if (p === j || board[p]) continue;
+        if (first >= 0 && p !== first) return 2;
+        first = p;
+      }
+    }
+    return first < 0 ? 0 : 1;
+  }
+  const mate = 10000000;
+  function moves(side, forcingOnly = false, bestOnly = false) {
+    const own = potential[side], enemy = potential[3 - side];
+    const choices = [], blocks = [];
+    let fork = -1, bestPoint = -1, bestOrder = -1;
+    for (let j = 0; j < size; j++) {
+      if (board[j]) continue;
+      const a = own[j], b = enemy[j];
+      if (a >= weights[4]) return {list: [j], result: mate};
+      if (b >= weights[4]) blocks.push(j);
+      if (a >= 2 * weights[3] && winningReplies(j, side) === 2) fork = j;
+      if (forcingOnly ? a < weights[3] : !(a || b)) continue;
+      // Order attacking and defensive forks above isolated closed fours.
+      let order = Math.max(a, b * 0.94) + 0.35 * Math.min(a, b);
+      if (!forcingOnly && b >= 2 * weights[3] && winningReplies(j, 3 - side) === 2) order += 15000;
+      if (bestOnly) {
+        if (order > bestOrder) { bestOrder = order; bestPoint = j; }
+      } else choices.push({j, order});
+    }
+    if (blocks.length) return {list: blocks, forced: true, result: blocks.length > 1 ? -mate : 0};
+    if (fork >= 0) return {list: [fork], result: mate - 2};
+    if (bestOnly && bestPoint >= 0) return {list: [bestPoint]};
+    choices.sort((a, b) => b.order - a.order);
+    if (!choices.length && !forcingOnly) {
+      const empty = board.indexOf(0);
+      return {list: empty < 0 ? [] : [empty]};
+    }
+    return {list: choices.map(c => c.j)};
+  }
+
+  const root = moves(state.turn);
+  if (root.result || root.list.length <= 1) return root.list[0] ?? -1;
+  // Prove continuous-four sequences first. After a single four the defender
+  // has exactly one legal saving reply, even when the line crosses a seam.
+  const proofDeadline = Math.min(deadline, performance.now() + budgetMs * 0.18);
+  function forceWin(side, remaining) {
+    if (performance.now() >= proofDeadline) return -1;
+    const attack = moves(side, true);
+    if (attack.result) return attack.result > 0 ? attack.list[0] : -1;
+    if (!remaining) return -1;
+    for (const j of attack.list) {
+      if (performance.now() >= proofDeadline) break;
+      if (!winningReplies(j, side)) continue;
+      change(j, side, true);
+      const defence = moves(3 - side, true);
+      let wins = defence.result < 0;
+      if (!defence.result && defence.forced) {
+        const block = defence.list[0];
+        change(block, 3 - side, true);
+        wins = forceWin(side, remaining - 1) >= 0;
+        change(block, 3 - side, false);
+      }
+      change(j, side, false);
+      if (wins) return j;
+    }
+    return -1;
+  }
+  const kill = forceWin(state.turn, 6);
+  if (kill >= 0) return kill;
+
+  const table = new Map(), timeout = Symbol('timeout');
+  let best = root.list[0];
+  function search(side, depth, alpha, beta, ply) {
+    if (performance.now() >= deadline) throw timeout;
+    const key = hashHi * 0x100000000 + (hashLo >>> 0);
+    const saved = table.get(key);
+    if (saved && depth > 0 && saved.depth >= depth) {
+      if (saved.bound === 'exact' || (saved.bound === 'lower' && saved.value >= beta) ||
+          (saved.bound === 'upper' && saved.value <= alpha)) return saved.value;
+    }
+    const options = moves(side, false, depth <= 0);
+    if (options.result) return options.result - Math.sign(options.result) * ply;
+    if (!options.list.length) return 0;
+    // Extend forced blocks at the horizon, to see the end of a forcing line.
+    if (depth <= 0 && (!options.forced || depth <= -6)) {
+      return (side === 1 ? evaluation : -evaluation) + Math.min(3000, potential[side][options.list[0]]) / 6;
+    }
+    const list = options.list.slice(0, ply === 0 ? 22 : 12);
+    const preferred = ply === 0 ? best : saved?.move;
+    const index = list.indexOf(preferred);
+    if (index > 0) { list.splice(index, 1); list.unshift(preferred); }
+    let value = -Infinity, move = list[0];
+    const originalAlpha = alpha;
+    for (const j of list) {
+      change(j, side, true);
+      const score = -search(3 - side, depth - 1, -beta, -alpha, ply + 1);
+      change(j, side, false);
+      if (score > value) { value = score; move = j; }
+      alpha = Math.max(alpha, value);
+      if (alpha >= beta) break;
+    }
+    if (depth > 0) table.set(key, {depth, move, value, bound: value >= beta ? 'lower' : value <= originalAlpha ? 'upper' : 'exact'});
+    return value;
+  }
+  // Only commit a fully searched iteration. On timeout the private search
+  // board is discarded, leaving the player's position untouched.
+  const rootKey = hashHi * 0x100000000 + (hashLo >>> 0);
+  try {
+    for (let depth = 1; depth <= 8; depth++) {
+      const value = search(state.turn, depth, -Infinity, Infinity, 0);
+      best = table.get(rootKey).move;
+      if (Math.abs(value) > mate / 2) break;
+    }
+  } catch (error) { if (error !== timeout) throw error; }
+  return best;
+}
+
+return {chooseGomokuMove};
+})();
+const module_ai_worker=(()=>{
+const {createGoRules}=module_rules;
+const {rankGoMoves}=module_go_ai;
+const {searchGoMove}=module_go_search;
+const {chooseGomokuMove}=module_gomoku_ai;
+
+// Embed just the active game's engine. No network fetch is needed on file://.
+function createComputerWorker(game) {
+  const script = game === 'gomoku' ? [
+    chooseGomokuMove.toString(),
+    'onmessage = ({data}) => postMessage(chooseGomokuMove(data.lines, data.state));'
+  ] : [
+    createGoRules.toString(), rankGoMoves.toString(), searchGoMove.toString(),
+    'onmessage = ({data: {points, neighbors, history, timeMs}}) => {',
+    '  const rules = createGoRules(points, neighbors);',
+    '  postMessage(searchGoMove(neighbors, rules, history, {timeMs}));',
+    '};'
+  ];
+  const url = URL.createObjectURL(new Blob([script.join('\n')], {type: 'text/javascript'}));
+  try { return new Worker(url); }
+  finally { URL.revokeObjectURL(url); }
+}
+
+return {createComputerWorker};
 })();
 const module_torus_game=(()=>{
 const {createGoRules}=module_rules;
@@ -282,12 +1006,13 @@ function cubeLine(face,u,v,du,dv,limit,index){
 
 function createGomokuRules(topology){
   const size=topology.points.length,through=Array.from({length:size},()=>[]);
-  const indexed=new Set();
+  const indexed=new Set(),lines=[];
   function add(line){
     if(!line||line.includes(-1))return;
     const key=(line[0]<line[4]?line:line.slice().reverse()).join();
     if(indexed.has(key))return;
     indexed.add(key);
+    lines.push(line);
     for(const j of line)through[j].push(line);
   }
   if(topology.id==='cube'){
@@ -326,7 +1051,7 @@ function createGomokuRules(topology){
     else if(!board.includes(0))result='和棋';
     return {board,turn:3-side,last:j,result,winningPoints};
   }
-  return {fresh,advance};
+  return {fresh,advance,lines};
 }
 
 return {createGomokuRules};
@@ -404,7 +1129,7 @@ const cubeFaces=cube.faces.map(({axis,side},index)=>{
   return {axis,side,name:faceNames[index],position,id:(u,v)=>cubeIndex.get(position(u,v).join())};
 });
 const boards={
-  cube:{id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × 9 × 9',faces:cubeFaces,faceSize:9,atlasColumns:3,points:cube.points,
+  cube:{id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × 9 × 9',faces:cubeFaces,faceSize:9,atlasColumns:3,points:cube.points,neighbors:cube.neighbors,
     rules:{fresh:cube.fresh,advance:cube.advance,group:cube.group,countArea:cube.countArea},
     coordinate:j=>'('+cube.points[j].join(', ')+')',
     note:'相接的棱与角共用交点。',description:'每面 9 × 9，棱和角上的交点由相邻面共用，全盘共有 386 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
@@ -1065,14 +1790,62 @@ const module_torus=(()=>{
 const {boards}=module_practice_boards;
 const {makeModel}=module_torus_model;
 const {makeMap}=module_torus_map;
+const {searchGoMove}=module_go_search;
+const {chooseGomokuMove}=module_gomoku_ai;
+const {createComputerWorker}=module_ai_worker;
 
 const $=id=>document.getElementById(id);
 const board=$('board'), sessions=new Map(), shapes=new Map();
 let topology,points,rules,coordinate,model,flat,map,history,dead,finished,mode;
 let game,storageKey,preferredGame='go',preferredBand='mobius';
+let computer=0,aiTask=null;
+let goTime=1500;
+const preferredComputer={go:0,gomoku:0};
+const computerPreferenceKey=game=>game==='go'?'topology.practice.computer':'topology.practice.gomoku.computer';
 let hover=-1,message='',saveFailed=false,gesture=null,frame=0,score=null;
 const current=()=>history.at(-1);
 const limit=(n,min,max)=>Math.min(max,Math.max(min,n));
+const computerTurn=()=>computer!==0&&!finished&&current().passes!==2&&current().turn===computer;
+
+function cancelComputer(){
+  if(!aiTask)return;
+  aiTask.worker?.terminate();
+  clearTimeout(aiTask.timer);
+  aiTask=null;
+}
+function startComputer(){
+  if(!computerTurn()||aiTask)return;
+  const task={};
+  aiTask=task;
+  const recent=history.slice(-24);
+  function finish(move){
+    if(aiTask!==task)return;
+    cancelComputer();
+    play(move,true);
+  }
+  function fallback(){
+    if(aiTask!==task)return;
+    task.worker?.terminate();
+    task.timer=setTimeout(()=>{
+      if(aiTask!==task)return;
+      finish(game==='gomoku'?chooseGomokuMove(rules.lines,current(),80):searchGoMove(topology.neighbors,rules,recent,{timeMs:35}));
+    },0);
+  }
+  try{
+    task.worker=createComputerWorker(game);
+    task.worker.onmessage=e=>finish(e.data);
+    task.worker.onerror=fallback;
+    task.worker.postMessage(game==='gomoku'?{lines:rules.lines,state:current()}:{points,neighbors:topology.neighbors,history:recent,timeMs:goTime});
+  }catch{fallback();}
+}
+
+// Undo the player's last move together with any computer reply.
+function undoIndex(){
+  for(let i=history.length-1;i>0;i--){
+    if(!computer||(history[i].last!==-2&&history[i-1].turn!==computer))return i;
+  }
+  return 0;
+}
 
 function persist(){
   const data={moves:history.slice(1).map(s=>s.last),mode,camera:{...model.camera}};
@@ -1089,7 +1862,7 @@ function restore(){
   if(!data){
     try{
       data=JSON.parse(localStorage.getItem(storageKey));
-      if(!data&&game==='go'&&topology.id==='cube'){
+      if(!data&&!computer&&game==='go'&&topology.id==='cube'){
         const old=JSON.parse(localStorage.getItem('cube.practice'))?.privateContent;
         if(old)data={moves:old.moves?.empty,...old.adjudication?.empty,yaw:old.yaw,tilt:old.tilt};
       }
@@ -1128,12 +1901,15 @@ function restore(){
 function selectBoard(id){
   if(!Object.hasOwn(boards,id))return;
   const nextGame=boards[id].gomoku?preferredGame:'go';
-  if(topology?.id===id&&game===nextGame)return;
+  const nextComputer=preferredComputer[nextGame];
+  if(topology?.id===id&&game===nextGame&&computer===nextComputer)return;
+  cancelComputer();
   if(topology)persist();
-  topology=boards[id];game=nextGame;
+  topology=boards[id];game=nextGame;computer=nextComputer;
   ({points,coordinate}=topology);
   const gomoku=game==='gomoku';
   storageKey=topology.storageKey+(gomoku?'.gomoku.v1':'');
+  if(computer)storageKey+='.ai.'+(computer===1?'black':'white');
   rules=gomoku?topology.gomoku:topology.rules;
   if(!shapes.has(id))shapes.set(id,makeModel(board,topology));
   model=shapes.get(id);model.reset();flat=makeMap(board,false,topology);map=makeMap($('map'),true,topology);
@@ -1150,6 +1926,10 @@ function selectBoard(id){
   $('game-switch').hidden=!topology.gomoku;
   for(const btn of document.querySelectorAll('[data-game]'))btn.setAttribute('aria-pressed',String(btn.dataset.game===game));
   $('go-rules').hidden=gomoku;$('gomoku-rules').hidden=!gomoku;
+  $('opponent').value=String(computer);
+  $('go-time-control').hidden=gomoku||!computer;
+  $('go-time').value=String(goTime);
+  $('mode-name').textContent=computer?'人机对弈':'单人练习';
   if(gomoku)$('line-rule').textContent={
     cube:'跨棱时，把相邻两面沿棱摊平后沿原方向续接。顶角可以作为连线端点，走到顶角即停止延伸。',
     torus:'两个方向都首尾相接，横线、竖线和斜线都可跨过对应接缝。',
@@ -1167,7 +1947,7 @@ function selectBoard(id){
     localStorage.setItem('topology.practice.active',id);
     if(isBand)localStorage.setItem('topology.practice.mobiusMode',id);
   }catch{}
-  render();
+  render();startComputer();
 }
 function draw(){
   frame=0;
@@ -1192,7 +1972,8 @@ function render(){
   board.setAttribute('aria-label',$('title').textContent+'，拖动旋转，点击落子。方向键在平面图选点，回车落子。');
   $('export').disabled=history.length===1;
   $('gestures').textContent=mode==='flat'?(topology.flatNote??topology.note):'拖动旋转 · 滚轮缩放 · 轻点落子';
-  $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':s.turn===1?'黑方行棋':'白方行棋';
+  const color=s.turn===1?'黑':'白';
+  $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
   const stoneSide=gomoku&&finished?3-s.turn:s.turn;
   $('turn-stone').className='stone '+(stoneSide===1?'black':'white');
   $('turn-stone').hidden=s.result==='和棋';
@@ -1207,24 +1988,26 @@ function render(){
     for(const item of history)captures[3-item.turn]+=item.taken;
     $('black-captures').textContent=captures[1];$('white-captures').textContent=captures[2];
   }
-  $('undo').hidden=counting;$('undo').disabled=history.length<2;
+  $('undo').hidden=counting;$('undo').disabled=!undoIndex();
+  $('pass').disabled=computerTurn();
   $('pass').hidden=gomoku||counting;$('resume').hidden=$('finish').hidden=!counting||finished;
   $('score').hidden=!counting;
   if(counting)$('score').textContent='贴子后，黑 '+score.black+' 子，白 '+score.white+' 子。已标死子 '+dead.size+' 颗。';
-  let text='一人分执黑白，黑先行。';
+  let text=computer?'点击空交点落子。':'一人分执黑白，黑先行。';
   if(history.length>1)text=s.taken?'上手提走 '+s.taken+' 颗棋子。':'点击空交点落子。';
   if(s.passes===1)text='上手已停。再停一手进入数子。';
   if(counting)text=finished?'本局已结束，可在平面图查看围空。':'点棋块标记死子，再点可取消。';
   if(gomoku)text=finished?(s.winningPoints.length?'金圈标出获胜连线。':'棋盘已满。'):'黑白交替落子，横、竖或斜向连成五颗即胜。';
+  if(computerTurn())text='电脑正在选点，你可以旋转棋盘或切换视图。';
   $('message').textContent=(message||text)+(saveFailed?' 浏览器未能保存本局。':'');
   repaint();
 }
 function changeView(view){
   mode=view;hover=-1;clearGesture();message='';persist();render();
 }
-function play(j){
+function play(j,byComputer=false){
   const s=current();
-  if(finished)return;
+  if(finished||computerTurn()!==byComputer)return;
   if(s.passes===2 && j>=0){
     if(!s.board[j])return;
     const remove=dead.has(j);
@@ -1234,7 +2017,7 @@ function play(j){
     if(typeof next==='string'){message=next;render();return;}
     history.push(next);
   }
-  message='';hover=-1;persist();render();
+  message='';hover=-1;persist();render();startComputer();
 }
 function pick(e){
   const rect=board.getBoundingClientRect();
@@ -1249,13 +2032,17 @@ $('reset').onclick=()=>{model.reset();hover=-1;persist();render();};
 for(const view of ['cutaway','whole'])$(view).onclick=()=>{
   model.camera.cutaway=view==='cutaway';hover=-1;persist();render();
 };
-$('undo').onclick=()=>{if(history.length<2||current().passes===2)return;history.pop();message='';hover=-1;persist();render();};
+$('undo').onclick=()=>{
+  const index=undoIndex();
+  if(!index||current().passes===2)return;
+  cancelComputer();history.length=index;message='';hover=-1;persist();render();
+};
 $('pass').onclick=()=>play(-1);
 $('resume').onclick=()=>{dead.clear();play(-2);};
 $('finish').onclick=()=>{finished=true;hover=-1;persist();render();};
 $('new').onclick=()=>{
   if(history.length>1&&!confirm('重新开局会替换本机保存的这盘棋，确定继续？'))return;
-  history=[rules.fresh()];dead.clear();finished=false;model.reset();changeView('solid');
+  cancelComputer();history=[rules.fresh()];dead.clear();finished=false;model.reset();changeView('solid');startComputer();
 };
 $('export').onclick=()=>{
   const size=topology.faceSize??[topology.columns,topology.rows];
@@ -1264,8 +2051,9 @@ $('export').onclick=()=>{
   if(topology.paperFaces)data.faces=topology.paperFaces;
   if(game==='gomoku')Object.assign(data,{variant:'freestyle',result:current().result,winningPoints:current().winningPoints.map(j=>points[j])});
   else Object.assign(data,{blackKomiStones:3.75,dead:[...dead].map(j=>points[j]),confirmed:finished?3:0,result:finished?score.result:null,variations:[]});
+  if(computer)data.computerColor=computer===1?'black':'white';
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download=$('title').textContent+'-单人练习.json';a.click();
+  const a=document.createElement('a');a.href=url;a.download=$('title').textContent+'-'+$('mode-name').textContent+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
 };
 function focusBoard(on){
@@ -1285,6 +2073,16 @@ for(const btn of document.querySelectorAll('[data-game]'))btn.onclick=()=>{
   preferredGame=btn.dataset.game;
   try{localStorage.setItem('topology.practice.game',preferredGame);}catch{}
   selectBoard(topology.id);
+};
+$('opponent').onchange=()=>{
+  preferredComputer[game]=Number($('opponent').value);
+  try{localStorage.setItem(computerPreferenceKey(game),String(preferredComputer[game]));}catch{}
+  selectBoard(topology.id);
+};
+$('go-time').onchange=()=>{
+  goTime=Number($('go-time').value);
+  try{localStorage.setItem('topology.practice.go.time',String(goTime));}catch{}
+  cancelComputer();startComputer();
 };
 board.addEventListener('wheel',e=>{
   if(mode!=='solid')return;
@@ -1358,6 +2156,12 @@ const initialBoard=()=>{
 };
 window.addEventListener('hashchange',()=>selectBoard(initialBoard()));
 try{
+  const savedTime=Number(localStorage.getItem('topology.practice.go.time'));
+  if([500,1500,4000].includes(savedTime))goTime=savedTime;
+  for(const kind of ['go','gomoku']){
+    const savedComputer=Number(localStorage.getItem(computerPreferenceKey(kind)));
+    if(savedComputer===1||savedComputer===2)preferredComputer[kind]=savedComputer;
+  }
   if(localStorage.getItem('topology.practice.game')==='gomoku')preferredGame='gomoku';
   if(localStorage.getItem('topology.practice.mobiusMode')==='mobius-single')preferredBand='mobius-single';
 }catch{}
