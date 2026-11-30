@@ -1,0 +1,12 @@
+{
+  "name": "topogo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:page": "node scripts/build.mjs --check",
+    "test": "node --test tests/regression.test.mjs tests/replay-experiment.test.mjs archive/cube-room/test.mjs",
+    "test:browser": "node tests/browser-offline.cjs"
+  }
+}

@@ -1,0 +1,24 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六面棋室 · 双人直连</title><link rel="stylesheet" href="../cube-room/style.css">
+<style>textarea{width:100%;min-height:5em;margin:6px 0;font:inherit;border:1px solid #a6b5a6;border-radius:6px;padding:8px}aside section+section{margin-top:16px}#saved button{display:block;margin:8px 0}#connection{margin-top:8px}#signal label{display:block}#stun-label{display:block;margin:12px 0;font-size:14px}#sync{color:#805823}#step{font-variant-numeric:tabular-nums}</style></head>
+<body><header><span class="brand"><i>六</i>六面棋室</span><span>双人直连</span></header>
+<main><section class="board-wrap"><div class="board-head"><span>立体棋盘</span><span>9 × 9 × 六面</span></div>
+<button class="stage" aria-label="拖动旋转，轻点落子。方向键选位，Shift 加方向键旋转，回车落子。"><canvas></canvas></button>
+<div class="board-foot"><span>拖动旋转 · 轻点落子</span><button id="locate" hidden>定位此手</button></div></section><aside>
+<h1 id="title">邀友对弈</h1><p id="sub">双方打开这份文件，用微信交换邀请和应答。</p>
+<div id="setup"><label id="stun-label"><input type="checkbox" id="stun"> 使用公共 STUN 查询公网地址（可选）</label>
+<small>勾选后会向 Cloudflare 查询网络出口，棋步仍由两端直接传送。</small>
+<div class="row" id="connection"><button id="host" class="primary">执黑邀请</button><button id="guest">执白加入</button></div></div>
+<section id="signal" hidden><p id="tip" role="status"></p>
+<div id="outbox" hidden><label for="out" id="out-label"></label><textarea readonly id="out"></textarea><button id="copy">复制整段</button></div>
+<div id="inbox" hidden><label for="incoming" id="in-label"></label><textarea id="incoming" spellcheck="false"></textarea><button id="accept-code" class="primary"></button></div>
+<button id="cancel">取消连接</button></section>
+<section id="game" hidden><div class="row" id="actions"></div><p id="sync" role="status"></p>
+<div id="count" hidden><h2 id="score-title"></h2><table><thead><tr><th>棋方</th><th>活子</th><th>围空</th><th>分公空</th><th>贴子后</th></tr></thead><tbody id="totals"></tbody></table><small>点棋子标记或撤销整块死棋。黑贴 3.75 子，以 193 子为胜负基准。</small></div>
+<div id="record"><div class="line"><h2>棋谱</h2><button id="export">导出棋谱</button></div><p id="step"></p>
+<div class="row"><button id="review">逐手复盘</button><button id="back" hidden>退出复盘</button></div>
+<input id="seek" type="range" aria-label="棋谱进度" hidden min="0" value="0"></div></section>
+<p id="notice" role="status" aria-live="polite"></p><p id="storage-error" hidden>浏览器未能保存棋谱，请点「导出棋谱」留一份副本。</p>
+<button id="home" hidden>回到棋室首页</button>
+<section id="history"><h2>本机棋谱</h2><div id="saved"></div></section></aside></main>
+<script type="module" src="./peer.mjs"></script></body></html>

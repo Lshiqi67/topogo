@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六面棋室 · 两机直连测试</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#f6f6ed;color:#243d30;font:16px/1.6 "Microsoft YaHei",system-ui,sans-serif}main{max-width:620px;margin:auto;padding:clamp(16px,5vw,36px)}h1{font:600 30px/1.3 "KaiTi",serif}h2{font-size:18px;margin:0 0 8px}section{margin:16px 0;padding:16px;border:1px solid #c8d2c4;border-radius:12px;background:#fffef8}p{margin:8px 0}button,textarea{font:inherit}button{border:1px solid #acbcad;padding:9px 14px;border-radius:7px;background:#eff2e8;color:#244332;cursor:pointer;min-height:44px}button.primary{background:#27533b;color:white}button:disabled{opacity:.55}textarea{width:100%;min-height:80px;display:block;padding:7px;border:1px solid #9dae9b;border-radius:7px;resize:vertical;margin:8px 0}.row{display:flex;flex-wrap:wrap;gap:8px}.muted,small{color:#506450}#status{font-weight:600}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #b47125}label{display:block}
+</style></head><body><main>
+<h1>两机直连测试</h1>
+<p>两端各自打开这份文件。测试异地对弈时，让两端使用不同的网络。</p>
+<section id="start"><h2>选择你的角色</h2>
+<label><input id="stun" type="checkbox"> 使用公共 STUN 查询公网地址</label>
+<small>默认仅使用设备自己的地址。勾选后会向 Cloudflare 查询网络出口，测试着手仍由两端直传。</small>
+<p class="row"><button id="host" class="primary">我来邀请</button><button id="guest">我收到邀请</button></p></section>
+<section id="output" hidden><h2 id="out-title"></h2><p>复制整段发给对方，保留当前页面。</p><textarea id="out" readonly aria-label="发给对方的连接信息"></textarea><button id="copy">复制整段</button></section>
+<section id="input" hidden><h2 id="in-title"></h2><textarea id="incoming" aria-label="粘贴对方的连接信息" spellcheck="false"></textarea><button id="apply" class="primary"></button></section>
+<section><h2>连接状态</h2><p id="status" role="status" aria-live="polite">等待开始</p><p id="detail" class="muted"></p>
+<button id="probe" hidden class="primary">发一手测试棋</button><p id="ack" aria-live="polite"></p></section>
+<button id="reset" hidden>重新开始</button>
+</main><script>
+const $=id=>document.getElementById(id);
+let pc,channel,role,attemptTimer,ackTimer,sequence=0,pending=null;
+const status=text=>{$('status').textContent=text;};
+const failText='这次没有连通。请让两端回到测试页；若仍未连通，重新开始并交换新的邀请和应答。';
+function connectTimer(){
+  clearTimeout(attemptTimer);
+  if(channel?.readyState!=='open')attemptTimer=setTimeout(()=>status(failText),45000);
+}
+function watch(dc){
+  channel=dc;
+  dc.onopen=()=>{
+    clearTimeout(attemptTimer);status('两端已连接，可以发送测试着手');
+    $('probe').hidden=false;$('detail').textContent='双方各发一次，收到回执即可确认双向通信。';
+  };
+  dc.onclose=()=>{clearTimeout(ackTimer);clearTimeout(attemptTimer);$('probe').hidden=true;status('数据通道已关闭，请两端重新开始。');};
+  dc.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data);}catch{return;}
+    if(!m||!Number.isSafeInteger(m.n)||dc.readyState!=='open')return;
+    if(m.type==='move'){
+      $('detail').textContent='已收到对方的测试着手 '+m.n+'，已发送回执。';
+      dc.send(JSON.stringify({type:'ack',n:m.n}));
+    }else if(m.type==='ack' && pending===m.n){
+      clearTimeout(ackTimer);pending=null;$('probe').disabled=false;
+      $('ack').textContent='对方已收到第 '+m.n+' 手，双向直连成功。';
+    }
+  };
+}
+function begin(asHost){
+  if(!window.RTCPeerConnection){status('当前浏览器未提供 WebRTC，请用支持 WebRTC 的浏览器打开此文件。');return;}
+  role=asHost?'host':'guest';
+  pc=new RTCPeerConnection({iceServers:$('stun').checked?[{urls:'stun:stun.cloudflare.com:3478'}]:[]});
+  pc.oniceconnectionstatechange=()=>{
+    if(pc.iceConnectionState==='failed'){clearTimeout(attemptTimer);status(failText);}
+    if(pc.iceConnectionState==='disconnected')status('连接暂时中断，正在等待恢复。');
+    if(['completed','connected'].includes(pc.iceConnectionState)&&channel?.readyState==='open')status('两端已连接，可以发送测试着手');
+  };
+  pc.ondatachannel=e=>watch(e.channel);
+  $('start').hidden=true;$('reset').hidden=false;
+  $('in-title').textContent=asHost?'粘贴朋友的应答':'粘贴朋友的邀请';
+  $('apply').textContent=asHost?'连接朋友':'生成应答';
+  if(!asHost){$('input').hidden=false;status('等待粘贴邀请');}
+}
+async function publish(desc){
+  status('正在收集连接地址…');
+  await pc.setLocalDescription(desc);
+  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+    const done=()=>{clearTimeout(timer);pc.removeEventListener('icegatheringstatechange',onChange);resolve();};
+    const onChange=()=>{if(pc.iceGatheringState==='complete')done();};
+    const timer=setTimeout(done,10000);
+    pc.addEventListener('icegatheringstatechange',onChange);onChange();
+  });
+  const local=pc.localDescription;
+  if(!/^a=candidate:/m.test(local.sdp))throw Error('浏览器没有提供可用的连接地址。请重新开始，或尝试勾选 STUN。');
+  const prefix=local.type==='offer'?'GO1-O.':'GO1-A.';
+  $('out').value=prefix+btoa(local.sdp);
+  $('out-title').textContent=role==='host'?'把邀请发给朋友':'把应答发回给邀请方';
+  $('output').hidden=false;
+  if(channel?.readyState!=='open')status(role==='host'?'邀请已生成，等待朋友返回应答':'应答已生成，等待邀请方粘贴');
+}
+function parseInput(){
+  const value=$('incoming').value.replace(/\s+/g,'');
+  const type=role==='host'?'answer':'offer',prefix=type==='offer'?'GO1-O.':'GO1-A.';
+  if(!value.startsWith(prefix)||value.length>100000)throw Error('连接信息类型或长度有误，请完整粘贴对方生成的那段文字。');
+  let sdp;try{sdp=atob(value.slice(prefix.length));}catch{throw Error('连接信息不完整，请重新复制。');}
+  if(!/^m=application /m.test(sdp)||/^m=(audio|video) /m.test(sdp))throw Error('这段信息不属于棋室数据通道。');
+  return {type,sdp};
+}
+$('host').onclick=async()=>{
+  try{begin(true);if(!pc)return;watch(pc.createDataChannel('go-test'));await publish(await pc.createOffer());$('input').hidden=false;}
+  catch(e){status(e.message);}
+};
+$('guest').onclick=()=>{try{begin(false);}catch(e){status(e.message);}};
+$('apply').onclick=async()=>{
+  $('apply').disabled=true;
+  try{
+    const desc=parseInput();await pc.setRemoteDescription(desc);
+    if(role==='guest')await publish(await pc.createAnswer());
+    else{status('正在直连朋友…');connectTimer();}
+    $('input').hidden=true;
+  }catch(e){status(e.message);}
+  finally{$('apply').disabled=false;}
+};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='已复制';}
+  catch{$('out').focus();$('out').select();$('copy').textContent='已选中，请复制';}
+};
+$('probe').onclick=()=>{
+  if(channel?.readyState!=='open')return;
+  pending=++sequence;channel.send(JSON.stringify({type:'move',n:pending}));
+  $('probe').disabled=true;$('ack').textContent='已发出，等待对端回执…';
+  ackTimer=setTimeout(()=>{pending=null;$('probe').disabled=false;$('ack').textContent='还未收到回执，可再发一次。';},8000);
+};
+$('reset').onclick=()=>location.reload();
+</script></body></html>

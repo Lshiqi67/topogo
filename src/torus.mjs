@@ -1,0 +1,384 @@
+import {boards} from './practice-boards.mjs';
+import {makeModel} from './torus-model.mjs';
+import {makeMap} from './torus-map.mjs';
+import {searchGoMove} from './go-search.mjs';
+import {chooseGomokuMove} from './gomoku-ai.mjs';
+import {createComputerWorker} from './ai-worker.mjs';
+
+const $=id=>document.getElementById(id);
+const board=$('board'), sessions=new Map(), shapes=new Map();
+let topology,points,rules,coordinate,model,flat,map,history,dead,finished,mode;
+let game,storageKey,preferredGame='go',preferredBand='mobius';
+let computer=0,aiTask=null;
+let goTime=1500;
+const preferredComputer={go:0,gomoku:0};
+const computerPreferenceKey=game=>game==='go'?'topology.practice.computer':'topology.practice.gomoku.computer';
+let hover=-1,message='',saveFailed=false,gesture=null,frame=0,score=null;
+const current=()=>history.at(-1);
+const limit=(n,min,max)=>Math.min(max,Math.max(min,n));
+const computerTurn=()=>computer!==0&&!finished&&current().passes!==2&&current().turn===computer;
+
+function cancelComputer(){
+  if(!aiTask)return;
+  aiTask.worker?.terminate();
+  clearTimeout(aiTask.timer);
+  aiTask=null;
+}
+function startComputer(){
+  if(!computerTurn()||aiTask)return;
+  const task={};
+  aiTask=task;
+  const recent=history.slice(-24);
+  function finish(move){
+    if(aiTask!==task)return;
+    cancelComputer();
+    play(move,true);
+  }
+  function fallback(){
+    if(aiTask!==task)return;
+    task.worker?.terminate();
+    task.timer=setTimeout(()=>{
+      if(aiTask!==task)return;
+      finish(game==='gomoku'?chooseGomokuMove(rules.lines,current(),80):searchGoMove(topology.neighbors,rules,recent,{timeMs:35}));
+    },0);
+  }
+  try{
+    task.worker=createComputerWorker(game);
+    task.worker.onmessage=e=>finish(e.data);
+    task.worker.onerror=fallback;
+    task.worker.postMessage(game==='gomoku'?{lines:rules.lines,state:current()}:{points,neighbors:topology.neighbors,history:recent,timeMs:goTime});
+  }catch{fallback();}
+}
+
+// Undo the player's last move together with any computer reply.
+function undoIndex(){
+  for(let i=history.length-1;i>0;i--){
+    if(!computer||(history[i].last!==-2&&history[i-1].turn!==computer))return i;
+  }
+  return 0;
+}
+
+function persist(){
+  const data={moves:history.slice(1).map(s=>s.last),mode,camera:{...model.camera}};
+  if(game==='go'){
+    Object.assign(data,{dead:[...dead],finished});
+    if(topology.id==='cube')Object.assign(data,{confirmed:finished?3:0,yaw:model.camera.yaw,tilt:model.camera.tilt});
+  }
+  sessions.set(storageKey,data);
+  try{localStorage.setItem(storageKey,JSON.stringify(data));saveFailed=false;}
+  catch{saveFailed=true;}
+}
+function restore(){
+  let data=sessions.get(storageKey);
+  if(!data){
+    try{
+      data=JSON.parse(localStorage.getItem(storageKey));
+      if(!data&&!computer&&game==='go'&&topology.id==='cube'){
+        const old=JSON.parse(localStorage.getItem('cube.practice'))?.privateContent;
+        if(old)data={moves:old.moves?.empty,...old.adjudication?.empty,yaw:old.yaw,tilt:old.tilt};
+      }
+    }catch{return;}
+  }
+  if(!Array.isArray(data?.moves))return;
+  const states=[rules.fresh()];
+  for(const move of data.moves){
+    if(!Number.isInteger(move)||move< -2||move>=points.length)return;
+    const next=rules.advance(states,move);
+    if(typeof next==='string')return;
+    states.push(next);
+  }
+  history=states;
+  if(current().passes===2){
+    for(const j of Array.isArray(data.dead)?data.dead:[]){
+      if(Number.isInteger(j)&&current().board[j]&&!dead.has(j)){
+        for(const member of rules.group(current().board,j).stones)dead.add(member);
+      }
+    }
+    finished=data.finished===true||data.confirmed===3;
+  }
+  mode=data.mode==='flat'?'flat':'solid';
+  const c=data.camera??{yaw:data.yaw,tilt:data.tilt,zoom:1};
+  // Restore the moves above, but frame older orthographic saves with the new lens.
+  if(model.camera.projection&&c.projection!==model.camera.projection)return;
+  if(c&&Number.isFinite(c.yaw)&&Number.isFinite(c.tilt)&&Number.isFinite(c.zoom)){
+    model.camera.yaw=c.yaw%(2*Math.PI);model.camera.tilt=c.tilt%(2*Math.PI);
+    if(Number.isFinite(c.roll))model.camera.roll=c.roll%(2*Math.PI);
+    if(topology.id==='klein')model.camera.cutaway=c.cutaway===true;
+    model.camera.zoom=limit(c.zoom,.7,2.5);
+    model.camera.panX=Number.isFinite(c.panX)?limit(c.panX,-.9,.9):0;
+    model.camera.panY=Number.isFinite(c.panY)?limit(c.panY,-.9,.9):0;
+  }
+}
+function selectBoard(id){
+  if(!Object.hasOwn(boards,id))return;
+  const nextGame=boards[id].gomoku?preferredGame:'go';
+  const nextComputer=preferredComputer[nextGame];
+  if(topology?.id===id&&game===nextGame&&computer===nextComputer)return;
+  cancelComputer();
+  if(topology)persist();
+  topology=boards[id];game=nextGame;computer=nextComputer;
+  ({points,coordinate}=topology);
+  const gomoku=game==='gomoku';
+  storageKey=topology.storageKey+(gomoku?'.gomoku.v1':'');
+  if(computer)storageKey+='.ai.'+(computer===1?'black':'white');
+  rules=gomoku?topology.gomoku:topology.rules;
+  if(!shapes.has(id))shapes.set(id,makeModel(board,topology));
+  model=shapes.get(id);model.reset();flat=makeMap(board,false,topology);map=makeMap($('map'),true,topology);
+  history=[rules.fresh()];dead=new Set();finished=false;mode='solid';message='';hover=-1;clearGesture();
+  restore();
+  $('title').textContent=gomoku?topology.title.replace('围棋','五子棋'):topology.title;
+  $('symbol').textContent=topology.symbol;
+  document.title=$('title').textContent+' · 拓扑棋室';
+  const isBand=id==='mobius'||Boolean(topology.paperFaces);
+  $('band-mode').hidden=!isBand;
+  if(isBand)preferredBand=id;
+  for(const btn of document.querySelectorAll('[data-band-mode]'))btn.setAttribute('aria-pressed',String(btn.dataset.bandMode===id));
+  $('map').classList.toggle('paper-faces',Boolean(topology.paperFaces));
+  $('map').classList.toggle('projective-map',id==='projective');
+  $('game-switch').hidden=!topology.gomoku;
+  for(const btn of document.querySelectorAll('[data-game]'))btn.setAttribute('aria-pressed',String(btn.dataset.game===game));
+  $('go-rules').hidden=gomoku;$('gomoku-rules').hidden=!gomoku;
+  $('opponent').value=String(computer);
+  $('go-time-control').hidden=gomoku||!computer;
+  $('go-time').value=String(goTime);
+  $('mode-name').textContent=computer?'人机对弈':'单人练习';
+  if(gomoku)$('line-rule').textContent={
+    cube:'跨棱时，把相邻两面沿棱摊平后沿原方向续接。顶角可以作为连线端点，走到顶角即停止延伸。',
+    torus:'两个方向都首尾相接，横线、竖线和斜线都可跨过对应接缝。',
+    mobius:'左右两端反向接合。斜线越过接缝后按镜像方向续接，带子的长边是边界。',
+    'mobius-single':'越过纸条接缝后，连线延续到另一面。斜线按镜像方向延伸。',
+    klein:'上下接缝沿原方向续接，左右接缝按镜像方向续接。瓶颈与瓶壁相交处的两层分别判定连线。',
+    projective:'沿网格横、竖或斜向连五。跨赤道从对面继续，配对的赤道位置只算一颗。铜色三邻点只作连线端点。'
+  }[id];
+  $('dimensions').textContent=topology.size;$('mini-coord').textContent=points.length+' 点';
+  $('topology-note').textContent=topology.note;$('board-rules').textContent=topology.description;
+  $('flat').textContent=id==='projective'?'圆盘视图':id==='sphere'?'分区视图':id==='cube'?'分面视图':'展开视图';
+  const mapLabel='打开'+$('flat').textContent;
+  $('open-map').title=mapLabel;$('open-map').setAttribute('aria-label',mapLabel);
+  for(const btn of document.querySelectorAll('[data-board]'))btn.setAttribute('aria-pressed',String(btn.dataset.board===(isBand?'mobius':id)));
+  try{
+    localStorage.setItem('topology.practice.active',id);
+    if(isBand)localStorage.setItem('topology.practice.mobiusMode',id);
+  }catch{}
+  render();startComputer();
+}
+function draw(){
+  frame=0;
+  if(mode==='solid')model.draw(current(),dead,hover,finished,score);
+  else flat.draw(current(),dead,score,hover,finished);
+  map.draw(current(),dead,score,topology.id==='projective'?hover:-1,finished);
+  $('cursor-label').textContent=hover<0?'':coordinate(hover);
+  $('zoom').value=Math.round(model.camera.zoom*100)+'%';
+  $('minus').disabled=model.camera.zoom<=.7;$('plus').disabled=model.camera.zoom>=2.5;
+}
+function repaint(){if(!frame)frame=requestAnimationFrame(draw);}
+function render(){
+  const s=current(),gomoku=game==='gomoku',counting=s.passes===2;
+  if(gomoku)finished=Boolean(s.result);
+  score=counting?rules.countArea(s.board,dead):null;
+  $('scene').classList.toggle('flat',mode==='flat');
+  $('scene').classList.toggle('projective',topology.id==='projective');
+  $('scene').classList.toggle('wire-bottle',mode==='solid'&&topology.id==='klein'&&model.camera.cutaway);
+  $('bottle-views').hidden=topology.id!=='klein'||mode!=='solid';
+  $('cutaway').setAttribute('aria-pressed',String(Boolean(model.camera.cutaway)));
+  $('whole').setAttribute('aria-pressed',String(!model.camera.cutaway));
+  for(const view of ['solid','flat'])$(view).setAttribute('aria-pressed',String(view===mode));
+  board.setAttribute('aria-label',$('title').textContent+'，拖动旋转，点击落子。方向键在平面图选点，回车落子。');
+  $('export').disabled=history.length===1;
+  $('gestures').textContent=mode==='flat'?(topology.flatNote??topology.note):'拖动旋转 · 滚轮缩放 · 轻点落子';
+  const color=s.turn===1?'黑':'白';
+  $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
+  const stoneSide=gomoku&&finished?3-s.turn:s.turn;
+  $('turn-stone').className='stone '+(stoneSide===1?'black':'white');
+  $('turn-stone').hidden=s.result==='和棋';
+  const count=history.slice(1).filter(item=>item.last!==-2).length;
+  $('move').textContent='已行 '+count+' 手'+(s.last>=0?' · 上手 '+coordinate(s.last):'');
+  if(document.body.classList.contains('focused')){
+    $('gestures').textContent=message||($('turn').textContent+' · '+$('move').textContent);
+  }
+  $('captures').hidden=gomoku;
+  if(!gomoku){
+    const captures=[0,0,0];
+    for(const item of history)captures[3-item.turn]+=item.taken;
+    $('black-captures').textContent=captures[1];$('white-captures').textContent=captures[2];
+  }
+  $('undo').hidden=counting;$('undo').disabled=!undoIndex();
+  $('pass').disabled=computerTurn();
+  $('pass').hidden=gomoku||counting;$('resume').hidden=$('finish').hidden=!counting||finished;
+  $('score').hidden=!counting;
+  if(counting)$('score').textContent='贴子后，黑 '+score.black+' 子，白 '+score.white+' 子。已标死子 '+dead.size+' 颗。';
+  let text=computer?'点击空交点落子。':'一人分执黑白，黑先行。';
+  if(history.length>1)text=s.taken?'上手提走 '+s.taken+' 颗棋子。':'点击空交点落子。';
+  if(s.passes===1)text='上手已停。再停一手进入数子。';
+  if(counting)text=finished?'本局已结束，可在平面图查看围空。':'点棋块标记死子，再点可取消。';
+  if(gomoku)text=finished?(s.winningPoints.length?'金圈标出获胜连线。':'棋盘已满。'):'黑白交替落子，横、竖或斜向连成五颗即胜。';
+  if(computerTurn())text='电脑正在选点，你可以旋转棋盘或切换视图。';
+  $('message').textContent=(message||text)+(saveFailed?' 浏览器未能保存本局。':'');
+  repaint();
+}
+function changeView(view){
+  mode=view;hover=-1;clearGesture();message='';persist();render();
+}
+function play(j,byComputer=false){
+  const s=current();
+  if(finished||computerTurn()!==byComputer)return;
+  if(s.passes===2 && j>=0){
+    if(!s.board[j])return;
+    const remove=dead.has(j);
+    for(const n of rules.group(s.board,j).stones){if(remove)dead.delete(n);else dead.add(n);}
+  }else{
+    const next=rules.advance(history,j);
+    if(typeof next==='string'){message=next;render();return;}
+    history.push(next);
+  }
+  message='';hover=-1;persist();render();startComputer();
+}
+function pick(e){
+  const rect=board.getBoundingClientRect();
+  return (mode==='solid'?model:flat).pick(e.clientX-rect.left,e.clientY-rect.top);
+}
+function zoom(factor){
+  model.camera.zoom=limit(model.camera.zoom*factor,.7,2.5);hover=-1;persist();repaint();
+}
+$('solid').onclick=()=>changeView('solid');$('flat').onclick=$('open-map').onclick=()=>changeView('flat');
+$('minus').onclick=()=>zoom(1/1.15);$('plus').onclick=()=>zoom(1.15);
+$('reset').onclick=()=>{model.reset();hover=-1;persist();render();};
+for(const view of ['cutaway','whole'])$(view).onclick=()=>{
+  model.camera.cutaway=view==='cutaway';hover=-1;persist();render();
+};
+$('undo').onclick=()=>{
+  const index=undoIndex();
+  if(!index||current().passes===2)return;
+  cancelComputer();history.length=index;message='';hover=-1;persist();render();
+};
+$('pass').onclick=()=>play(-1);
+$('resume').onclick=()=>{dead.clear();play(-2);};
+$('finish').onclick=()=>{finished=true;hover=-1;persist();render();};
+$('new').onclick=()=>{
+  if(history.length>1&&!confirm('重新开局会替换本机保存的这盘棋，确定继续？'))return;
+  cancelComputer();history=[rules.fresh()];dead.clear();finished=false;model.reset();changeView('solid');startComputer();
+};
+$('export').onclick=()=>{
+  const size=topology.faceSize??[topology.columns,topology.rows];
+  const data={format:topology.id+'-'+game+(topology.paperFaces?'/2':'/1'),size,initial:'empty',
+    moves:history.slice(1).map(s=>s.last===-1?'pass':s.last===-2?'resume':points[s.last])};
+  if(topology.paperFaces)data.faces=topology.paperFaces;
+  if(game==='gomoku')Object.assign(data,{variant:'freestyle',result:current().result,winningPoints:current().winningPoints.map(j=>points[j])});
+  else Object.assign(data,{blackKomiStones:3.75,dead:[...dead].map(j=>points[j]),confirmed:finished?3:0,result:finished?score.result:null,variations:[]});
+  if(computer)data.computerColor=computer===1?'black':'white';
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=$('title').textContent+'-'+$('mode-name').textContent+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+function focusBoard(on){
+  document.body.classList.toggle('focused',on);
+  $('focus').textContent=on?'退出放大':'放大棋盘';$('focus').setAttribute('aria-pressed',String(on));
+  for(const node of document.querySelectorAll('.mast,.heading,aside,details'))node.inert=on;
+  hover=-1;render();
+}
+$('focus').onclick=()=>focusBoard(!document.body.classList.contains('focused'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focused'))focusBoard(false);});
+for(const btn of document.querySelectorAll('[data-board],[data-band-mode]'))btn.onclick=()=>{
+  const id=btn.dataset.bandMode??(btn.dataset.board==='mobius'?preferredBand:btn.dataset.board);
+  selectBoard(id);
+  try{window.history.replaceState(null,'','#'+id);}catch{}
+};
+for(const btn of document.querySelectorAll('[data-game]'))btn.onclick=()=>{
+  preferredGame=btn.dataset.game;
+  try{localStorage.setItem('topology.practice.game',preferredGame);}catch{}
+  selectBoard(topology.id);
+};
+$('opponent').onchange=()=>{
+  preferredComputer[game]=Number($('opponent').value);
+  try{localStorage.setItem(computerPreferenceKey(game),String(preferredComputer[game]));}catch{}
+  selectBoard(topology.id);
+};
+$('go-time').onchange=()=>{
+  goTime=Number($('go-time').value);
+  try{localStorage.setItem('topology.practice.go.time',String(goTime));}catch{}
+  cancelComputer();startComputer();
+};
+board.addEventListener('wheel',e=>{
+  if(mode!=='solid')return;
+  e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*.085));
+},{passive:false});
+const pointers=new Map();
+function clearGesture(){pointers.clear();gesture=null;board.classList.remove('drag');}
+function pair(){
+  const [a,b]=pointers.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+}
+function pan(dx,dy){
+  model.camera.panX=limit(model.camera.panX+dx/board.clientWidth,-.9,.9);
+  model.camera.panY=limit(model.camera.panY+dy/board.clientHeight,-.9,.9);
+}
+board.onpointerdown=e=>{
+  if(e.button!==0||pointers.size>=2)return;
+  board.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){gesture.drag=true;return;}
+  gesture={sx:e.clientX,sy:e.clientY,drag:false};
+};
+board.onpointermove=e=>{
+  if(!pointers.has(e.pointerId)){
+    if(gesture||e.pointerType==='touch')return;
+    const j=pick(e);if(hover!==j){hover=j;repaint();}
+    return;
+  }
+  const previous=pointers.get(e.pointerId),before=pointers.size===2?pair():null;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(Math.hypot(e.clientX-gesture.sx,e.clientY-gesture.sy)>6)gesture.drag=true;
+  if(!gesture.drag||mode!=='solid')return;
+  if(before){
+    const after=pair();model.camera.zoom=limit(model.camera.zoom*after.d/before.d,.7,2.5);pan(after.x-before.x,after.y-before.y);
+  }else if(e.shiftKey){pan(e.clientX-previous.x,e.clientY-previous.y);}
+  else{model.rotate(e.clientX-previous.x,e.clientY-previous.y);}
+  board.classList.add('drag');hover=-1;repaint();
+};
+board.onpointerup=e=>{
+  if(!pointers.delete(e.pointerId)||pointers.size)return;
+  const drag=gesture.drag||Math.hypot(e.clientX-gesture.sx,e.clientY-gesture.sy)>6;
+  clearGesture();
+  if(drag){persist();return;}
+  const j=pick(e);if(j>=0)play(j);
+};
+board.onpointercancel=board.onlostpointercapture=e=>{
+  if(pointers.has(e.pointerId)){clearGesture();hover=-1;repaint();}
+};
+board.onpointerleave=()=>{if(!gesture&&hover!==-1){hover=-1;repaint();}};
+board.onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(hover>=0)play(hover);return;}
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!dir)return;
+  e.preventDefault();
+  const from=hover>=0?hover:current().last>=0?current().last:(topology.keyboardStart??0);
+  if(mode!=='flat')changeView('flat');
+  // Lay out the flat chart before the first keyboard step after changing views.
+  if(frame){cancelAnimationFrame(frame);draw();}
+  hover=flat.move(from,...dir);
+  board.setAttribute('aria-label','展开棋盘，已选 '+coordinate(hover)+'。方向键选点，回车落子。');repaint();
+};
+const initialBoard=()=>{
+  const hash=location.hash.slice(1);
+  if(Object.hasOwn(boards,hash))return hash;
+  if(location.pathname.endsWith('/torus')||location.pathname.endsWith('/torus-go.html'))return 'torus';
+  if(location.pathname.endsWith('/mobius'))return preferredBand;
+  if(location.pathname.endsWith('/mobius-single'))return 'mobius-single';
+  if(location.pathname.endsWith('/sphere'))return 'sphere';
+  if(location.pathname.endsWith('/klein'))return 'klein';
+  if(location.pathname.endsWith('/projective'))return 'projective';
+  try{const last=localStorage.getItem('topology.practice.active');if(Object.hasOwn(boards,last))return last;}catch{}
+  return 'mobius';
+};
+window.addEventListener('hashchange',()=>selectBoard(initialBoard()));
+try{
+  const savedTime=Number(localStorage.getItem('topology.practice.go.time'));
+  if([500,1500,4000].includes(savedTime))goTime=savedTime;
+  for(const kind of ['go','gomoku']){
+    const savedComputer=Number(localStorage.getItem(computerPreferenceKey(kind)));
+    if(savedComputer===1||savedComputer===2)preferredComputer[kind]=savedComputer;
+  }
+  if(localStorage.getItem('topology.practice.game')==='gomoku')preferredGame='gomoku';
+  if(localStorage.getItem('topology.practice.mobiusMode')==='mobius-single')preferredBand='mobius-single';
+}catch{}
+selectBoard(initialBoard());
+new ResizeObserver(repaint).observe($('scene'));

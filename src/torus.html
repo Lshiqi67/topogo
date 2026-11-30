@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f0"><title>拓扑棋室 · 单人练习</title>
+  <link rel="stylesheet" href="./torus.css">
+</head>
+<body>
+<header class="mast"><div class="shell mast-inner">
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.0.0</small></div>
+  <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
+</div></header>
+<main class="shell">
+  <div class="heading"><div><div class="mode"><i></i><span id="mode-name">单人练习</span></div><h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
+  <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div></div>
+  <div class="game-controls"><div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
+  <button id="new" class="new-game"><b aria-hidden="true">＋</b> 新开一局</button></div></div>
+  <div class="layout">
+    <section class="board-card">
+      <div class="board-bar"><h2><i class="small-ring" aria-hidden="true"></i>棋盘</h2>
+      <div class="view-controls"><button id="focus" aria-pressed="false">放大棋盘</button><div class="switch" aria-label="棋盘视图"><button id="solid" aria-pressed="true">立体视图</button><button id="flat" aria-pressed="false">展开视图</button></div></div></div>
+      <div class="scene" id="scene">
+        <div id="cursor-label" class="cursor-label" aria-hidden="true"></div>
+        <canvas id="board" tabindex="0" role="button" aria-label="立体棋盘，拖动旋转，点击落子。方向键在展开图选点，回车落子。"></canvas>
+        <div id="bottle-views" role="group" aria-label="瓶身显示" hidden><button id="cutaway" aria-pressed="true">剖面</button><button id="whole" aria-pressed="false">完整瓶身</button></div>
+        <div class="camera" aria-label="视角控制"><button id="minus" aria-label="缩小" title="缩小">−</button><output id="zoom">100%</output><button id="plus" aria-label="放大" title="放大">＋</button><button id="reset" aria-label="复位视角" title="复位视角">⟲</button></div>
+      </div>
+      <div class="board-foot"><span id="gestures">拖动旋转 · 滚轮缩放 · 轻点落子</span><span id="dimensions">32 × 9</span></div>
+    </section>
+    <aside>
+      <section class="panel game"><div class="panel-head"><h2>对局</h2><button id="export">导出棋谱</button></div>
+        <label id="opponent-control" for="opponent">对弈模式<select id="opponent"><option value="0">自由练习 · 自执黑白</option><option value="2">人机对弈 · 我执黑</option><option value="1">人机对弈 · 我执白</option></select></label>
+        <label id="go-time-control" for="go-time" hidden>每手思考时间<select id="go-time"><option value="500">快棋 · 0.5 秒</option><option value="1500" selected>标准 · 1.5 秒</option><option value="4000">慢棋 · 4 秒</option></select></label>
+        <div class="turn" aria-live="polite"><i id="turn-stone" class="stone black"></i><div><strong id="turn">黑方行棋</strong><small id="move">已行 0 手</small></div></div>
+        <div class="captures" id="captures"><div><span><i class="pip black"></i>黑方提子</span><b id="black-captures">0</b></div><div><span><i class="pip white"></i>白方提子</span><b id="white-captures">0</b></div></div>
+        <div class="actions"><button id="undo" disabled>悔棋</button><button id="pass" class="primary">停一手</button><button id="resume" hidden>恢复行棋</button><button id="finish" class="primary" hidden>确认终局</button></div>
+        <div id="score" class="score" hidden></div>
+        <p id="message" role="status">一人分执黑白，黑先行。</p>
+      </section>
+      <section class="panel map-panel"><div class="panel-head"><h2>全盘棋形</h2><span id="mini-coord">240 点</span></div>
+        <button id="open-map" title="打开可落子的展开视图" aria-label="打开展开视图"><canvas id="map"></canvas></button>
+        <p id="topology-note"></p>
+      </section>
+    </aside>
+  </div>
+  <details><summary>练习规则与操作</summary><p id="board-rules"></p><p>点击交点落子，拖动旋转。滚轮或双指缩放，按住 Shift 拖动或用双指平移。交点遮挡时可切换平面视图，也可按方向键选点、回车落子。</p><div id="go-rules"><p>同色相邻的棋子连成一块。整块无气即被提走，禁止自杀和立即回提单劫。</p><p>双方连续停一手后开始数子。点击棋块标记或取消死子，再确认终局。中国数子法，黑贴 3.75 子，公空均分。</p></div><div id="gomoku-rules" hidden><p>自由五子棋，黑先白后。横、竖或斜向连续五颗及以上同色棋子即胜，满盘仍未连五则和棋。双方均无禁手，棋子落下后留在盘上。</p><p id="line-rule"></p></div><p>当前棋局自动保存在本机浏览器中。</p></details>
+</main>
+<script type="module" src="./torus.mjs"></script></body></html>

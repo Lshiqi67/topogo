@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>单人练习 · 六面围棋</title>
+<style>
+html{color-scheme:light dark;background:#e6e8de;background:light-dark(#e6e8de,#191f1b)}
+body{max-width:850px;margin:clamp(0px,4vw,48px) auto;padding:clamp(6px,2vw,20px);font:16px system-ui,sans-serif}
+</style></head><body>
+<section id="cube-go" lang="zh-CN" aria-label="六面围棋单人练习">
+  <header><div class="title"><h1>六面围棋</h1><span class="dimension">单人练习 · 9 × 9</span></div>
+    <div class="turn" aria-live="polite"><i></i><strong>黑方行棋</strong></div>
+    <a id="practice-link" style="font-size:14px;color:var(--sel)" href="../../index.html#cube">拓扑棋室 · 单人练习</a></header>
+  <button type="button" class="stage" aria-label="立体棋盘。拖动旋转，点击落子。键盘方向键选点，按住 Shift 加方向键旋转，回车落子。"><canvas></canvas></button>
+  <div class="hint" aria-live="polite"></div>
+  <section class="score" hidden aria-label="终局数子">
+    <div class="score-head"><h3>数子预览</h3><span class="dead-count"></span></div>
+    <table aria-label="按子计的数子明细"><thead><tr><th scope="col">棋方</th><th scope="col">活子</th><th scope="col">围空</th><th scope="col">分公空</th><th scope="col">贴子</th><th scope="col">合计</th></tr></thead>
+      <tbody><tr><th scope="row">黑方</th><td></td><td></td><td></td><td>−3.75</td><td></td></tr>
+      <tr><th scope="row">白方</th><td></td><td></td><td></td><td>+3.75</td><td></td></tr></tbody></table>
+    <p class="score-note"></p>
+  </section>
+  <footer><span class="ply"></span><div class="actions"><button data-action="undo">悔棋</button><button data-action="pass">停一手</button><button data-action="resume" hidden>恢复对弈</button><button data-confirm="1" hidden>黑方确认</button><button data-confirm="2" hidden>白方确认</button><button data-action="export">导出棋谱</button><button data-action="new">重新开局</button></div></footer>
+<small class="save-warning" role="status" hidden>本次对局无法保存在浏览器中，可以导出棋谱留存。</small>
+</section>
+<style>
+#cube-go {color-scheme:light dark;--paper:light-dark(#f5f2e9,#232725);--ink:light-dark(#26382f,#e4e8db);--quiet:light-dark(#556658,#c0c9b9);--line:light-dark(#d4d6c9,#4c564c);--sel:light-dark(#234a3c,#c0d9c6);--selText:light-dark(#fffdf4,#183b2e);background:var(--paper);color:var(--ink);font-family:"Source Sans 3","Microsoft YaHei",sans-serif;overflow:hidden;border-radius:16px;padding:20px clamp(14px,4%,32px) 12px;box-sizing:border-box;position:relative}
+#cube-go header,#cube-go footer,#cube-go .actions,#cube-go .turn,#cube-go .title{display:flex;align-items:center;gap:10px}
+#cube-go h1{margin:0;font:600 22px/1.4 "STKaiti","KaiTi","Noto Serif SC",serif;letter-spacing:.12em}
+#cube-go .dimension{font:13px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--quiet);border-left:1px solid var(--line);padding-left:12px}
+#cube-go button{font:inherit;color:inherit;cursor:pointer}
+#cube-go .actions button{font-size:13px;border:0;border-radius:20px;padding:6px 13px;background:transparent}
+#cube-go .stage{display:block;position:relative;width:100%;height:clamp(295px,63vw,490px);touch-action:none;padding:0;border:none;background:transparent;cursor:grab}
+#cube-go .stage:active{cursor:grabbing}
+#cube-go canvas{display:block;width:100%;height:100%}
+#cube-go .hint{color:var(--quiet);text-align:center;font-size:13px;line-height:1.5;min-height:20px;margin:2px 0 12px}
+#cube-go footer{border-top:1px solid var(--line);padding-top:9px;justify-content:space-between;flex-wrap:wrap}
+#cube-go .turn strong{font-size:14px;font-weight:500}
+#cube-go .turn i{width:15px;height:15px;border-radius:50%;background:radial-gradient(at 32% 27%,#626a66,#151b19 72%);box-shadow:0 1px 2px #0004}
+#cube-go .turn i.white{background:radial-gradient(at 32% 27%,#fff,#d6d6cb 72%);border:1px solid #a7ab9e}
+#cube-go .actions{gap:2px}#cube-go .actions button{border:1px solid var(--line);margin-left:4px}
+#cube-go button:disabled{opacity:.46;cursor:default}
+#cube-go [hidden]{display:none}
+#cube-go .score{padding:12px 0 14px;border-top:1px solid var(--line)}
+#cube-go .score-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+#cube-go .score h3{font-size:16px;line-height:1.4;margin:0;font-weight:600}
+#cube-go .score table{width:100%;margin:8px 0;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+#cube-go .score th,#cube-go .score td{padding:4px 1px;font-weight:400}
+#cube-go .score tr>:first-child{text-align:left}
+#cube-go .score thead{color:var(--quiet);border-bottom:1px solid var(--line)}
+#cube-go .score tbody tr>:last-child{font-weight:600}
+#cube-go .score-note,#cube-go .dead-count{font-size:12px;color:var(--quiet);margin:0}
+#cube-go .actions{flex-wrap:wrap;row-gap:6px}
+#cube-go .actions [data-confirm]:enabled,#cube-go .actions [data-action=new]{background:var(--sel);color:var(--selText)}
+@media(pointer:coarse){#cube-go .actions button{min-height:44px}}
+</style>
+<style>
+#cube-go header{justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+#cube-go .turn{gap:7px}#cube-go .ply,#cube-go .save-warning{color:var(--quiet);font-size:14px}
+#cube-go .save-warning{display:block;margin-top:8px}#cube-go .turn strong{white-space:nowrap}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('cube-go');
+  if(location.protocol!=='file:')document.getElementById('practice-link').href='/practice#cube';
+  const stage = root.querySelector('.stage'), canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const hint = root.querySelector('.hint');
+  const points = [], indices = new Map(), faces = [];
+  const key = p => p.join(',');
+  for (let axis = 0; axis < 3; axis++) {
+    for (const side of [-1, 1]) {
+      const coord = (u,v) => {
+        const p = [0,0,0];
+        p[axis] = side*4;
+        p[(axis+1)%3] = u;
+        p[(axis+2)%3] = v;
+        return p;
+      };
+      const ids = [];
+      for (let u=-4; u<=4; u++) for (let v=-4; v<=4; v++) {
+        const p = coord(u,v), k = key(p);
+        if (!indices.has(k)) { indices.set(k,points.length); points.push(p); }
+        ids.push(indices.get(k));
+      }
+      faces.push({axis,side,coord,ids});
+    }
+  }
+  const neighbors = points.map(p => {
+    const result = [];
+    for (let a=0;a<3;a++) for (const delta of [-1,1]) {
+      const q = p.slice(); q[a] += delta;
+      const j = indices.get(key(q)); if (j !== undefined) result.push(j);
+    }
+    return result;
+  });
+  function group(board,start) {
+    const stones = new Set([start]), todo=[start];
+    let hasLiberty=false;
+    while(todo.length) {
+      for (const j of neighbors[todo.pop()]) {
+        if (!board[j]) hasLiberty=true;
+        else if (board[j]===board[start] && !stones.has(j)) {stones.add(j);todo.push(j);}
+      }
+    }
+    return {stones,hasLiberty};
+  }
+  const fresh = () => ({board:new Uint8Array(points.length),turn:1,passes:0,last:-1,taken:0});
+  function advance(stack,j) {
+    const prev=stack[stack.length-1];
+    if(j===-2 && prev.passes===2) return {...prev,passes:0,last:-2,taken:0};
+    if(j===-2 || prev.passes>=2) return '请先完成死活确认或恢复对弈。';
+    if(j===-1) return {...prev,turn:3-prev.turn,last:-1,passes:prev.passes+1,taken:0};
+    if(prev.board[j]) return '这里已有棋子。';
+    const board=prev.board.slice();
+    board[j]=prev.turn;
+    let taken=0;
+    for (const n of neighbors[j]) if(board[n]===3-prev.turn) {
+      const g=group(board,n);
+      if(!g.hasLiberty) for(const k of g.stones){board[k]=0;taken++;}
+    }
+    if(!group(board,j).hasLiberty) return '这手无气，不能落子。';
+    if(stack.length>1 && board.every((v,k)=>v===stack[stack.length-2].board[k])) return '劫争中不能立即回提。';
+    return {board,turn:3-prev.turn,passes:0,last:j,taken};
+  }
+  let history=[fresh()];
+  const newReview = () => ({dead:new Set(),confirmed:0});
+  let review=newReview();
+  const action=name=>root.querySelector('[data-action="'+name+'"]');
+  const scorePanel=root.querySelector('.score');
+  let score=null;
+
+  function countArea(board,dead){
+    const live=board.slice(), territory=new Uint8Array(board.length);
+    for(const j of dead) live[j]=0;
+    const seen=new Uint8Array(board.length), stones=[0,0,0], space=[0,0,0];
+    for(let start=0;start<live.length;start++){
+      if(live[start]){stones[live[start]]++;continue;}
+      if(seen[start])continue;
+      const region=[start];
+      let border=0;
+      seen[start]=1;
+      for(let i=0;i<region.length;i++){
+        for(const n of neighbors[region[i]]){
+          if(live[n]) border|=live[n];
+          else if(!seen[n]){seen[n]=1;region.push(n);}
+        }
+      }
+      const owner=border===1||border===2 ? border : 0;
+      space[owner]+=region.length;
+      for(const j of region) territory[j]=owner;
+    }
+    // Chinese counting compares each adjusted total to half of the board.
+    const black=stones[1]+space[1]+space[0]/2-3.75;
+    const white=points.length-black;
+    const margin=black-points.length/2;
+    const result=margin===0?'和棋':(margin>0?'黑胜 ':'白胜 ')+Math.abs(margin)+' 子';
+    return {stones,space,territory,black,white,result};
+  }
+
+  function showScore(s,review){
+    score=countArea(s.board,review.dead);
+    const final=review.confirmed===3;
+    scorePanel.querySelector('h3').textContent=final?'终局 · '+score.result:'数子预览';
+    scorePanel.querySelector('.dead-count').textContent='已标死子 '+review.dead.size+' 颗';
+    const rows=scorePanel.querySelectorAll('tbody tr');
+    for(const side of [1,2]){
+      const cells=rows[side-1].querySelectorAll('td');
+      cells[0].textContent=score.stones[side];
+      cells[1].textContent=score.space[side];
+      cells[2].textContent=score.space[0]/2;
+      cells[4].textContent=side===1?score.black:score.white;
+    }
+    scorePanel.querySelector('.score-note').textContent='全盘 386 点，公空 '+score.space[0]+' 点由双方平分。贴子后以 193 子为胜负基准。';
+  }
+  let yaw=.64, tilt=.42, visible=[], projected=[], hover=-1, gesture=null, message='';
+  const current=()=>history[history.length-1];
+  const storageKey='cube.practice.solo';
+  function persist(){
+    const data={moves:history.slice(1).map(s=>s.last),dead:[...review.dead],confirmed:review.confirmed,yaw,tilt};
+    try{
+      localStorage.setItem(storageKey,JSON.stringify(data));
+      root.querySelector('.save-warning').hidden=true;
+    }catch{root.querySelector('.save-warning').hidden=false;}
+  }
+  function restore(){
+    let data=JSON.parse(localStorage.getItem(storageKey));
+    if(!data){
+      const old=JSON.parse(localStorage.getItem('cube.practice'))?.privateContent;
+      if(old)data={moves:old.moves?.empty,...old.adjudication?.empty,yaw:old.yaw,tilt:old.tilt};
+    }
+    if(!Array.isArray(data?.moves))return;
+    for(const j of data.moves){
+      if(!Number.isInteger(j)||j< -2||j>=points.length)break;
+      const next=advance(history,j);if(typeof next==='string')break;
+      history.push(next);
+    }
+    if(current().passes===2 && Array.isArray(data.dead)){
+      for(const j of data.dead){
+        if(Number.isInteger(j)&&current().board[j]&&!review.dead.has(j)){
+          for(const n of group(current().board,j).stones)review.dead.add(n);
+        }
+      }
+      if([0,1,2,3].includes(data.confirmed))review.confirmed=data.confirmed;
+    }
+    if(Number.isFinite(data.yaw))yaw=data.yaw;
+    if(Number.isFinite(data.tilt))tilt=Math.min(1.55,Math.max(-1.55,data.tilt));
+  }
+  function play(j){
+    const s=current();
+    if(s.passes===2 && j>=0){
+      if(review.confirmed===3 || !s.board[j])return;
+      const remove=review.dead.has(j);
+      for(const n of group(s.board,j).stones){
+        if(remove)review.dead.delete(n);else review.dead.add(n);
+      }
+      review.confirmed=0;message='';render();persist();return;
+    }
+    const next=advance(history,j);
+    if(typeof next==='string') message=next;
+    else {history.push(next);message='';hover=-1;persist();}
+    render();
+  }
+  function feedback(){
+    const s=current(), counting=s.passes===2, final=counting && review.confirmed===3;
+    let info=history.length===1?'黑先白后，每次落子自动换色。拖动棋盘可旋转。':'拖动旋转，轻点空交叉点落子。';
+    if(s.taken) info=(s.turn===2?'黑':'白')+'方提走 '+s.taken+' 子。';
+    if(s.passes===1) info=(s.turn===2?'黑':'白')+'方停了一手。';
+    if(counting) info=final?'黑白方块标出各自围空，可旋转棋盘复核。':'点棋子标记整块死棋，再点撤销。叉号为死子，黑白方块为围空。';
+    hint.textContent=message||info;
+    root.querySelector('.turn strong').textContent=final?'双方已确认':counting?(review.confirmed===1?'等待白方确认':review.confirmed===2?'等待黑方确认':'确认死活'):(s.turn===1?'黑':'白')+'方行棋';
+    root.querySelector('.turn i').hidden=counting;
+    root.querySelector('.turn i').classList.toggle('white',s.turn===2);
+    action('undo').disabled=history.length<2;
+    action('undo').hidden=action('pass').hidden=counting;
+    action('resume').hidden=!counting || final;
+    const ply=history.slice(1).filter(s=>s.last!==-2).length;
+    root.querySelector('.ply').textContent=ply===0?'空盘 · 黑先':'已下 '+ply+' 手';
+    action('new').disabled=action('export').disabled=history.length===1;
+    scorePanel.hidden=!counting;
+    if(counting)showScore(s,review);else score=null;
+    for(const b of root.querySelectorAll('[data-confirm]')){
+      const side=Number(b.dataset.confirm), done=!!(review.confirmed & side);
+      b.hidden=!counting || final;b.disabled=done;
+      b.textContent=(side===1?'黑方':'白方')+(done?'已确认':'确认');
+    }
+    const operation=final?'终局棋盘，只读':counting?'点击棋子切换整块死活':'点击空点落子';
+    stage.setAttribute('aria-label',operation+'。拖动旋转。方向键选点，Shift 加方向键旋转，回车选择。');
+  }
+  // Each face uses one continuous wood surface. Shared intersections have one stone.
+  const wood=document.createElement('canvas');wood.width=wood.height=400;
+  const w=wood.getContext('2d'), base=w.createLinearGradient(0,0,400,330);
+  base.addColorStop(0,'#ebce95');base.addColorStop(.55,'#e2b97b');base.addColorStop(1,'#dab078');
+  w.fillStyle=base;w.fillRect(0,0,400,400);
+  for(let i=0;i<132;i++){
+    const y=i*3.2+2*Math.sin(i*7);
+    w.beginPath();w.moveTo(0,y);
+    w.bezierCurveTo(110,y+12*Math.sin(i*.09),270,y-9*Math.cos(i*.035),400,y+5*Math.sin(i*.05));
+    w.strokeStyle=i%3?'rgba(114,69,26,.047)':'rgba(255,239,190,.20)';
+    w.lineWidth=.5+(i%4)*.33;w.stroke();
+  }
+  for(let i=0;i<=8;i++){
+    w.beginPath();w.moveTo(i*50,0);w.lineTo(i*50,400);w.moveTo(0,i*50);w.lineTo(400,i*50);
+    w.strokeStyle='#6f5535';w.lineWidth=1.3;w.stroke();
+  }
+  for(const [u,v] of [[2,2],[2,6],[4,4],[6,2],[6,6]]){
+    w.fillStyle='#594630';w.beginPath();w.arc(u*50,v*50,3.1,0,2*Math.PI);w.fill();
+  }
+  let scale, cx, cy;
+  function project(p){
+    const [x,y,z]=p, depth=Math.sin(yaw)*x+Math.cos(yaw)*z;
+    return {x:cx+scale*(Math.cos(yaw)*x-Math.sin(yaw)*z),y:cy+scale*(Math.sin(tilt)*depth-Math.cos(tilt)*y),z:Math.cos(tilt)*depth+Math.sin(tilt)*y};
+  }
+  function draw(){
+    const width=stage.clientWidth,height=stage.clientHeight;
+    if(!width||!height) return;
+    const dpr=Math.min(2.5,window.devicePixelRatio||1);
+    if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){
+      canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+    }
+    ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);ctx.clearRect(0,0,width,height);
+    scale=Math.min((width-20)/14,(height-26)/14);cx=width*.5;cy=height*.495;
+    const camera=[Math.cos(tilt)*Math.sin(yaw),Math.sin(tilt),Math.cos(tilt)*Math.cos(yaw)];
+    projected=points.map(project);
+    const shadowY=Math.max(...projected.map(p=>p.y))+3;
+    ctx.save();ctx.translate(cx,shadowY);ctx.scale(1,.1);
+    const shade=ctx.createRadialGradient(0,0,0,0,0,scale*4.7);
+    shade.addColorStop(0,'rgba(59,44,24,.18)');shade.addColorStop(1,'rgba(59,44,24,0)');
+    ctx.fillStyle=shade;ctx.fillRect(-scale*5,-scale*5,scale*10,scale*10);ctx.restore();
+    const ids=new Set();
+    for(const f of faces){
+      if(camera[f.axis]*f.side<=.001) continue;
+      const a=project(f.coord(-4,-4)),b=project(f.coord(4,-4)),c=project(f.coord(-4,4));
+      ctx.save();ctx.transform((b.x-a.x)/400,(b.y-a.y)/400,(c.x-a.x)/400,(c.y-a.y)/400,a.x,a.y);
+      ctx.drawImage(wood,0,0);
+      ctx.fillStyle='rgba(88,54,20,'+([.22,.01,.065][f.axis]+(f.side<0?.07:0))+')';ctx.fillRect(0,0,400,400);
+      ctx.strokeStyle='#735b39';ctx.lineWidth=1.3;ctx.strokeRect(0,0,400,400);ctx.restore();
+      f.ids.forEach(j=>ids.add(j));
+    }
+    visible=[...ids].sort((a,b)=>projected[a].z-projected[b].z);
+    const s=current(), final=s.passes===2 && review.confirmed===3;
+    for(const j of visible){
+      const p=projected[j], dead=s.passes===2 && review.dead.has(j);
+      const color=dead && final?0:s.board[j], ghost=j===hover&&!color&&s.passes<2;
+      if(j===hover && !final && (s.passes<2 || color)){
+        ctx.beginPath();ctx.arc(p.x,p.y,scale*.43,0,2*Math.PI);ctx.strokeStyle='#116b58';ctx.lineWidth=2.25;ctx.stroke();
+      }
+      if(score && !color && score.territory[j]){
+        const size=scale*.29;
+        ctx.fillStyle=score.territory[j]===1?'#222a24':'#fffaf0';ctx.strokeStyle='#7a6546';ctx.lineWidth=.8;
+        ctx.fillRect(p.x-size/2,p.y-size/2,size,size);ctx.strokeRect(p.x-size/2,p.y-size/2,size,size);
+      }
+      if(!color&&!ghost) continue;
+      const r=scale*.394, black=(color||s.turn)===1;
+      const fill=ctx.createRadialGradient(p.x-r*.36,p.y-r*.47,r*.04,p.x,p.y,r);
+      fill.addColorStop(0,black?'#747b75':'#fffcf4');fill.addColorStop(.54,black?'#2c322f':'#eeeae0');fill.addColorStop(1,black?'#101613':'#c4beae');
+      ctx.save();ctx.globalAlpha=ghost?.46:1;
+      ctx.shadowColor='#422b1a70';ctx.shadowBlur=r*.24;ctx.shadowOffsetY=r*.19;
+      ctx.fillStyle=fill;ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI);ctx.fill();ctx.restore();
+      if(dead){
+        const d=r*.48;
+        ctx.strokeStyle=black?'#ffdfad':'#813728';ctx.lineWidth=2;
+        ctx.beginPath();ctx.moveTo(p.x-d,p.y-d);ctx.lineTo(p.x+d,p.y+d);
+        ctx.moveTo(p.x+d,p.y-d);ctx.lineTo(p.x-d,p.y+d);ctx.stroke();
+      }
+      if(j===s.last){ctx.beginPath();ctx.arc(p.x,p.y,r*.32,0,2*Math.PI);ctx.strokeStyle=black?'#cbd3c9':'#626c61';ctx.lineWidth=1.2;ctx.stroke();}
+    }
+  }
+  function render(){feedback();draw();}
+  function pick(e){
+    const r=canvas.getBoundingClientRect(), x=e.clientX-r.left,y=e.clientY-r.top;
+    let best=-1,dist=scale*.50;
+    for(let k=visible.length-1;k>=0;k--){
+      const j=visible[k],p=projected[j],d=Math.hypot(x-p.x,y-p.y);
+      if(d<dist){best=j;dist=d;}
+    }
+    return best;
+  }
+  function rotate(dx,dy){yaw-=dx;tilt=Math.min(1.55,Math.max(-1.55,tilt+dy));hover=-1;draw();}
+  stage.onpointerdown=e=>{
+    if(gesture || e.button!==0)return;
+    stage.setPointerCapture(e.pointerId);gesture={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false};
+  };
+  stage.onpointermove=e=>{
+    if(!gesture){hover=pick(e);draw();return;}
+    if(gesture.id!==e.pointerId)return;
+    if(Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)>5)gesture.drag=true;
+    if(gesture.drag)rotate((e.clientX-gesture.x)*.009,(e.clientY-gesture.y)*.009);
+    gesture.x=e.clientX;gesture.y=e.clientY;
+  };
+  stage.onpointerup=e=>{
+    if(gesture?.id!==e.pointerId)return;
+    const dragged=gesture.drag;gesture=null;
+    if(dragged){persist();return;}
+    const j=pick(e);if(j>=0)play(j);
+  };
+  stage.onlostpointercapture=stage.onpointercancel=()=>{gesture=null;};
+  stage.onpointerleave=()=>{if(!gesture){hover=-1;draw();}};
+  stage.onkeydown=e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();if(hover>=0)play(hover);return;}
+    const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!dir)return;e.preventDefault();
+    if(e.shiftKey){rotate(dir[0]*.18,dir[1]*.18);persist();return;}
+    if(hover<0){hover=visible.reduce((a,b)=>Math.hypot(projected[a].x-cx,projected[a].y-cy)<Math.hypot(projected[b].x-cx,projected[b].y-cy)?a:b);draw();return;}
+    const p=projected[hover];let best=Infinity, next=hover;
+    for(const j of visible){
+      const dx=projected[j].x-p.x,dy=projected[j].y-p.y;
+      const along=dx*dir[0]+dy*dir[1], across=Math.abs(dx*dir[1]-dy*dir[0]);
+      if(along>1 && across<=along && along+across*2<best){best=along+across*2;next=j;}
+    }
+    hover=next;draw();
+  };
+  action('undo').onclick=()=>{if(current().passes===2)return;if(history.length>1)history.pop();review=newReview();message='';hover=-1;render();persist();};
+  action('pass').onclick=()=>play(-1);
+  action('resume').onclick=()=>{
+    if(current().passes!==2 || review.confirmed===3)return;
+    review=newReview();play(-2);
+  };
+  for(const b of root.querySelectorAll('[data-confirm]')) b.onclick=()=>{
+    if(current().passes!==2)return;
+    review.confirmed|=Number(b.dataset.confirm);
+    hover=-1;message='';render();persist();
+  };
+  action('export').onclick=()=>{
+    const moves=history.slice(1).map(s=>s.last===-1?'pass':s.last===-2?'resume':points[s.last]);
+    const data={format:'cube-go/1',size:9,initial:'empty',blackKomiStones:3.75,moves,
+      dead:[...review.dead].map(j=>points[j]),confirmed:review.confirmed,
+      result:review.confirmed===3?countArea(current().board,review.dead).result:null,variations:[]};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;link.download='六面围棋-单人练习.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),3000);
+  };
+  action('new').onclick=()=>{
+    if(!confirm('新开一局会替换当前棋盘。如需保留这局，请先导出棋谱。'))return;
+    history=[fresh()];review=newReview();message='';hover=-1;yaw=.64;tilt=.42;render();persist();
+  };
+  try{restore();}catch{}
+  new ResizeObserver(draw).observe(stage);render();
+})();
+</script>
+</body></html>

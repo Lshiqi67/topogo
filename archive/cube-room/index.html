@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6ef"><title>六面棋室 · 立体围棋</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header><a class="brand" href="/"><i aria-hidden="true">六</i>六面棋室</a><nav><a href="/practice">同屏练习</a><a href="/#history">最近棋局</a></nav></header>
+  <main>
+    <section class="board-wrap">
+      <div class="board-head"><span>立体棋盘</span><span>9 × 9 × 六面</span></div>
+      <button class="stage" aria-label="立体棋盘，拖动旋转，点击落子。方向键选点，Shift 加方向键旋转，回车选择。"><canvas></canvas></button>
+      <div class="board-foot"><span>拖动旋转 · 轻点选位</span><button id="locate" hidden>定位此手</button></div>
+    </section>
+    <aside>
+      <section id="lobby">
+        <p class="eyebrow">六面围棋</p><h1>邀友对弈</h1>
+        <p>创建棋室，邀请一位朋友执白。其他人可以通过同一链接观战。</p>
+        <button class="primary" id="create">创建棋室</button> <button id="open-file">打开棋谱</button><input type="file" hidden id="file" accept=".json,application/json">
+        <section id="history"><h2>最近棋局</h2><div id="recent"></div></section>
+      </section>
+      <section id="room" hidden>
+        <div class="room-id"><span id="room-id"></span><button id="invite">复制邀请链接</button></div>
+        <h1 id="status">连接棋室中</h1><p id="role"></p>
+        <div id="actions"></div>
+        <section id="count" hidden><h2 id="score-title">数子预览</h2>
+          <table><thead><tr><th>棋方</th><th>活子</th><th>围空</th><th>分公空</th><th>贴子后</th></tr></thead><tbody id="totals"></tbody></table>
+          <small>黑贴 3.75 子，全盘 386 点，以 193 子为胜负基准。</small>
+        </section>
+        <section id="record" hidden>
+          <div class="line"><h2>棋谱</h2><button id="download">导出棋谱</button></div>
+          <p id="last"></p>
+          <div class="row"><button id="review">逐手复盘</button><button id="live" hidden>返回实战</button></div>
+          <div id="timeline" hidden>
+            <label for="seek" id="step"></label><input id="seek" type="range" min="0" step="1" value="0">
+            <div class="row"><button id="prev">上一手</button><button id="next">下一手</button><button id="vary">试下变化</button><button id="exit-var" hidden>返回主谱</button></div>
+            <small id="var-note" hidden>试下仅在当前设备显示。</small>
+          </div>
+        </section>
+      </section>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div id="copy-box" hidden><label for="copy">房间链接</label><input id="copy" readonly></div>
+    </aside>
+  </main>
+  <script type="module" src="/client.mjs"></script>
+</body></html>
