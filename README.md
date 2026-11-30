@@ -2,6 +2,8 @@
 
 **[在线试玩](https://lshiqi67.github.io/topogo/)** · [莫比乌斯带](https://lshiqi67.github.io/topogo/#mobius) · [克莱因瓶](https://lshiqi67.github.io/topogo/#klein) · [实射影平面](https://lshiqi67.github.io/topogo/#projective)
 
+**[六面训练棋盘](https://lshiqi67.github.io/topogo/training.html)** 提供每面 5、7、9 路的立体与分面视图。打开「围空取舍」，载入参考变化，分别回放先封口和先提子的结果。也可以导入自对弈棋谱，检查每一手和终局归属。[M1 裁判、题库和基线实测](experiments/m1.md)
+
 如果棋盘的两端扭转半圈后接在一起，一颗白子的最后一口气会在哪里？在浏览器里旋转棋盘、切换到展开视图，分别执黑白落子，就能看到答案。
 
 这个项目研究如何在曲面上定义「相邻」，再让围棋规则、五子棋连线、电脑搜索和鼠标选点都遵守同一套定义。当前网页有六种棋盘造型。莫比乌斯带另有两面分别落子的实验模式。
@@ -28,6 +30,7 @@ node --test tests/replay-experiment.test.mjs
 从 v1.0.0 起，每次发布都更新页首「拓扑棋室」旁的版本号，并用同名 Git 标签保存该版网页。在线版和离线版使用同一版本号。
 
 - [v1.0.0](https://github.com/Lshiqi67/topogo/tree/v1.0.0) 加入 301 点实射影平面，支持围棋和五子棋，可在立体棋盘和圆盘视图之间切换。
+- [v1.1.0](https://github.com/Lshiqi67/topogo/tree/v1.1.0) 增加独立的六面围棋训练棋盘。离线使用训练页可直接下载 [training.html](./training.html)。
 - [后续开发怎样留档](docs/verification.md#后续开发怎样留档)
 
 ## 试一局跨接缝提子

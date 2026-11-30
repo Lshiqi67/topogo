@@ -1,0 +1,311 @@
+{
+  "upstream": "5402e16d27bee5fedae1679bec4cb67552555ef7",
+  "sha256": "89ef05e4ed4c2d1b2cb09c31aea0674b1eb17f660796cd9df523e1077fe31eba",
+  "simulations": 32,
+  "torch": "2.6.0+cu124",
+  "numpy": "2.1.3",
+  "cases": [
+    {
+      "size": 5,
+      "id": "race",
+      "split": "holdout",
+      "family": "shared-liberties",
+      "answers": [
+        92,
+        94
+      ],
+      "old": 94,
+      "visits": 32,
+      "turn": 1,
+      "koala": 92
+    },
+    {
+      "size": 5,
+      "id": "connect",
+      "split": "holdout",
+      "family": "seam-connection",
+      "answers": [
+        39
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": -1
+    },
+    {
+      "size": 5,
+      "id": "fence",
+      "split": "holdout",
+      "family": "territory-gate",
+      "answers": [
+        93
+      ],
+      "old": 93,
+      "visits": 32,
+      "turn": 1,
+      "koala": 93
+    },
+    {
+      "size": 7,
+      "id": "race",
+      "split": "holdout",
+      "family": "shared-liberties",
+      "answers": [
+        204,
+        206
+      ],
+      "old": 206,
+      "visits": 32,
+      "turn": 1,
+      "koala": 206
+    },
+    {
+      "size": 7,
+      "id": "connect",
+      "split": "holdout",
+      "family": "seam-connection",
+      "answers": [
+        76
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 76
+    },
+    {
+      "size": 7,
+      "id": "fence",
+      "split": "holdout",
+      "family": "territory-gate",
+      "answers": [
+        205
+      ],
+      "old": 205,
+      "visits": 32,
+      "turn": 1,
+      "koala": 205
+    },
+    {
+      "size": 9,
+      "id": "eye-0-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        40
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 31
+    },
+    {
+      "size": 9,
+      "id": "eye-0-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        40
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "eye-1-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        121
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 112
+    },
+    {
+      "size": 9,
+      "id": "eye-1-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        121
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "eye-2-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        193
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 186
+    },
+    {
+      "size": 9,
+      "id": "eye-2-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        193
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "eye-3-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        256
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 249
+    },
+    {
+      "size": 9,
+      "id": "eye-3-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        256
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "eye-4-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        312
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 305
+    },
+    {
+      "size": 9,
+      "id": "eye-4-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        312
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "eye-5-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        361
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 354
+    },
+    {
+      "size": 9,
+      "id": "eye-5-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        361
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "eye-6-1",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        125
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 124
+    },
+    {
+      "size": 9,
+      "id": "eye-6-2",
+      "split": "diagnostic",
+      "family": "eye-three",
+      "answers": [
+        125
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 2,
+      "koala": -1
+    },
+    {
+      "size": 9,
+      "id": "race",
+      "split": "holdout",
+      "family": "shared-liberties",
+      "answers": [
+        360,
+        362
+      ],
+      "old": 362,
+      "visits": 32,
+      "turn": 1,
+      "koala": 360
+    },
+    {
+      "size": 9,
+      "id": "connect",
+      "split": "holdout",
+      "family": "seam-connection",
+      "answers": [
+        125
+      ],
+      "old": -1,
+      "visits": 0,
+      "turn": 1,
+      "koala": 125
+    },
+    {
+      "size": 9,
+      "id": "fence",
+      "split": "holdout",
+      "family": "territory-gate",
+      "answers": [
+        361
+      ],
+      "old": 361,
+      "visits": 32,
+      "turn": 1,
+      "koala": 361
+    }
+  ]
+}

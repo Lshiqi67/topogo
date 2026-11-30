@@ -1,0 +1,13 @@
+.training a,.training-link{color:var(--accent);font-weight:600;text-underline-offset:4px}
+.training-link{font-size:14px;white-space:nowrap}
+.training .mast-inner{height:60px;flex-direction:row;align-items:center}
+.training .heading{flex-wrap:wrap;gap:12px}.training .heading p{margin:8px 0 0;color:var(--muted)}
+.training .board-bar h2{font-size:17px}
+.training aside{align-content:start}
+.training label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}
+.training select{max-width:72%;min-height:36px;padding:4px 7px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font:inherit}
+.timeline{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:14px}
+.timeline input{flex:1;min-width:0;accent-color:var(--accent)}.timeline button{padding:7px 12px}
+.training .board-foot{flex-wrap:wrap}.training .board-foot span{white-space:normal}
+.training #point,.training #step{font-variant-numeric:tabular-nums}
+@media(max-width:560px){.training aside{display:grid;grid-template-columns:1fr}.training .mast-inner{height:48px}.training .brand{padding:0}}

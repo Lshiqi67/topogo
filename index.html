@@ -4,6 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f5f0"><title>拓扑棋室 · 单人练习</title>
   <style>*{box-sizing:border-box}
+.training-link{color:var(--accent);font-size:14px;font-weight:600;letter-spacing:0;text-underline-offset:4px}
 #opponent-control,#go-time-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
 #opponent,#go-time{max-width:70%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
 :root{color-scheme:light;--ink:#233731;--muted:#587067;--line:#d5ddd4;--paper:#fbfcf8;--accent:#22584b;font-family:"Source Sans 3","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:#f2f4ee}
@@ -55,7 +56,7 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 </head>
 <body>
 <header class="mast"><div class="shell mast-inner">
-  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.0.0</small></div>
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.0</small> <a class="training-link" href="./training.html">六面训练棋盘</a></div>
   <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
 </div></header>
 <main class="shell">
@@ -96,35 +97,35 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 <script>
 (()=>{
 const module_rules=(()=>{
-const points = [], indices = new Map(), faces = [];
-const key = p => p.join(',');
-const id = (...p) => indices.get(key(p));
-for (let axis = 0; axis < 3; axis++) {
-  for (const side of [-1, 1]) {
-    const coord = (u,v) => {
-      const p = [0,0,0];
-      p[axis] = side*4;
-      p[(axis+1)%3] = u;
-      p[(axis+2)%3] = v;
+function createCubeGrid(size){
+  if(![5,7,9].includes(size))throw Error('每面支持 5、7 或 9 路。');
+  const radius=(size-1)/2, points=[], indices=new Map(), faces=[];
+  const id=(...p)=>indices.get(p.join());
+  for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+    function coord(u,v){
+      const p=[0,0,0];
+      p[axis]=side*radius;p[(axis+1)%3]=u;p[(axis+2)%3]=v;
       return p;
-    };
-    const ids = [];
-    for (let u=-4; u<=4; u++) for (let v=-4; v<=4; v++) {
-      const p = coord(u,v), k = key(p);
-      if (!indices.has(k)) { indices.set(k,points.length); points.push(p); }
-      ids.push(indices.get(k));
+    }
+    const ids=[];
+    for(let u=-radius;u<=radius;u++)for(let v=-radius;v<=radius;v++){
+      const p=coord(u,v), key=p.join();
+      if(!indices.has(key)){indices.set(key,points.length);points.push(p);}
+      ids.push(indices.get(key));
     }
     faces.push({axis,side,coord,ids});
   }
+  const neighbors=points.map(p=>{
+    const result=[];
+    for(let axis=0;axis<3;axis++)for(const delta of [-1,1]){
+      const q=p.slice();q[axis]+=delta;
+      const j=id(...q);if(j!==undefined)result.push(j);
+    }
+    return result;
+  });
+  return {points,neighbors,faces,id};
 }
-const neighbors = points.map(p => {
-  const result = [];
-  for (let a=0;a<3;a++) for (const delta of [-1,1]) {
-    const q = p.slice(); q[a] += delta;
-    const j = indices.get(key(q)); if (j !== undefined) result.push(j);
-  }
-  return result;
-});
+const {points,neighbors,faces,id}=createCubeGrid(9);
 const initial = new Uint8Array(points.length);
 for (const p of [[4,1,4],[4,3,4],[3,2,4]]) initial[id(...p)]=1;
 for (const p of [[4,2,4],[4,0,2],[4,2,1]]) initial[id(...p)]=2;
@@ -147,6 +148,7 @@ function createGoRules(points, neighbors, initial) {
     if(j===-2 && prev.passes===2) return {...prev,passes:0,last:-2,taken:0};
     if(j===-2 || prev.passes>=2) return '请先完成死活确认或恢复对弈。';
     if(j===-1) return {...prev,turn:3-prev.turn,last:-1,passes:prev.passes+1,taken:0};
+    if(!Number.isInteger(j)||j<0||j>=points.length)return '交点超出棋盘。';
     if(prev.board[j]) return '这里已有棋子。';
     const board=prev.board.slice();
     board[j]=prev.turn;
@@ -191,7 +193,7 @@ function createGoRules(points, neighbors, initial) {
 const {group, fresh, advance, countArea} = createGoRules(points, neighbors, initial);
 
 
-return {points,faces,neighbors,createGoRules,fresh,advance,group,countArea};
+return {points,faces,neighbors,createCubeGrid,createGoRules,fresh,advance,group,countArea};
 })();
 const module_go_ai=(()=>{
 // All distances and liberties use the board graph, including identified seams.
@@ -1196,21 +1198,21 @@ function kleinBoard(){
     description:'沿瓶身 25 列，绕管周 12 排，共 300 个交点，每点有四个邻点。瓶颈穿过瓶壁处，两层各自连通。「剖面」保留瓶身的黑色棋线和棋子，以及整段木质瓶颈。点击线框交点可在瓶身落子，透过网格可在瓶颈落子。展开视图可选择全部交点。',
     storageKey:'klein.practice.25x12.v1'};
 }
-const cubeIndex=new Map(cube.points.map((p,j)=>[p.join(),j]));
 const faceNames=['左','右','下','上','后','前'];
-const cubeFaces=cube.faces.map(({axis,side},index)=>{
-  function position(u,v){
-    const p=[0,0,0];p[axis]=4*side;p[(axis+1)%3]=(u-4)*(-side);p[(axis+2)%3]=v-4;
-    return p;
-  }
-  return {axis,side,name:faceNames[index],position,id:(u,v)=>cubeIndex.get(position(u,v).join())};
-});
+function cubeBoard(size,grid=cube.createCubeGrid(size)){
+  const mid=(size-1)/2,index=new Map(grid.points.map((p,j)=>[p.join(),j]));
+  const faces=grid.faces.map(({axis,side,coord},i)=>{
+    const position=(u,v)=>coord(side===1?mid-u:u-mid,v-mid);
+    return {axis,side,name:faceNames[i],position,id:(u,v)=>index.get(position(u,v).join())};
+  });
+  return {id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × '+size+' × '+size,faces,faceSize:size,
+    atlasColumns:3,points:grid.points,neighbors:grid.neighbors,rules:grid.fresh?grid:cube.createGoRules(grid.points,grid.neighbors),
+    coordinate:j=>'('+grid.points[j].join(', ')+')',note:'相接的棱与角共用交点。',
+    description:'每面 '+size+' × '+size+'，棱和角上的交点由相邻面共用，全盘共有 '+grid.points.length+' 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
+    storageKey:size===9?'cube.practice.solo':'cube.practice.'+size};
+}
 const boards={
-  cube:{id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × 9 × 9',faces:cubeFaces,faceSize:9,atlasColumns:3,points:cube.points,neighbors:cube.neighbors,
-    rules:{fresh:cube.fresh,advance:cube.advance,group:cube.group,countArea:cube.countArea},
-    coordinate:j=>'('+cube.points[j].join(', ')+')',
-    note:'相接的棱与角共用交点。',description:'每面 9 × 9，棱和角上的交点由相邻面共用，全盘共有 386 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
-    storageKey:'cube.practice.solo'},
+  cube:cubeBoard(9,cube),
   torus:{id:'torus',title:'环面围棋',symbol:'S¹ × S¹',size:'24 × 10',...torus,
     columnLabel:u=>torus.letters[u],rowLabel:v=>String(v+1),
     note:'左右相接，上下相接。',description:'24 列、10 排，两组对边分别首尾相接。全部 240 个交点都有四个邻点。',storageKey:'torus.practice.24x10.v1'},
@@ -1218,7 +1220,7 @@ const boards={
 };
 for(const board of [boards.cube,boards.torus,band,paperBand,boards.klein,projective])board.gomoku=createGomokuRules(board);
 
-return {boards};
+return {boards,cubeBoard};
 })();
 const module_practice_geometry=(()=>{
 const tau=2*Math.PI;
@@ -1357,17 +1359,18 @@ function kleinShape(board){
     home:{yaw:.28,tilt:-.50,roll:-1.38,zoom:1,cutaway:true,projection:'perspective'}};
 }
 function cubeShape(board){
+  const span=board.faceSize-1,radius=span/2,spacing=4.64/span;
   const frames=board.points.map(p=>{
-    const n=unit(p.map(c=>Math.abs(c)===4?Math.sign(c):0));
+    const n=unit(p.map(c=>Math.abs(c)===radius?Math.sign(c):0));
     const a=unit(cross(n,Math.abs(n[1])<.85?[0,1,0]:[1,0,0])),b=cross(a,n);
-    return {p:p.map(c=>c*.58),n,a,b,radius:.235};
+    return {p:p.map(c=>c*spacing),n,a,b,radius:.235*8/span};
   });
   const surfaces=board.faces.map(face=>{
     const geometry=mesh(1,1,(s,t)=>{
       const n=[0,0,0];n[face.axis]=face.side;
-      return [...face.position(8*s,8*t).map(c=>c*.58),...n,8*s,8*t];
+      return [...face.position(span*s,span*t).map(c=>c*spacing),...n,span*s,span*t];
     });
-    return chart(geometry,8,8,face.id);
+    return chart(geometry,span,span,face.id);
   });
   return {surfaces,frames,home:{yaw:.64,tilt:.42,zoom:1}};
 }
@@ -1489,6 +1492,7 @@ function makeModel(canvas, board=boards.torus) {
   const pointIds=shape.pointIds;
   let paired=-1;
   const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
+  const mid=(board.faceSize-1)/2;
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
   const home={roll:-.15,...shape.home,panX:0,panY:0};
@@ -1592,7 +1596,7 @@ function makeModel(canvas, board=boards.torus) {
             const gapU=Math.abs(u-col),gapV=Math.abs(row-line);
             const grid=Math.max(clamp(.55+.48*pixelRatio-gapU*spacingU,0,1)*Math.min(1,spacingU/4),
               clamp(.55+.48*pixelRatio-gapV*spacingV,0,1)*Math.min(1,spacingV/4));
-            const cubeStar=(col===4&&line===4)||((col===2||col===6)&&(line===2||line===6));
+            const cubeStar=(col===mid&&line===mid)||(mid===4&&(col===2||col===6)&&(line===2||line===6));
             const starPoint=pointIds?board.neighbors[logical].length===3||board.points[logical][0]===0&&board.points[logical][2]===0:
               board.star?board.star(col,line):!isSphere && (isBand ? col%8===0 && line===4 : isCube ? cubeStar : col%6===0&&line%5===0);
             const star=starPoint&&gapU*gapU+gapV*gapV<.005;
@@ -1881,6 +1885,7 @@ function paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview){
 function makeMap(canvas, mini=false, board=boards.torus){
   if(board.id==='projective')return makeProjectiveMap(canvas,mini,board,paintStone);
   const ctx=canvas.getContext('2d'),faceted=Boolean(board.faces),band=board.id==='mobius'||Boolean(board.paperFaces),sphere=board.id==='sphere';
+  const faceMid=(board.faceSize-1)/2;
   let panels=[],vertical=false,activeFace=0;
   function layout(w,h){
     vertical=!mini&&h>w;
@@ -1964,7 +1969,7 @@ function makeMap(canvas, mini=false, board=boards.torus){
             ctx.fillRect(xx-step*.13,yy-step*.13,step*.26,step*.26);
           }else{
             const [col,row]=board.points[j];
-            const cubeStar=(u===4&&v===4)||((u===2||u===6)&&(v===2||v===6));
+            const cubeStar=(u===faceMid&&v===faceMid)||(faceMid===4&&(u===2||u===6)&&(v===2||v===6));
             const star=board.star?board.star(col,row):sphere?board.neighbors[j].length===3:faceted?cubeStar:band?col%8===0&&row===4:col%6===0&&row%5===0;
             if(star){
               ctx.beginPath();ctx.arc(xx,yy,Math.max(.7,step*(sphere?.14:.07)),0,2*Math.PI);ctx.fillStyle=sphere?'#a45f37':'#6d5539';ctx.fill();

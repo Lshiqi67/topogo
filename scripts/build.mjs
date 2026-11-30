@@ -4,11 +4,15 @@ import {pathToFileURL} from 'node:url';
 const read = async name => (await readFile(new URL('../src/'+name,import.meta.url),'utf8')).replaceAll('\r\n','\n');
 
 // Keep the downloadable board self-contained so it also works from file://.
-export async function practicePage(){
+export async function practicePage(training=false){
   const modules=[
-    ['rules','points,faces,neighbors,createGoRules,fresh,advance,group,countArea'],['go-ai','chooseGoMove,rankGoMoves'],['go-search','searchGoMove'],['gomoku-ai','chooseGomokuMove'],['ai-worker','createComputerWorker'],['torus-game','points,neighbors,pointId,columns,rows,letters,rules,coordinate'],
-    ['sphere-game','sphere'],['projective-game','projective'],['gomoku','createGomokuRules'],['practice-boards','boards'],['practice-geometry','mesh,boardShape'],['torus-model','makeModel'],['projective-map','makeProjectiveMap'],['torus-map','makeMap'],['torus','']
+    ['rules','points,faces,neighbors,createCubeGrid,createGoRules,fresh,advance,group,countArea'],['torus-game','points,neighbors,pointId,columns,rows,letters,rules,coordinate'],
+    ['sphere-game','sphere'],['projective-game','projective'],['gomoku','createGomokuRules'],['practice-boards','boards,cubeBoard'],['practice-geometry','mesh,boardShape'],['torus-model','makeModel'],['projective-map','makeProjectiveMap'],['torus-map','makeMap']
   ];
+  const entry=training?'training-ui':'torus';
+  if(training)modules.push(['training-referee','newRecord,replay,readFight,adjudicate,validateSetup'],['training-problems','problems']);
+  else modules.splice(1,0,['go-ai','chooseGoMove,rankGoMoves'],['go-search','searchGoMove'],['gomoku-ai','chooseGomokuMove'],['ai-worker','createComputerWorker']);
+  modules.push([entry,'']);
   const scripts=[];
   const symbol=name=>'module_'+name.replaceAll('-','_');
   for(const [name,exports] of modules){
@@ -19,15 +23,19 @@ export async function practicePage(){
     scripts.push('const '+symbol(name)+'=(()=>{\n'+source+'\nreturn {'+exports+'};\n})();');
   }
   const css=await read('torus.css');
-  return (await read('torus.html')).replace('<link rel="stylesheet" href="./torus.css">',()=>'<style>'+css+'</style>')
-    .replace('<script type="module" src="./torus.mjs"></script>',()=>'<script>\n(()=>{\n'+scripts.join('\n')+'\n})();\n</script>');
+  const trainingCss=training?await read('training.css'):'';
+  return (await read(training?'training.html':'torus.html')).replace('<link rel="stylesheet" href="./torus.css">',()=>'<style>'+css+'</style>')
+    .replace('<link rel="stylesheet" href="./training.css">',()=>'<style>'+trainingCss+'</style>')
+    .replace('<script type="module" src="./'+entry+'.mjs"></script>',()=>'<script>\n(()=>{\n'+scripts.join('\n')+'\n})();\n</script>');
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
-  const output=new URL('../index.html',import.meta.url);
-  const html=await practicePage();
-  if(process.argv.includes('--check')){
-    const published=(await readFile(output,'utf8')).replaceAll('\r\n','\n');
-    if(html!==published)throw Error('index.html differs from the sources. Run node scripts/build.mjs.');
-    console.log('index.html matches src/');
-  }else await writeFile(output,html);
+  for(const file of ['index.html','training.html']){
+    const output=new URL('../'+file,import.meta.url);
+    const html=await practicePage(file==='training.html');
+    if(process.argv.includes('--check')){
+      const published=(await readFile(output,'utf8')).replaceAll('\r\n','\n');
+      if(html!==published)throw Error(file+' differs from the sources. Run node scripts/build.mjs.');
+      console.log(file+' matches src/');
+    }else await writeFile(output,html);
+  }
 }

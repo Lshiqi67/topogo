@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+.training-link{color:var(--accent);font-size:14px;font-weight:600;letter-spacing:0;text-underline-offset:4px}
 #opponent-control,#go-time-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
 #opponent,#go-time{max-width:70%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
 :root{color-scheme:light;--ink:#233731;--muted:#587067;--line:#d5ddd4;--paper:#fbfcf8;--accent:#22584b;font-family:"Source Sans 3","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:#f2f4ee}

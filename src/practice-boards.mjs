@@ -61,21 +61,21 @@ function kleinBoard(){
     description:'沿瓶身 25 列，绕管周 12 排，共 300 个交点，每点有四个邻点。瓶颈穿过瓶壁处，两层各自连通。「剖面」保留瓶身的黑色棋线和棋子，以及整段木质瓶颈。点击线框交点可在瓶身落子，透过网格可在瓶颈落子。展开视图可选择全部交点。',
     storageKey:'klein.practice.25x12.v1'};
 }
-const cubeIndex=new Map(cube.points.map((p,j)=>[p.join(),j]));
 const faceNames=['左','右','下','上','后','前'];
-const cubeFaces=cube.faces.map(({axis,side},index)=>{
-  function position(u,v){
-    const p=[0,0,0];p[axis]=4*side;p[(axis+1)%3]=(u-4)*(-side);p[(axis+2)%3]=v-4;
-    return p;
-  }
-  return {axis,side,name:faceNames[index],position,id:(u,v)=>cubeIndex.get(position(u,v).join())};
-});
+export function cubeBoard(size,grid=cube.createCubeGrid(size)){
+  const mid=(size-1)/2,index=new Map(grid.points.map((p,j)=>[p.join(),j]));
+  const faces=grid.faces.map(({axis,side,coord},i)=>{
+    const position=(u,v)=>coord(side===1?mid-u:u-mid,v-mid);
+    return {axis,side,name:faceNames[i],position,id:(u,v)=>index.get(position(u,v).join())};
+  });
+  return {id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × '+size+' × '+size,faces,faceSize:size,
+    atlasColumns:3,points:grid.points,neighbors:grid.neighbors,rules:grid.fresh?grid:cube.createGoRules(grid.points,grid.neighbors),
+    coordinate:j=>'('+grid.points[j].join(', ')+')',note:'相接的棱与角共用交点。',
+    description:'每面 '+size+' × '+size+'，棱和角上的交点由相邻面共用，全盘共有 '+grid.points.length+' 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
+    storageKey:size===9?'cube.practice.solo':'cube.practice.'+size};
+}
 export const boards={
-  cube:{id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × 9 × 9',faces:cubeFaces,faceSize:9,atlasColumns:3,points:cube.points,neighbors:cube.neighbors,
-    rules:{fresh:cube.fresh,advance:cube.advance,group:cube.group,countArea:cube.countArea},
-    coordinate:j=>'('+cube.points[j].join(', ')+')',
-    note:'相接的棱与角共用交点。',description:'每面 9 × 9，棱和角上的交点由相邻面共用，全盘共有 386 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
-    storageKey:'cube.practice.solo'},
+  cube:cubeBoard(9,cube),
   torus:{id:'torus',title:'环面围棋',symbol:'S¹ × S¹',size:'24 × 10',...torus,
     columnLabel:u=>torus.letters[u],rowLabel:v=>String(v+1),
     note:'左右相接，上下相接。',description:'24 列、10 排，两组对边分别首尾相接。全部 240 个交点都有四个邻点。',storageKey:'torus.practice.24x10.v1'},

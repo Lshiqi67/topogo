@@ -134,17 +134,18 @@ function kleinShape(board){
     home:{yaw:.28,tilt:-.50,roll:-1.38,zoom:1,cutaway:true,projection:'perspective'}};
 }
 function cubeShape(board){
+  const span=board.faceSize-1,radius=span/2,spacing=4.64/span;
   const frames=board.points.map(p=>{
-    const n=unit(p.map(c=>Math.abs(c)===4?Math.sign(c):0));
+    const n=unit(p.map(c=>Math.abs(c)===radius?Math.sign(c):0));
     const a=unit(cross(n,Math.abs(n[1])<.85?[0,1,0]:[1,0,0])),b=cross(a,n);
-    return {p:p.map(c=>c*.58),n,a,b,radius:.235};
+    return {p:p.map(c=>c*spacing),n,a,b,radius:.235*8/span};
   });
   const surfaces=board.faces.map(face=>{
     const geometry=mesh(1,1,(s,t)=>{
       const n=[0,0,0];n[face.axis]=face.side;
-      return [...face.position(8*s,8*t).map(c=>c*.58),...n,8*s,8*t];
+      return [...face.position(span*s,span*t).map(c=>c*spacing),...n,span*s,span*t];
     });
-    return chart(geometry,8,8,face.id);
+    return chart(geometry,span,span,face.id);
   });
   return {surfaces,frames,home:{yaw:.64,tilt:.42,zoom:1}};
 }

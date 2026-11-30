@@ -22,6 +22,7 @@ function paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview){
 export function makeMap(canvas, mini=false, board=boards.torus){
   if(board.id==='projective')return makeProjectiveMap(canvas,mini,board,paintStone);
   const ctx=canvas.getContext('2d'),faceted=Boolean(board.faces),band=board.id==='mobius'||Boolean(board.paperFaces),sphere=board.id==='sphere';
+  const faceMid=(board.faceSize-1)/2;
   let panels=[],vertical=false,activeFace=0;
   function layout(w,h){
     vertical=!mini&&h>w;
@@ -105,7 +106,7 @@ export function makeMap(canvas, mini=false, board=boards.torus){
             ctx.fillRect(xx-step*.13,yy-step*.13,step*.26,step*.26);
           }else{
             const [col,row]=board.points[j];
-            const cubeStar=(u===4&&v===4)||((u===2||u===6)&&(v===2||v===6));
+            const cubeStar=(u===faceMid&&v===faceMid)||(faceMid===4&&(u===2||u===6)&&(v===2||v===6));
             const star=board.star?board.star(col,row):sphere?board.neighbors[j].length===3:faceted?cubeStar:band?col%8===0&&row===4:col%6===0&&row%5===0;
             if(star){
               ctx.beginPath();ctx.arc(xx,yy,Math.max(.7,step*(sphere?.14:.07)),0,2*Math.PI);ctx.fillStyle=sphere?'#a45f37':'#6d5539';ctx.fill();

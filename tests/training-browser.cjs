@@ -1,0 +1,92 @@
+const assert=require('node:assert/strict');
+const {readFile}=require('node:fs/promises');
+const {resolve}=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.CODEX_MCP_NODE_PATH||process.cwd()]}));
+
+(async()=>{
+  const {cubeBoard}=await import('../src/practice-boards.mjs');
+  const {problems}=await import('../src/training-problems.mjs');
+  const {replay,adjudicate}=await import('../src/training-referee.mjs');
+  const browser=await chromium.launch(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{channel:'msedge'});
+  try{
+    const ctx=await browser.newContext({offline:true,viewport:{width:1280,height:800}});
+    const page=await ctx.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+    await page.goto(pathToFileURL(resolve(__dirname,'../index.html')).href+'#cube');
+    await page.getByRole('link',{name:'六面训练棋盘'}).click();
+    // Compare the generated download bytes without writing a file for every ply.
+    // The final import/export test below still performs a real browser download.
+    await page.evaluate(()=>{
+      const click=HTMLAnchorElement.prototype.click;
+      window.inspectExport=true;
+      HTMLAnchorElement.prototype.click=function(){
+        if(window.inspectExport&&this.download&&this.href.startsWith('blob:')){
+          window.exported=fetch(this.href).then(r=>r.json());
+        }else click.call(this);
+      };
+    });
+    async function download(){
+      const [file]=await Promise.all([page.waitForEvent('download',{timeout:5000}),page.click('#export')]).catch(async e=>{
+        throw Error([e.message,await page.textContent('#position-title'),await page.textContent('#step'),
+          await page.textContent('#notice'),...errors].join('\n'));
+      });
+      return JSON.parse(await readFile(await file.path(),'utf8'));
+    }
+    let frames=0;
+    for(const size of [5,7,9]){
+      await page.click('[data-size="'+size+'"]');
+      const g=cubeBoard(size), examples=problems(g);
+      assert.match(await page.textContent('#summary'),new RegExp(g.points.length+' 个交点'));
+      for(const id of ['eye-6-2','ko','snap','seki','fence']){
+        const p=examples.find(p=>p.id===id);
+        await page.selectOption('#problem',id);await page.click('#reference');
+        const {history}=replay({...p.record,moves:p.line});
+        for(const [ply,s] of history.entries()){
+          if(ply)await page.click('#next');
+          await page.click('#export');
+          const exported=await page.evaluate(()=>window.exported);
+          assert.deepEqual(exported.frame,{ply,turn:s.turn,passes:s.passes,last:s.last,taken:s.taken,board:[...s.board]});
+          assert.deepEqual(exported.end,adjudicate(g,history));
+          frames++;
+        }
+      }
+      await page.selectOption('#line','alt');assert.match(await page.textContent('#step'),/0 \/ 5/);
+      await page.selectOption('#problem','ko');await page.click('#reference');await page.click('#next');
+      const ko=examples.find(p=>p.id==='ko');
+      await page.locator('#file').setInputFiles({name:'illegal.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({...ko.record,moves:[ko.line[0],ko.target]}))});
+      await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('立即回提'));
+      assert.match(await page.textContent('#step'),/1 \/ 4/);
+      const eye=examples.find(p=>p.id==='eye-0-1');
+      const state=replay({...eye.record,moves:eye.line}).history.at(-1);
+      const suicide=g.neighbors[eye.answers[0]].find(n=>!state.board[n]);
+      await page.locator('#file').setInputFiles({name:'suicide.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({...eye.record,moves:[...eye.line,suicide]}))});
+      await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('无气'));
+    }
+    await page.click('[data-size="5"]');await page.selectOption('#problem','eye-6-1');await page.click('#reference');
+    await page.click('#next');await page.click('#solid');
+    if(process.argv.includes('--screenshot')){
+      await page.evaluate(()=>scrollTo(0,0));
+      await page.screenshot({path:resolve(__dirname,'../assets/cube-training.png'),fullPage:true});
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.click('#blank');await page.selectOption('#tool','1');
+    const board=page.locator('#board');
+    await board.press('ArrowRight');await board.press('Enter');
+    await page.selectOption('#side','2');await page.selectOption('#tool','play');
+    await page.click('#pass');await page.click('#pass');
+    assert.match(await page.textContent('#count-text'),/不生成终局标签/);
+    await page.evaluate(()=>window.inspectExport=false);
+    const saved=await download();assert.equal(saved.setup.length,1);assert.equal(saved.end.labels,null);
+    await page.click('#resume');await page.reload();
+    assert.match(await page.textContent('#step'),/3 \/ 3/);
+    await page.locator('#file').setInputFiles({name:'record.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
+    await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('已导入'));
+    assert.match(await page.textContent('#step'),/0 \/ 2/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    assert.deepEqual(errors,[]);
+    console.log(frames+' browser/Node frames match; offline navigation, editing, scoring, import, export and restoration passed.');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

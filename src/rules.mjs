@@ -1,32 +1,32 @@
-const points = [], indices = new Map(), faces = [];
-const key = p => p.join(',');
-const id = (...p) => indices.get(key(p));
-for (let axis = 0; axis < 3; axis++) {
-  for (const side of [-1, 1]) {
-    const coord = (u,v) => {
-      const p = [0,0,0];
-      p[axis] = side*4;
-      p[(axis+1)%3] = u;
-      p[(axis+2)%3] = v;
+function createCubeGrid(size){
+  if(![5,7,9].includes(size))throw Error('每面支持 5、7 或 9 路。');
+  const radius=(size-1)/2, points=[], indices=new Map(), faces=[];
+  const id=(...p)=>indices.get(p.join());
+  for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+    function coord(u,v){
+      const p=[0,0,0];
+      p[axis]=side*radius;p[(axis+1)%3]=u;p[(axis+2)%3]=v;
       return p;
-    };
-    const ids = [];
-    for (let u=-4; u<=4; u++) for (let v=-4; v<=4; v++) {
-      const p = coord(u,v), k = key(p);
-      if (!indices.has(k)) { indices.set(k,points.length); points.push(p); }
-      ids.push(indices.get(k));
+    }
+    const ids=[];
+    for(let u=-radius;u<=radius;u++)for(let v=-radius;v<=radius;v++){
+      const p=coord(u,v), key=p.join();
+      if(!indices.has(key)){indices.set(key,points.length);points.push(p);}
+      ids.push(indices.get(key));
     }
     faces.push({axis,side,coord,ids});
   }
+  const neighbors=points.map(p=>{
+    const result=[];
+    for(let axis=0;axis<3;axis++)for(const delta of [-1,1]){
+      const q=p.slice();q[axis]+=delta;
+      const j=id(...q);if(j!==undefined)result.push(j);
+    }
+    return result;
+  });
+  return {points,neighbors,faces,id};
 }
-const neighbors = points.map(p => {
-  const result = [];
-  for (let a=0;a<3;a++) for (const delta of [-1,1]) {
-    const q = p.slice(); q[a] += delta;
-    const j = indices.get(key(q)); if (j !== undefined) result.push(j);
-  }
-  return result;
-});
+const {points,neighbors,faces,id}=createCubeGrid(9);
 const initial = new Uint8Array(points.length);
 for (const p of [[4,1,4],[4,3,4],[3,2,4]]) initial[id(...p)]=1;
 for (const p of [[4,2,4],[4,0,2],[4,2,1]]) initial[id(...p)]=2;
@@ -49,6 +49,7 @@ function createGoRules(points, neighbors, initial) {
     if(j===-2 && prev.passes===2) return {...prev,passes:0,last:-2,taken:0};
     if(j===-2 || prev.passes>=2) return '请先完成死活确认或恢复对弈。';
     if(j===-1) return {...prev,turn:3-prev.turn,last:-1,passes:prev.passes+1,taken:0};
+    if(!Number.isInteger(j)||j<0||j>=points.length)return '交点超出棋盘。';
     if(prev.board[j]) return '这里已有棋子。';
     const board=prev.board.slice();
     board[j]=prev.turn;
@@ -91,4 +92,4 @@ function createGoRules(points, neighbors, initial) {
   return {group, fresh, advance, countArea};
 }
 const {group, fresh, advance, countArea} = createGoRules(points, neighbors, initial);
-export { points, faces, neighbors, group, fresh, advance, countArea, createGoRules };
+export { points, faces, neighbors, group, fresh, advance, countArea, createGoRules, createCubeGrid };

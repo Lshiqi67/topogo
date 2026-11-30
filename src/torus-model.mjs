@@ -53,6 +53,7 @@ export function makeModel(canvas, board=boards.torus) {
   const pointIds=shape.pointIds;
   let paired=-1;
   const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
+  const mid=(board.faceSize-1)/2;
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
   const home={roll:-.15,...shape.home,panX:0,panY:0};
@@ -156,7 +157,7 @@ export function makeModel(canvas, board=boards.torus) {
             const gapU=Math.abs(u-col),gapV=Math.abs(row-line);
             const grid=Math.max(clamp(.55+.48*pixelRatio-gapU*spacingU,0,1)*Math.min(1,spacingU/4),
               clamp(.55+.48*pixelRatio-gapV*spacingV,0,1)*Math.min(1,spacingV/4));
-            const cubeStar=(col===4&&line===4)||((col===2||col===6)&&(line===2||line===6));
+            const cubeStar=(col===mid&&line===mid)||(mid===4&&(col===2||col===6)&&(line===2||line===6));
             const starPoint=pointIds?board.neighbors[logical].length===3||board.points[logical][0]===0&&board.points[logical][2]===0:
               board.star?board.star(col,line):!isSphere && (isBand ? col%8===0 && line===4 : isCube ? cubeStar : col%6===0&&line%5===0);
             const star=starPoint&&gapU*gapU+gapV*gapV<.005;

@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2f4ee"><title>六面训练棋盘 · 拓扑棋室</title>
+<style>*{box-sizing:border-box}
+.training-link{color:var(--accent);font-size:14px;font-weight:600;letter-spacing:0;text-underline-offset:4px}
+#opponent-control,#go-time-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
+#opponent,#go-time{max-width:70%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
+:root{color-scheme:light;--ink:#233731;--muted:#587067;--line:#d5ddd4;--paper:#fbfcf8;--accent:#22584b;font-family:"Source Sans 3","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:#f2f4ee}
+body{margin:0} .shell{width:min(1360px,94%);margin:auto}button,a,summary{-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #cc924c;outline-offset:2px}button[hidden],[hidden]{display:none!important}
+button{border:1px solid var(--line);border-radius:7px;background:var(--paper);transition:background .15s}button:hover:enabled{background:#eaf0e8}
+.mast{background:#fafbf7;border-bottom:1px solid var(--line)}.mast-inner{height:64px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:.09em}.brand-mark,.small-ring{display:inline-block;width:32px;height:19px;border:2px solid #326354;border-radius:50%;transform:rotate(-30deg);position:relative}.brand-mark:after,.small-ring:after{content:"";position:absolute;inset:3px 4px;border:1.5px solid currentColor;border-radius:50%}.brand-mark{box-shadow:0 3px 0 #326354}
+nav{display:flex;align-items:stretch;gap:26px;height:100%;font-size:14px}
+.site-version{color:var(--muted);font:500 13px/1.2 "IBM Plex Mono",Consolas,monospace;letter-spacing:0;white-space:nowrap}
+.heading{display:flex;align-items:center;justify-content:space-between;margin:clamp(20px,3.5vh,42px) 0 20px}.mode{color:#527165;font-size:13px;letter-spacing:.12em;display:flex;align-items:center;gap:8px}.mode i{width:7px;height:7px;background:#538675;border-radius:50%}h1{margin:5px 0 0;font-family:"STSong","SimSun",serif;font-size:clamp(32px,3vw,47px);font-weight:600;letter-spacing:.06em;line-height:1.25}h1 em{font:italic 400 .56em Georgia,serif;color:#6c8276;margin-left:6px;letter-spacing:0;white-space:nowrap}
+.new-game{padding:9px 14px;font-size:14px}.new-game b{font-size:17px;font-weight:400}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,26%);gap:18px;align-items:start}.board-card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 10px #253c2e05}.board-card{overflow:hidden}.board-bar,.board-foot,.panel-head{display:flex;align-items:center;justify-content:space-between}.board-bar{padding:11px 16px 11px 20px;gap:8px}h2{margin:0;font-size:17px;font-weight:650;letter-spacing:.06em}.board-bar h2{display:flex;align-items:center;gap:10px}.small-ring{width:22px;height:13px;border-width:1.5px}.small-ring:after{inset:2px 3px;border-width:1px}
+.switch{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;background:#eff3ed}.switch button{padding:6px 13px;font-size:14px;border:0;background:transparent;color:var(--muted)}.switch button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #1b342322}
+.scene{position:relative;isolation:isolate;height:clamp(385px,56vh,660px);background:radial-gradient(ellipse at 48% 35%,#354b48,#1e322f 62%,#192a28);overflow:hidden}
+.scene:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#c8ded51c .7px,transparent .9px);background-size:18px 18px}
+.scene:after{content:"";position:absolute;z-index:-1;background:radial-gradient(ellipse,#080e0d8a,transparent 69%);width:72%;height:16%;left:14%;bottom:4%;filter:blur(9px)}
+.flat .cursor-label{top:auto;bottom:5px;right:10px}
+.scene.flat:after{display:none}#board{width:100%;height:100%;display:block;position:relative;touch-action:none;cursor:grab;outline-offset:-4px}#board.drag{cursor:grabbing}.flat #board{cursor:crosshair;touch-action:pan-y}
+.scene.wire-bottle{background:radial-gradient(ellipse at 48% 38%,#e4eae1,#c9d6ca 68%,#b4c5ba)}
+.wire-bottle:before{display:none}.wire-bottle:after{opacity:.24}.wire-bottle .cursor-label{color:#344e42}
+.cursor-label,.camera output,.board-foot span:last-child,.panel-head span{font:13px "IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}.cursor-label{pointer-events:none;position:absolute;z-index:1;top:18px;color:#c0d2c8;letter-spacing:.11em}.cursor-label{right:20px}.camera{position:absolute;bottom:15px;right:15px;display:flex;align-items:center;background:#1a2c28ed;border:1px solid #79938759;border-radius:8px;color:#e0e8df}.camera button{width:35px;height:34px;background:transparent;color:inherit;border:0;font-size:19px}.camera button:hover:enabled{background:#486057}.camera output{font-size:12px;min-width:37px;text-align:center}.camera #reset{border-radius:0 8px 8px 0;border-left:1px solid #647e704d}.flat .camera{display:none}
+.board-foot{padding:12px 18px;color:var(--muted);font-size:13px}.board-foot span:last-child{font-size:12px;letter-spacing:.08em}
+aside{display:grid;gap:15px}.panel{padding:20px}.turn{display:flex;align-items:center;gap:14px;margin:18px 0}.turn strong,.turn small{display:block}.turn strong{font-size:21px;letter-spacing:.06em}.turn small{font-size:13px;color:var(--muted);margin-top:4px}.stone,.pip{display:inline-block;border-radius:50%}.stone{width:40px;height:38px;box-shadow:1px 3px 5px #28382c33}.black{background:radial-gradient(ellipse at 35% 22%,#68716e,#29312f 52%,#111816 90%)}.white{border:1px solid #bdc8be;background:radial-gradient(ellipse at 34% 22%,#fffef8,#e7e9df 65%,#c3c7bc)}.pip{width:12px;height:12px}.captures{display:flex;border-block:1px solid var(--line);padding:12px 0}.captures>div{flex:1;display:flex;flex-direction:column;gap:5px}.captures>div+div{border-left:1px solid var(--line);padding-left:14px}.captures span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.captures b{font:24px Georgia,serif}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.actions button{padding:9px 5px;font-size:14px}.primary{background:var(--accent);border-color:var(--accent);color:white}.primary:hover:enabled{background:#346d5e}
+.panel p,.score{margin:11px 0 0;font-size:13px;line-height:1.65;color:var(--muted)}.panel-head span{font-size:12px;color:var(--muted)}#open-map{display:block;width:100%;margin-top:12px;border-radius:6px;background:#edf1e7;overflow:hidden}#map{width:100%;height:84px;display:block}.score{border-bottom:1px solid var(--line);padding-bottom:8px}
+details{margin:18px 0 26px;padding:14px 2px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}summary{cursor:pointer;color:var(--ink);width:fit-content}details p{max-width:800px;line-height:1.8}
+@media(max-width:850px){.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}.scene{height:clamp(355px,54vh,540px)}.panel{padding:16px}}
+@media(max-width:560px){.shell{width:94%}.mast-inner{height:50px}nav{gap:16px}.brand{font-size:16px;gap:9px}.heading{margin:16px 0}.layout{gap:12px}.board-bar{padding:9px 12px}.board-foot{padding:11px}.scene{height:clamp(290px,88vw,420px)}.scene.flat{height:clamp(520px,152vw,740px)}.cursor-label{top:14px}.camera{bottom:9px;right:9px}.camera button{width:39px;height:39px}.actions button,.switch button{min-height:40px}.panel{padding:14px}.map-panel{display:none}aside{display:block}.turn{margin:12px 0}.captures>div{flex-direction:row;align-items:center;justify-content:space-between;padding-right:12px}.board-foot span:last-child{white-space:nowrap}.new-game{padding:9px}.game{position:relative}.game h2{font-size:15px}h1{font-size:31px}details{margin-top:14px}}
+nav button{align-self:stretch;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:0 6px;font-weight:550;font-size:15px;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.view-controls{display:flex;align-items:center;gap:10px}#focus,#export{font-size:14px;padding:7px 10px}#export{background:transparent;border:0;color:var(--muted);padding:4px}
+.heading{flex-wrap:wrap;gap:10px}.game-controls{display:flex;align-items:center;gap:12px}
+.scene{height:clamp(465px,65vh,860px)}
+body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;border:0;border-radius:0}.focused .scene{flex:1;height:auto;min-height:0}.focused .board-bar,.focused .board-foot{flex:none}
+@media(max-width:850px){.scene{height:clamp(420px,60vh,700px)}}
+@media(max-width:560px){.mast-inner{height:55px}nav{gap:6px}nav button{font-size:14px;padding:0 5px}.brand{letter-spacing:0;gap:7px}.brand-mark{width:26px;height:16px}
+.scene{height:clamp(340px,105vw,515px)}.scene.flat{height:clamp(620px,188vw,870px)}.focused .scene.flat{height:auto}h1{font-size:clamp(24px,6.1vw,31px)}h1 em{font-size:.48em;margin-left:0}
+.board-bar{gap:4px}.view-controls{gap:5px}.switch button{padding:5px 8px}.board-bar h2{gap:5px}#focus{font-size:13px;padding:7px}.new-game{font-size:13px;padding:7px}.map-panel{display:none}.board-foot{gap:8px}.board-foot span:last-child{font-size:11px}}
+@media(max-width:380px){nav{gap:2px}nav button{padding:0 4px;white-space:nowrap}}
+#bottle-views{position:absolute;bottom:15px;left:15px;display:flex;padding:3px;background:#1a2c28ed;border:1px solid #79938775;border-radius:8px}
+#bottle-views button{min-height:29px;padding:4px 11px;background:transparent;border:0;color:#d1dfd6;font-size:14px}
+#bottle-views button[aria-pressed=true]{background:#dbe5d9;color:#244638}
+@media(max-width:460px){.mast-inner{height:auto;align-items:stretch;flex-direction:column}.brand{padding-top:10px}nav{height:41px;justify-content:space-between}nav button{white-space:nowrap}#bottle-views{bottom:9px;left:9px}#bottle-views button{padding:5px 7px;min-height:33px}}
+@media(max-width:740px){nav{gap:3px}nav button{white-space:nowrap}.mast-inner{height:auto;flex-direction:column;align-items:stretch}.brand{padding-top:10px}nav{height:42px;justify-content:space-between}}
+#band-mode{width:fit-content;margin-top:9px}
+#map.paper-faces{height:142px}
+#map.projective-map{height:clamp(140px,18vh,180px)}
+@media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
+@media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
+</style><style>.training a,.training-link{color:var(--accent);font-weight:600;text-underline-offset:4px}
+.training-link{font-size:14px;white-space:nowrap}
+.training .mast-inner{height:60px;flex-direction:row;align-items:center}
+.training .heading{flex-wrap:wrap;gap:12px}.training .heading p{margin:8px 0 0;color:var(--muted)}
+.training .board-bar h2{font-size:17px}
+.training aside{align-content:start}
+.training label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}
+.training select{max-width:72%;min-height:36px;padding:4px 7px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font:inherit}
+.timeline{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:14px}
+.timeline input{flex:1;min-width:0;accent-color:var(--accent)}.timeline button{padding:7px 12px}
+.training .board-foot{flex-wrap:wrap}.training .board-foot span{white-space:normal}
+.training #point,.training #step{font-variant-numeric:tabular-nums}
+@media(max-width:560px){.training aside{display:grid;grid-template-columns:1fr}.training .mast-inner{height:48px}.training .brand{padding:0}}
+</style></head>
+<body class="training">
+<header class="mast"><div class="shell mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.0</small></div><a href="./index.html#cube">返回六面对弈</a></div></header>
+<main class="shell">
+  <div class="heading"><div><h1>六面训练棋盘</h1><p id="summary"></p></div>
+    <div class="switch" role="group" aria-label="每面路数"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div>
+  </div>
+  <div class="layout">
+    <section class="board-card">
+      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
+      <div class="scene" id="scene"><canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas></div>
+      <div class="board-foot"><strong id="step"></strong><span id="point"></span></div>
+      <div class="timeline"><button id="prev" aria-label="上一手">上一手</button><input id="scrub" type="range" min="0" value="0" aria-label="回放手数"><button id="next" aria-label="下一手">下一手</button></div>
+    </section>
+    <aside>
+      <section class="panel"><h2>局面与变化</h2>
+        <label>基准题<select id="problem" aria-label="基准题"></select></label>
+        <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
+        <p id="note"></p>
+        <div class="actions"><button id="reference">载入参考变化</button><button id="blank">空盘摆棋</button></div>
+      </section>
+      <section class="panel"><h2>试下与摆子</h2>
+        <label>操作<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
+        <label id="turn-row" hidden>起始行棋方<select id="side"><option value="1">黑先</option><option value="2">白先</option></select></label>
+        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="import">导入棋谱</button><button id="export">导出棋谱</button></div>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <p id="notice" role="status" aria-live="polite"></p>
+      </section>
+      <section class="panel" id="count" hidden><h2>终局归属</h2><p id="count-text"></p></section>
+    </aside>
+  </div>
+</main><script>
+(()=>{
+const module_rules=(()=>{
+function createCubeGrid(size){
+  if(![5,7,9].includes(size))throw Error('每面支持 5、7 或 9 路。');
+  const radius=(size-1)/2, points=[], indices=new Map(), faces=[];
+  const id=(...p)=>indices.get(p.join());
+  for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+    function coord(u,v){
+      const p=[0,0,0];
+      p[axis]=side*radius;p[(axis+1)%3]=u;p[(axis+2)%3]=v;
+      return p;
+    }
+    const ids=[];
+    for(let u=-radius;u<=radius;u++)for(let v=-radius;v<=radius;v++){
+      const p=coord(u,v), key=p.join();
+      if(!indices.has(key)){indices.set(key,points.length);points.push(p);}
+      ids.push(indices.get(key));
+    }
+    faces.push({axis,side,coord,ids});
+  }
+  const neighbors=points.map(p=>{
+    const result=[];
+    for(let axis=0;axis<3;axis++)for(const delta of [-1,1]){
+      const q=p.slice();q[axis]+=delta;
+      const j=id(...q);if(j!==undefined)result.push(j);
+    }
+    return result;
+  });
+  return {points,neighbors,faces,id};
+}
+const {points,neighbors,faces,id}=createCubeGrid(9);
+const initial = new Uint8Array(points.length);
+for (const p of [[4,1,4],[4,3,4],[3,2,4]]) initial[id(...p)]=1;
+for (const p of [[4,2,4],[4,0,2],[4,2,1]]) initial[id(...p)]=2;
+const target = id(4,2,3), prey = id(4,2,4);
+function createGoRules(points, neighbors, initial) {
+  function group(board,start) {
+    const stones = new Set([start]), todo=[start];
+    let hasLiberty=false;
+    while(todo.length) {
+      for (const j of neighbors[todo.pop()]) {
+        if (!board[j]) hasLiberty=true;
+        else if (board[j]===board[start] && !stones.has(j)) {stones.add(j);todo.push(j);}
+      }
+    }
+    return {stones,hasLiberty};
+  }
+  const fresh = name => ({board:name==='example' && initial ? initial.slice():new Uint8Array(points.length),turn:1,passes:0,last:-1,taken:0});
+  function advance(stack,j) {
+    const prev=stack[stack.length-1];
+    if(j===-2 && prev.passes===2) return {...prev,passes:0,last:-2,taken:0};
+    if(j===-2 || prev.passes>=2) return '请先完成死活确认或恢复对弈。';
+    if(j===-1) return {...prev,turn:3-prev.turn,last:-1,passes:prev.passes+1,taken:0};
+    if(!Number.isInteger(j)||j<0||j>=points.length)return '交点超出棋盘。';
+    if(prev.board[j]) return '这里已有棋子。';
+    const board=prev.board.slice();
+    board[j]=prev.turn;
+    let taken=0;
+    for (const n of neighbors[j]) if(board[n]===3-prev.turn) {
+      const g=group(board,n);
+      if(!g.hasLiberty) for(const k of g.stones){board[k]=0;taken++;}
+    }
+    if(!group(board,j).hasLiberty) return '这手无气，不能落子。';
+    if(stack.length>1 && board.every((v,k)=>v===stack[stack.length-2].board[k])) return '劫争中不能立即回提。';
+    return {board,turn:3-prev.turn,passes:0,last:j,taken};
+  }
+  function countArea(board,dead){
+    const live=board.slice(), territory=new Uint8Array(board.length);
+    for(const j of dead) live[j]=0;
+    const seen=new Uint8Array(board.length), stones=[0,0,0], space=[0,0,0];
+    for(let start=0;start<live.length;start++){
+      if(live[start]){stones[live[start]]++;continue;}
+      if(seen[start])continue;
+      const region=[start];
+      let border=0;
+      seen[start]=1;
+      for(let i=0;i<region.length;i++){
+        for(const n of neighbors[region[i]]){
+          if(live[n]) border|=live[n];
+          else if(!seen[n]){seen[n]=1;region.push(n);}
+        }
+      }
+      const owner=border===1||border===2 ? border : 0;
+      space[owner]+=region.length;
+      for(const j of region) territory[j]=owner;
+    }
+    // Chinese counting compares each adjusted total to half of the board.
+    const black=stones[1]+space[1]+space[0]/2-3.75;
+    const white=points.length-black;
+    const margin=black-points.length/2;
+    const result=margin===0?'和棋':(margin>0?'黑胜 ':'白胜 ')+Math.abs(margin)+' 子';
+    return {stones,space,territory,black,white,result};
+  }
+  return {group, fresh, advance, countArea};
+}
+const {group, fresh, advance, countArea} = createGoRules(points, neighbors, initial);
+
+
+return {points,faces,neighbors,createCubeGrid,createGoRules,fresh,advance,group,countArea};
+})();
+const module_torus_game=(()=>{
+const {createGoRules}=module_rules;
+
+const columns = 24;
+const rows = 10;
+const letters = 'ABCDEFGHJKLMNOPQRSTUVWXY';
+const wrap = (value, length) => (value % length + length) % length;
+
+function pointId(u, v) {
+  return wrap(v, rows) * columns + wrap(u, columns);
+}
+const points = Array.from({length: columns * rows}, (_, j) => [j % columns, Math.floor(j / columns)]);
+const neighbors = points.map(([u, v]) => [
+  pointId(u - 1, v), pointId(u + 1, v), pointId(u, v - 1), pointId(u, v + 1)
+]);
+const rules = createGoRules(points, neighbors);
+const coordinate = j => letters[points[j][0]] + (points[j][1] + 1);
+
+
+return {points,neighbors,pointId,columns,rows,letters,rules,coordinate};
+})();
+const module_sphere_game=(()=>{
+const {createGoRules}=module_rules;
+
+// Each face of a rhombic dodecahedron spans two axial tips and two cube corners.
+// Integer lattice coordinates identify shared edges before projecting them onto S².
+const intervals=5;
+const points=[], faces=[], labels=[], links=[], index=new Map();
+const directions=[['左','右'],['下','上'],['后','前']];
+for(let i=0;i<3;i++){
+  const j=(i+1)%3,k=(i+2)%3;
+  for(const a of [-1,1])for(const b of [-1,1]){
+    const name=directions[i][Number(a>0)]+directions[j][Number(b>0)];
+    const ids=[];
+    function position(u,v){
+      const p=[0,0,0];
+      p[i]=a*(2*intervals-u-v);
+      p[j]=b*(u+v);
+      p[k]=a*b*(u-v);
+      return p;
+    }
+    const id=(u,v)=>ids[v*(intervals+1)+u];
+    for(let v=0;v<=intervals;v++)for(let u=0;u<=intervals;u++){
+      const p=position(u,v),key=p.join();
+      if(!index.has(key)){
+        index.set(key,points.length);points.push(p);links.push(new Set());
+        labels.push(name+'·'+'ABCDEF'[u]+(v+1));
+      }
+      const point=index.get(key);
+      ids.push(point);
+      const previous=[];
+      if(u>0)previous.push(id(u-1,v));
+      if(v>0)previous.push(id(u,v-1));
+      for(const n of previous){links[point].add(n);links[n].add(point);}
+    }
+    faces.push({id,name,position});
+  }
+}
+const neighbors=links.map(set=>[...set]);
+const sphere={
+  id:'sphere',title:'球面围棋',symbol:'S²',size:'302 点 · 12 分区',
+  points,neighbors,faces,faceSize:intervals+1,atlasColumns:4,
+  rules:createGoRules(points,neighbors),coordinate:j=>labels[j],
+  note:'铜色标记处有三个邻点，其余各点有四个。',
+  flatNote:'共边上的棋子会出现在相邻分区，只计一子。',
+  description:'球面由十二块菱形网格拼成，每区有 6 × 6 个交点。相邻分区共用边上的交点，跨区相连的棋块一起数气。铜色标记标出八个三邻点。分区图按 A–F 从左往右、1–6 从上往下读坐标。',
+  storageKey:'sphere.practice.rhombic5.v1'
+};
+
+return {sphere};
+})();
+const module_projective_game=(()=>{
+const {createGoRules}=module_rules;
+
+// Take the upper half of a subdivided cube. Only antipodes on its equator
+// occur twice on the display. Game rules work on their shared point IDs.
+const limit=5,span=2*limit,points=[],locations=[],pointIds=[],duplicates=[];
+function flipped([x,y,z]){return y<0||(y===0&&(z<0||(z===0&&x<0)));}
+for(let y=0;y<=limit;y++)for(let z=-limit;z<=limit;z++)for(let x=-limit;x<=limit;x++){
+  if(Math.max(Math.abs(x),y,Math.abs(z))!==limit)continue;
+  const p=[x,y,z];
+  (flipped(p)?duplicates:points).push(p);
+}
+locations.push(...points,...duplicates);
+const visualIndex=new Map(locations.map((p,i)=>[p.join(),i]));
+function pointId(x,y,z){
+  return visualIndex.get((flipped([x,y,z])?[-x,-y,-z]:[x,y,z]).join());
+}
+const copies=points.map(()=>[]),localLinks=locations.map(()=>[]),links=points.map(()=>new Set()),edges=[];
+for(const [i,p] of locations.entries()){
+  const j=pointId(...p);
+  pointIds.push(j);copies[j].push(i);
+  for(let axis=0;axis<3;axis++){
+    const q=p.slice();q[axis]++;
+    const k=visualIndex.get(q.join());
+    if(k===undefined)continue;
+    const n=pointId(...q);
+    edges.push([i,k]);localLinks[i].push(k);localLinks[k].push(i);
+    links[j].add(n);links[n].add(j);
+  }
+}
+const neighbors=links.map(set=>[...set]);
+const faces=[];
+for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+  const position=(u,v)=>{
+    const p=[0,0,0];p[axis]=side*limit;p[(axis+1)%3]=u-limit;p[(axis+2)%3]=v-limit;
+    return p;
+  };
+  faces.push({axis,position,id:(u,v)=>pointId(...position(u,v))});
+}
+const patches=[{height:span,position:(u,v)=>[u-limit,limit,v-limit]}];
+for(const [c,s] of [[1,0],[0,1],[-1,0],[0,-1]]){
+  patches.push({height:limit,position:(u,v)=>[c*limit-s*(u-limit),v,s*limit+c*(u-limit)]});
+}
+// Equidistant polar projection of the upper hemisphere, with equally spaced
+// angular samples along each cube edge. The disk and wooden cap share this chart.
+function disk([x,y,z]){
+  const tangent=t=>Math.tan(t*Math.PI/(4*limit));
+  const X=tangent(x),Y=tangent(y),Z=tangent(z),h=Math.hypot(X,Z);
+  if(h===0)return [0,0];
+  const r=Math.atan2(h,Y)*2/Math.PI;
+  return [r*X/h,r*Z/h];
+}
+const diskPoints=locations.map(disk);
+const equator=points.map((p,id)=>({p,id})).filter(({p})=>p[1]===0)
+  .sort((a,b)=>Math.atan2(a.p[2],a.p[0])-Math.atan2(b.p[2],b.p[0]));
+const labels=points.map(([x,y,z])=>'('+[x,y,z].join(', ')+')');
+for(const [i,{id}] of equator.entries())labels[id]='赤道 '+String(i+1).padStart(2,'0');
+const projective={
+  id:'projective',title:'实射影平面围棋',symbol:'ℝP²',size:'301 点 · 20 对赤道点',faceSize:span+1,
+  points,neighbors,faces,patches,pointId,locations,pointIds,copies,localLinks,edges,disk,diskPoints,
+  visualId:p=>visualIndex.get(p.join()),coordinate:j=>labels[j],keyboardStart:pointId(0,limit,0),
+  rules:createGoRules(points,neighbors),storageKey:'projective.practice.cube10.v1',
+  note:'赤道上正对的两个位置共用一颗棋子，两侧一起数气。',
+  flatNote:'选中赤道交点，可见直径另一端的同一点。',
+  description:'弧形木盘表示一个半球。赤道上 40 个位置两两配对，连同内部 281 个交点，共 301 点。赤道处的棋子在两个位置同时显示，提子、悔棋和数子都按一颗计算。',
+};
+
+return {projective};
+})();
+const module_gomoku=(()=>{
+const directions=[[1,0],[0,1],[1,1],[1,-1]];
+
+// Unfold a cube edge by rotating its outward step into the adjacent face.
+// At a vertex three faces meet, so a line can end there but cannot travel through it.
+function cubeLine(face,u,v,du,dv,limit,index){
+  let point=face.position(u,v),normal=face.axis;
+  const step=face.position(u+du,v+dv).map((n,i)=>n-point[i]);
+  const line=[face.id(u,v)];
+  while(line.length<5){
+    const edge=step.findIndex((d,i)=>Math.abs(point[i]+d)>limit);
+    if(edge>=0){
+      if(line.length===1)return null; // Another starting face covers this direction.
+      step[normal]=-Math.sign(point[normal]);
+      step[edge]=0;
+      normal=edge;
+    }
+    point=point.map((n,i)=>n+step[i]);
+    line.push(index.get(point.join()));
+    if(line.length<5&&point.every(n=>Math.abs(n)===limit))return null;
+  }
+  return line;
+}
+
+function createGomokuRules(topology){
+  const size=topology.points.length,through=Array.from({length:size},()=>[]);
+  const indexed=new Set(),lines=[];
+  function add(line){
+    if(!line||line.includes(-1))return;
+    const key=(line[0]<line[4]?line:line.slice().reverse()).join();
+    if(indexed.has(key))return;
+    indexed.add(key);
+    lines.push(line);
+    for(const j of line)through[j].push(line);
+  }
+  if(topology.id==='cube'||topology.id==='projective'){
+    const index=new Map(topology.points.map((p,j)=>[p.join(),j]));
+    if(topology.id==='projective'){
+      for(const [j,p] of topology.points.entries())index.set(p.map(x=>-x).join(),j);
+    }
+    const limit=(topology.faceSize-1)/2;
+    for(const face of topology.faces){
+      for(let v=0;v<topology.faceSize;v++)for(let u=0;u<topology.faceSize;u++){
+        for(const [du,dv] of directions){
+          add(cubeLine(face,u,v,du,dv,limit,index));
+          add(cubeLine(face,u,v,-du,-dv,limit,index));
+        }
+      }
+    }
+  }else{
+    // Keep the five samples in the same unfolded chart. pointId applies the
+    // periodic identification, including the reflected row on an odd Möbius lap.
+    for(const [u,v,face] of topology.points)for(const [du,dv] of directions){
+      add(Array.from({length:5},(_,k)=>topology.pointId(u+k*du,v+k*dv,face)));
+    }
+  }
+
+  function fresh(){
+    return {board:new Uint8Array(size),turn:1,last:-1,result:null,winningPoints:[]};
+  }
+  function advance(history,j){
+    const prev=history.at(-1);
+    if(prev.result)return '本局已结束。';
+    if(!Number.isInteger(j)||j<0||j>=size)return '请在棋盘交点落子。';
+    if(prev.board[j])return '这里已有棋子。';
+    const board=prev.board.slice(),side=prev.turn;
+    board[j]=side;
+    const wins=through[j].filter(line=>line.every(n=>board[n]===side));
+    const winningPoints=[...new Set(wins.flat())];
+    let result=null;
+    if(wins.length)result=side===1?'黑方胜':'白方胜';
+    else if(!board.includes(0))result='和棋';
+    return {board,turn:3-side,last:j,result,winningPoints};
+  }
+  return {fresh,advance,lines};
+}
+
+return {createGomokuRules};
+})();
+const module_practice_boards=(()=>{
+const cube=module_rules;
+const torus=module_torus_game;
+const {sphere}=module_sphere_game;
+const {projective}=module_projective_game;
+const {createGomokuRules}=module_gomoku;
+
+const columns=32, rows=9;
+function bandId(u,v){
+  if(v<0||v>=rows)return -1;
+  const lap=Math.floor(u/columns);
+  const row=lap%2===0?v:rows-1-v;
+  return row*columns+(u-lap*columns);
+}
+const points=Array.from({length:columns*rows},(_,j)=>[j%columns,Math.floor(j/columns)]);
+function bandNeighbors(grid,id){
+  return grid.map(([u,v,face])=>[id(u-1,v,face),id(u+1,v,face),id(u,v-1,face),id(u,v+1,face)].filter(j=>j>=0));
+}
+const neighbors=bandNeighbors(points,bandId);
+const band={
+  id:'mobius',title:'莫比乌斯带围棋',symbol:'Möbius',size:'32 × 9',columns,rows,points,neighbors,
+  pointId:bandId,rules:cube.createGoRules(points,neighbors),
+  columnLabel:u=>String(u+1),rowLabel:v=>torus.letters[v],
+  coordinate:j=>(points[j][0]+1)+'·'+torus.letters[points[j][1]],
+  note:'左右两端反向相接，1·A 与 32·J 相邻。',
+  description:'沿长度设 32 列，沿带宽设 9 排。两端扭转半圈接合，A 排接 J 排，E 排接 E 排。边缘交点有三个邻点，内部交点有四个。从带面另一侧看也能看到同一颗棋子。',
+  storageKey:'mobius.practice.32x9.v1'
+};
+function paperPointId(u,v,face=0){
+  const j=bandId(u,v);
+  if(j<0)return -1;
+  const crossesOddSeams=Math.floor(u/columns)%2!==0;
+  return j+(crossesOddSeams?1-face:face)*points.length;
+}
+const paperFaces=['正面','反面'];
+const paperPoints=paperFaces.flatMap((_,face)=>points.map(([u,v])=>[u,v,face]));
+const paperNeighbors=bandNeighbors(paperPoints,paperPointId);
+const paperBand={
+  ...band,id:'mobius-single',title:'莫比乌斯带双面围棋',size:'2 面 × 32 × 9',paperFaces,points:paperPoints,
+  pointId:paperPointId,neighbors:paperNeighbors,rules:cube.createGoRules(paperPoints,paperNeighbors),
+  coordinate:j=>paperFaces[paperPoints[j][2]]+' '+band.coordinate(j%points.length),
+  note:'正反面分别落子。正面 32·A 跨过接缝，接到反面 1·J。',
+  flatNote:'两张图分别表示纸条正反面。选中接缝旁的交点，青圈会标出另一面相邻的点。',
+  description:'纸条两面各画 32 × 9 个交点，共 576 点。同一位置的正反面可以分别放一颗棋子。沿带长跨过接缝时换面，行序反转；绕两圈回到起点。两条长边都是棋盘边界。',
+  storageKey:'mobius.paper.practice.32x9x2.v1'
+};
+function kleinBoard(){
+  const columns=25,rows=12;
+  const wrap=(n,period)=>((n%period)+period)%period;
+  function pointId(u,v){
+    const lap=Math.floor(u/columns);
+    return wrap(lap%2===0?v:-v,rows)*columns+wrap(u,columns);
+  }
+  const points=Array.from({length:columns*rows},(_,j)=>[j%columns,Math.floor(j/columns)]);
+  const neighbors=points.map(([u,v])=>[pointId(u-1,v),pointId(u+1,v),pointId(u,v-1),pointId(u,v+1)]);
+  return {id:'klein',title:'克莱因瓶围棋',symbol:'K²',size:'25 × 12',columns,rows,points,neighbors,pointId,
+    rules:cube.createGoRules(points,neighbors),columnLabel:u=>String(u+1),rowLabel:v=>torus.letters[v],
+    coordinate:j=>(points[j][0]+1)+'·'+torus.letters[points[j][1]],
+    star:(u,v)=>u%5===0&&v%6===0,
+    note:'上下同向相接，左右反向相接。25·B 与 1·M 相邻。',
+    flatNote:'边缘交点的青色圆环标出另一端的邻点。',
+    description:'沿瓶身 25 列，绕管周 12 排，共 300 个交点，每点有四个邻点。瓶颈穿过瓶壁处，两层各自连通。「剖面」保留瓶身的黑色棋线和棋子，以及整段木质瓶颈。点击线框交点可在瓶身落子，透过网格可在瓶颈落子。展开视图可选择全部交点。',
+    storageKey:'klein.practice.25x12.v1'};
+}
+const faceNames=['左','右','下','上','后','前'];
+function cubeBoard(size,grid=cube.createCubeGrid(size)){
+  const mid=(size-1)/2,index=new Map(grid.points.map((p,j)=>[p.join(),j]));
+  const faces=grid.faces.map(({axis,side,coord},i)=>{
+    const position=(u,v)=>coord(side===1?mid-u:u-mid,v-mid);
+    return {axis,side,name:faceNames[i],position,id:(u,v)=>index.get(position(u,v).join())};
+  });
+  return {id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × '+size+' × '+size,faces,faceSize:size,
+    atlasColumns:3,points:grid.points,neighbors:grid.neighbors,rules:grid.fresh?grid:cube.createGoRules(grid.points,grid.neighbors),
+    coordinate:j=>'('+grid.points[j].join(', ')+')',note:'相接的棱与角共用交点。',
+    description:'每面 '+size+' × '+size+'，棱和角上的交点由相邻面共用，全盘共有 '+grid.points.length+' 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
+    storageKey:size===9?'cube.practice.solo':'cube.practice.'+size};
+}
+const boards={
+  cube:cubeBoard(9,cube),
+  torus:{id:'torus',title:'环面围棋',symbol:'S¹ × S¹',size:'24 × 10',...torus,
+    columnLabel:u=>torus.letters[u],rowLabel:v=>String(v+1),
+    note:'左右相接，上下相接。',description:'24 列、10 排，两组对边分别首尾相接。全部 240 个交点都有四个邻点。',storageKey:'torus.practice.24x10.v1'},
+  mobius:band,'mobius-single':paperBand,sphere,klein:kleinBoard(),projective
+};
+for(const board of [boards.cube,boards.torus,band,paperBand,boards.klein,projective])board.gomoku=createGomokuRules(board);
+
+return {boards,cubeBoard};
+})();
+const module_practice_geometry=(()=>{
+const tau=2*Math.PI;
+const unit=v=>{const length=Math.hypot(...v);return v.map(c=>c/length);};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+
+function mesh(slices,bands,vertex,reverse=false){
+  const vertices=[],indices=[];
+  for(let v=0;v<=bands;v++)for(let u=0;u<=slices;u++)vertices.push(vertex(u/slices,v/bands));
+  for(let v=0;v<bands;v++)for(let u=0;u<slices;u++){
+    const a=v*(slices+1)+u,b=a+slices+1;
+    if(reverse)indices.push(a,a+1,b,a+1,b+1,b);
+    else indices.push(a,b,a+1,a+1,b,b+1);
+  }
+  return {vertices,indices,projected:new Float64Array(vertices.length*6)};
+}
+
+function torusFrame(u,v){
+  const cu=Math.cos(u),su=Math.sin(u),cv=Math.cos(v),sv=Math.sin(v),ring=2.45+.94*cv;
+  return {p:[ring*cu,.94*sv,ring*su],n:[cv*cu,sv,cv*su],a:[-su,0,cu],b:[-sv*cu,cv,-sv*su],
+    radius:Math.min(.238,ring*tau/24*.43)};
+}
+const bandRadius=2.92, spacing=.42, halfThickness=.051;
+function bandFrame(u,row){
+  const cu=Math.cos(u),su=Math.sin(u),cv=Math.cos(u/2),sv=Math.sin(u/2);
+  const w=(row-4)*spacing,ring=bandRadius+w*cv;
+  const along=[-ring*su-.5*w*sv*cu,.5*w*cv,ring*cu-.5*w*sv*su];
+  const a=unit(along),b=[cv*cu,sv,cv*su];
+  return {p:[ring*cu,w*sv,ring*su],a,b,n:cross(b,a),radius:.43*Math.min(spacing,Math.hypot(...along)*tau/32)};
+}
+function chart(geometry,cols,rows,pointId,rim=false){
+  const ids=new Int16Array((cols+1)*(rows+1));
+  for(let v=0;v<=rows;v++)for(let u=0;u<=cols;u++)ids[v*(cols+1)+u]=pointId(u,v);
+  return {geometry,ids,stride:cols+1,rim};
+}
+function torusShape(board){
+  const {columns,rows,pointId}=board;
+  const geometry=mesh(144,60,(s,t)=>{
+    const {p,n}=torusFrame(tau*s,tau*t);
+    return [...p,...n,s*columns,t*rows];
+  });
+  return {surfaces:[chart(geometry,columns,rows,pointId)],frames:board.points.map(([u,v])=>torusFrame(tau*u/columns,tau*v/rows)),
+    home:{yaw:.39,tilt:.57,zoom:1}};
+}
+function bandShape(board){
+  const {columns,rows,pointId}=board,surfaces=[];
+  const min=-.42,max=rows-1+.42;
+  // The two skins meet with reversed transverse coordinates and opposite normals after one circuit.
+  for(const side of [1,-1]){
+    const sheet=mesh(160,28,(s,t)=>{
+      const row=min+(max-min)*t,{p,n}=bandFrame(tau*s,row);
+      return [...p.map((c,k)=>c+side*halfThickness*n[k]),...n.map(c=>c*side),columns*s,row];
+    },side<0);
+    surfaces.push(chart(sheet,columns,rows-1,(u,v)=>pointId(u,v,side<0?1:0)));
+  }
+  for(const edge of [-1,1]){
+    const rim=mesh(160,6,(s,t)=>{
+      const row=edge===1?max:min,{p,n,b}=bandFrame(tau*s,row);
+      const angle=(t-.5)*Math.PI,normal=n.map((c,k)=>Math.sin(angle)*c+edge*Math.cos(angle)*b[k]);
+      return [...p.map((c,k)=>c+halfThickness*normal[k]),...normal,s*columns,t];
+    },edge===1);
+    surfaces.push(chart(rim,0,0,()=>-1,true));
+  }
+  const frames=board.points.map(([u,v,face])=>{
+    const f=bandFrame(tau*u/columns,v);
+    if(face===1){
+      f.b=f.b.map(c=>-c);
+      f.n=f.n.map(c=>-c);
+    }
+    if(board.paperFaces)f.p=f.p.map((c,k)=>c+halfThickness*f.n[k]);
+    return f;
+  });
+  return {surfaces,frames,doubleSidedStones:!board.paperFaces,
+    home:{yaw:-.74,tilt:.62,zoom:1}};
+}
+// Successive circular sections run up the belly, around the handle and back
+// through the wall. The last circle meets the first with its row order reversed.
+// Each section gives the board column, centre (x,y), radius and section angle.
+const kleinSections=[
+  [0,0,-2.57,1.02,0],[1.3,0,-2.30,1.42,0],[3.1,0,-1.20,1.61,0],
+  [5,-.05,.06,1.65,7],[6.45,-.51,.98,1.35,26],[7.75,-1.04,1.58,.97,16],
+  [8.75,-1.15,2.15,.85,0],[10.4,-.90,3.08,.81,-30],[12.05,-.23,3.75,.80,-60],
+  [13.7,.70,4,.79,-90],[15.35,1.63,3.75,.79,-120],[17,2.30,3.08,.78,-150],
+  [18.65,2.55,2.15,.77,-180],[19.7,2.26,1.22,.76,-210],[20.8,1.53,.42,.76,-226],[21.8,.66,-.37,.75,-219],
+  [22.85,.17,-1.10,.74,-194],[23.85,.02,-1.94,.72,-183],[24.48,0,-2.43,.80,-180],
+  [25,0,-2.57,1.02,-180]
+];
+function sectionSlope(i,k){
+  const prev=kleinSections[i-1],next=kleinSections[i+1];
+  if(!prev||!next)return k===3?.42:0;
+  return (next[k]-prev[k])/(next[0]-prev[0]);
+}
+function kleinSection(u){
+  const i=kleinSections.findIndex((_,j)=>j+1<kleinSections.length&&u<=kleinSections[j+1][0]);
+  const left=kleinSections[i],right=kleinSections[i+1],span=right[0]-left[0],t=(u-left[0])/span;
+  const value=[],slope=[];
+  for(let k=1;k<=4;k++){
+    const a=left[k],b=right[k],m=sectionSlope(i,k)*span,n=sectionSlope(i+1,k)*span;
+    const c=3*(b-a)-2*m-n,d=2*(a-b)+m+n;
+    value.push(a+t*(m+t*(c+t*d)));
+    slope.push((m+t*(2*c+3*t*d))/span);
+  }
+  return {value,slope};
+}
+function kleinShape(board){
+  const {columns,rows,pointId}=board,sections=new Map();
+  const bodyEnd=8;
+  function frame(u,v){
+    if(!sections.has(u))sections.set(u,kleinSection(u));
+    const {value:[x,y,r,angle],slope:[dx,dy,dr,da]}=sections.get(u);
+    const ca=Math.cos(angle*tau/360),sa=Math.sin(angle*tau/360);
+    const sv=Math.sin(v*tau/rows),cv=Math.cos(v*tau/rows),bend=r*sv*da*tau/360;
+    // Bow the handle slightly towards the viewer. At both joins the offset
+    // and its derivative vanish, so the mouth still closes smoothly.
+    const phase=u>bodyEnd?Math.PI*(u-bodyEnd)/(columns-bodyEnd):0;
+    const z=.62*Math.sin(phase)**2,dz=.62*Math.sin(2*phase)*Math.PI/(columns-bodyEnd);
+    const p=[x+r*sv*ca,y+r*sv*sa,z+r*cv];
+    const du=[dx+dr*sv*ca-bend*sa,dy+dr*sv*sa+bend*ca,dz+dr*cv];
+    const b=[cv*ca,cv*sa,-sv],perpendicular=cross(b,du),spacing=Math.hypot(...perpendicular);
+    const n=unit(perpendicular),a=cross(n,b);
+    const radius=.42*Math.min(spacing,r*tau/rows*spacing/Math.hypot(...du),.58);
+    return {p,n,a,b,radius};
+  }
+  // Keep each complete ring of the neck, including the return tube inside the body.
+  function patch(u0,u1){
+    const geometry=mesh((u1-u0)*6,rows*6,(s,t)=>{
+      const u=u0+(u1-u0)*s,v=rows*t,{p,n}=frame(u,v);
+      return [...p,...n,u,v];
+    });
+    return {...chart(geometry,columns,rows,pointId),backLight:new Float32Array(geometry.vertices.length),belly:u0===0};
+  }
+  const surfaces=[patch(0,bodyEnd),patch(bodyEnd,columns)];
+  const frames=board.points.map(([u,v])=>frame(u,v));
+  const wirePoints=board.points.flatMap(([u],j)=>u<=bodyEnd?[j]:[]);
+  return {surfaces,frames,wirePoints,doubleSidedStones:true,focalDistance:15,
+    home:{yaw:.28,tilt:-.50,roll:-1.38,zoom:1,cutaway:true,projection:'perspective'}};
+}
+function cubeShape(board){
+  const span=board.faceSize-1,radius=span/2,spacing=4.64/span;
+  const frames=board.points.map(p=>{
+    const n=unit(p.map(c=>Math.abs(c)===radius?Math.sign(c):0));
+    const a=unit(cross(n,Math.abs(n[1])<.85?[0,1,0]:[1,0,0])),b=cross(a,n);
+    return {p:p.map(c=>c*spacing),n,a,b,radius:.235*8/span};
+  });
+  const surfaces=board.faces.map(face=>{
+    const geometry=mesh(1,1,(s,t)=>{
+      const n=[0,0,0];n[face.axis]=face.side;
+      return [...face.position(span*s,span*t).map(c=>c*spacing),...n,span*s,span*t];
+    });
+    return chart(geometry,span,span,face.id);
+  });
+  return {surfaces,frames,home:{yaw:.64,tilt:.42,zoom:1}};
+}
+function boardShape(board){
+  return {torus:torusShape,mobius:bandShape,'mobius-single':bandShape,cube:cubeShape,sphere:sphereShape,klein:kleinShape,projective:projectiveShape}[board.id](board);
+}
+
+function projectiveShape(board){
+  const radius=3.5,rise=1.65,span=board.faceSize-1;
+  function cap([x,z]){
+    const p=[radius*x,rise*(1-x*x-z*z)-rise/2,radius*z];
+    const n=unit([2*rise*x/radius,1,2*rise*z/radius]);
+    return {p,n};
+  }
+  const frames=board.diskPoints.map((d,i)=>{
+    const {p,n}=cap(d),a=unit(cross(n,[0,0,1])),b=cross(a,n);
+    const spacing=Math.min(...board.localLinks[i].map(k=>Math.hypot(...d.map((c,j)=>c-board.diskPoints[k][j]))));
+    return {p,n,a,b,radius:.42*radius*spacing};
+  });
+  const surfaces=board.patches.map(({height,position})=>{
+    const geometry=mesh(span*6,height*6,(s,t)=>{
+      const u=s*span,v=t*height,{p,n}=cap(board.disk(position(u,v)));
+      return [...p,...n,u,v];
+    });
+    const woodUV=geometry.vertices.map(([x,,z])=>[x*112,z*88]);
+    return {...chart(geometry,span,height,(u,v)=>board.visualId(position(u,v))),
+      woodUV,backLight:new Float32Array(geometry.vertices.length)};
+  });
+  const rimIds=[];
+  for(const [i,[x,z]] of board.diskPoints.entries()){
+    if(board.locations[i][1]===0)rimIds[(Math.round(Math.atan2(z,x)*40/tau)+40)%40]=i;
+  }
+  const rim=mesh(200,12,(s,t)=>{
+    const c=Math.cos(tau*s),d=Math.sin(tau*s),h=Math.cos(tau*t),y=Math.sin(tau*t);
+    const r=radius+.066+.074*h;
+    return [r*c,-rise/2-.035+.074*y,r*d,h*c,y,h*d,40*s,t];
+  });
+  surfaces.push(chart(rim,40,0,u=>rimIds[u%40],true));
+  return {frames,surfaces,pointIds:board.pointIds,doubleSidedStones:true,focalDistance:38,
+    orbitDiameter:2*Math.hypot(radius+.18,rise/2+.12),orbitDepth:.65*rise,
+    home:{yaw:.22,tilt:1.03,roll:-.07,zoom:1}};
+}
+
+function sphereShape(board){
+  const radius=3.2,span=board.faceSize-1;
+  const normals=board.points.map(unit);
+  const frames=normals.map((n,j)=>{
+    const a=unit(cross(n,Math.abs(n[1])<.85?[0,1,0]:[1,0,0])),b=cross(a,n);
+    // Limit the footprint where the projected grid cells narrow.
+    const nearest=Math.min(...board.neighbors[j].map(id=>Math.hypot(...n.map((c,k)=>c-normals[id][k]))));
+    return {p:n.map(c=>radius*c),n,a,b,radius:.42*radius*nearest};
+  });
+  const surfaces=board.faces.map(face=>{
+    const geometry=mesh(span*6,span*6,(s,t)=>{
+      const u=span*s,v=span*t,n=unit(face.position(u,v));
+      return [...n.map(c=>radius*c),...n,u,v];
+    });
+    return chart(geometry,span,span,face.id);
+  });
+  return {surfaces,frames,home:{yaw:.32,tilt:.35,zoom:1}};
+}
+
+
+return {mesh,boardShape};
+})();
+const module_torus_model=(()=>{
+const {boards}=module_practice_boards;
+const {mesh, boardShape}=module_practice_geometry;
+
+const tau = 2 * Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
+const textureWidth = 1024, textureHeight = 512;
+
+// Wood grain flows continuously through both periodic texture seams.
+function makeWood() {
+  const texture = new Uint32Array(textureWidth * textureHeight);
+  for (let x = 0; x < textureWidth; x++) {
+    const u = tau * x / textureWidth;
+    const bend = .34 * Math.sin(2*u) + .16 * Math.sin(5*u + .4);
+    for (let y = 0; y < textureHeight; y++) {
+      const v = tau * y / textureHeight;
+      const phase = v + .047 * Math.sin(v*3 + 2*u) + bend * .075;
+      const grain = 4*Math.sin(phase*27) + 2*Math.sin(phase*119 + Math.sin(u*3))
+        + 4*Math.sin(phase*9 + 2*Math.sin(v + u)) - 6*Math.pow(.5+.5*Math.sin(phase*58),12);
+      const r=223+grain, g=175+grain, b=112+grain;
+      texture[y*textureWidth+x] = (r|0) | ((g|0)<<8) | ((b|0)<<16);
+    }
+  }
+  return texture;
+}
+
+const spindle=mesh(20,10,(s,t)=>{
+  const latitude=(t-.5)*Math.PI, equator=Math.cos(latitude);
+  return [equator*Math.cos(tau*s),equator*Math.sin(tau*s),Math.sin(latitude)];
+});
+let woodTexture;
+function stoneAt(j, stoneVertices, shape){
+  if(stoneVertices.has(j))return stoneVertices.get(j);
+  const f=shape.frames[j], radius=f.radius;
+  const thick=radius*(shape.doubleSidedStones?.78:.43);
+  const lift=shape.doubleSidedStones?0:.68;
+  const vertices=spindle.vertices.map(([x,y,z])=>{
+    const p=[], n=[];
+    for(let k=0;k<3;k++){
+      p[k]=f.p[k]+radius*(x*f.a[k]+y*f.b[k])+thick*(z+lift)*f.n[k];
+      n[k]=x*f.a[k]+y*f.b[k]+z*radius/thick*f.n[k];
+    }
+    const length=Math.hypot(...n);
+    return [...p,...n.map(value=>value/length),x,z];
+  });
+  stoneVertices.set(j,vertices);
+  return vertices;
+}
+
+function makeModel(canvas, board=boards.torus) {
+  const ctx=canvas.getContext('2d'), wood=woodTexture??=makeWood();
+  const shape=boardShape(board), {surfaces,frames}=shape, stoneVertices=new Map();
+  const focal=shape.focalDistance;
+  const pointIds=shape.pointIds;
+  let paired=-1;
+  const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
+  const mid=(board.faceSize-1)/2;
+  let offsetX=0,offsetY=0;
+  let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
+  const home={roll:-.15,...shape.home,panX:0,panY:0};
+  const camera={...home};
+  function reset() { Object.assign(camera,home); }
+  function axes(){
+    const c=Math.cos(camera.yaw), s=Math.sin(camera.yaw), h=Math.sin(camera.tilt), k=Math.cos(camera.tilt);
+    const a=Math.cos(camera.roll), b=Math.sin(camera.roll);
+    return [a*c-b*h*s,b*k,-a*s-b*h*c,b*c+a*h*s,-a*k,-b*s+a*h*c,k*s,h,k*c];
+  }
+  function rotate(dx,dy){
+    const distance=Math.hypot(dx,dy);
+    if(!distance)return;
+    const ux=dx/distance,uy=dy/distance,angle=distance*.009;
+    const cos=Math.cos(angle),sin=Math.sin(angle),view=axes();
+    // Rotate towards the drag in screen coordinates. Each column is a world axis
+    // expressed in screen-right, screen-down and towards-viewer components.
+    for(let col=0;col<3;col++){
+      const depth=view[6+col],along=ux*view[col]+uy*view[3+col];
+      const delta=(cos-1)*along+sin*depth;
+      view[col]+=ux*delta;
+      view[3+col]+=uy*delta;
+      view[6+col]=cos*depth-sin*along;
+    }
+    const horizontal=Math.hypot(view[6],view[8]);
+    camera.tilt=Math.atan2(view[7],horizontal);
+    if(horizontal>1e-12){
+      camera.yaw=Math.atan2(view[6],view[8]);
+      camera.roll=Math.atan2(view[1],-view[4]);
+    }else{
+      // At a pole only the combined in-plane angle is observable.
+      camera.yaw=0;
+      camera.roll=Math.atan2(view[3],view[0]);
+    }
+  }
+  function transform(x,y,z) {
+    return [matrix[0]*x+matrix[1]*y+matrix[2]*z,matrix[3]*x+matrix[4]*y+matrix[5]*z,
+      matrix[6]*x+matrix[7]*y+matrix[8]*z];
+  }
+  function viewPoint(p){
+    const [x,y,z]=transform(...p);
+    const lens=focal?focal/(focal-z):1;
+    return [x*lens,y*lens,z];
+  }
+  function project(p){
+    const [x,y,z]=viewPoint(p);
+    return [offsetX+x*scale,offsetY+y*scale,z];
+  }
+  function blendPixel(offset,r,g,b,alpha){
+    const data=image.data,i=4*offset;
+    const under=(1-alpha)*data[i+3]/255,total=alpha+under;
+    data[i]=(r*alpha+data[i]*under)/total;
+    data[i+1]=(g*alpha+data[i+1]*under)/total;
+    data[i+2]=(b*alpha+data[i+2]*under)/total;
+    data[i+3]=255*total;
+  }
+
+  // Surface, stone and hit buffer use the same projection and camera-space depth.
+  function triangles(geometry, material, id, marker, chart) {
+    const stride=6, data=geometry.projected, indices=geometry.indices, width=image.width, height=image.height;
+    const pixels=new Uint32Array(image.data.buffer);
+    const wire=camera.cutaway&&chart?.belly;
+    for(let k=0;k<indices.length;k+=3){
+      const a=indices[k]*stride,b=indices[k+1]*stride,c=indices[k+2]*stride;
+      const ax=data[a],ay=data[a+1],bx=data[b],by=data[b+1],cx=data[c],cy=data[c+1];
+      const dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay,det=dx*ey-dy*ex;
+      if(Math.abs(det)<.005||(det>0&&!chart?.backLight))continue;
+      const back=det>0?chart.backLight:null;
+      const grain=chart?.woodUV,ga=grain?.[indices[k]],gb=grain?.[indices[k+1]],gc=grain?.[indices[k+2]];
+      const qa=focal?1/(focal-data[a+2]):1,qb=focal?1/(focal-data[b+2]):1,qc=focal?1/(focal-data[c+2]):1;
+      const la=back?back[indices[k]]:data[a+3],lb=back?back[indices[k+1]]:data[b+3],lc=back?back[indices[k+2]]:data[c+3];
+      const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)), right=Math.min(width-1,Math.floor(Math.max(ax,bx,cx)-.5));
+      const top=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)), bottom=Math.min(height-1,Math.floor(Math.max(ay,by,cy)-.5));
+      const du=ey/det,dv=-dy/det;
+      // Pixel distance to each family of grid curves keeps fine lines legible at grazing angles.
+      function pixelSpacing(attr){
+        const ab=data[b+attr]-data[a+attr],ac=data[c+attr]-data[a+attr];
+        return Math.abs(det)/Math.max(.00001,Math.hypot(ab*ey-ac*dy,ac*dx-ab*ex));
+      }
+      const spacingU=material===0?pixelSpacing(4):0,spacingV=material===0?pixelSpacing(5):0;
+      for(let y=top;y<=bottom;y++){
+        let t=((left+.5-ax)*ey-(y+.5-ay)*ex)/det;
+        let v=(dx*(y+.5-ay)-dy*(left+.5-ax))/det;
+        for(let x=left;x<=right;x++,t+=du,v+=dv){
+          if(t<-.00001||v<-.00001||t+v>1.00001)continue;
+          let w=1-t-v,wb=t,wc=v;
+          if(focal){
+            const sum=w*qa+t*qb+v*qc;
+            w=w*qa/sum;wb=t*qb/sum;wc=v*qc/sum;
+          }
+          const off=y*width+x, z=w*data[a+2]+wb*data[b+2]+wc*data[c+2];
+          if(z<=depths[off])continue;
+          if(!wire)depths[off]=z;
+          const light=w*la+wb*lb+wc*lc;
+          const u=w*data[a+4]+wb*data[b+4]+wc*data[c+4], row=w*data[a+5]+wb*data[b+5]+wc*data[c+5];
+          let r,g,blue;
+          if(material===0){
+            const col=Math.round(u), line=Math.round(row);
+            const point=chart.ids[line*chart.stride+col];
+            const logical=pointIds?pointIds[point]:point;
+            const gapU=Math.abs(u-col),gapV=Math.abs(row-line);
+            const grid=Math.max(clamp(.55+.48*pixelRatio-gapU*spacingU,0,1)*Math.min(1,spacingU/4),
+              clamp(.55+.48*pixelRatio-gapV*spacingV,0,1)*Math.min(1,spacingV/4));
+            const cubeStar=(col===mid&&line===mid)||(mid===4&&(col===2||col===6)&&(line===2||line===6));
+            const starPoint=pointIds?board.neighbors[logical].length===3||board.points[logical][0]===0&&board.points[logical][2]===0:
+              board.star?board.star(col,line):!isSphere && (isBand ? col%8===0 && line===4 : isCube ? cubeStar : col%6===0&&line%5===0);
+            const star=starPoint&&gapU*gapU+gapV*gapV<.005;
+            if(wire){
+              const owner=territory&&gapU<.14&&gapV<.14&&territory[point];
+              if(owner){
+                const shade=owner===1?43:238;
+                blendPixel(off,shade,shade+3,shade-4,.95);
+              }else if(star||grid>0){
+                const strength=back ? .53 : .93;
+                blendPixel(off,17,23,21,strength*(star?1:grid));
+              }
+              continue;
+            }
+            const tx=Math.floor((grain?w*ga[0]+wb*gb[0]+wc*gc[0]:u*64)+.5)&(textureWidth-1);
+            const ty=Math.floor((grain?w*ga[1]+wb*gb[1]+wc*gc[1]:row*64)+.5)&(textureHeight-1);
+            const color=wood[ty*textureWidth+tx];
+            const ink=star ? .85 : grid*.75;
+            r=((color&255)*(1-ink)+82*ink)*light;
+            g=(((color>>8)&255)*(1-ink)+55*ink)*light;
+            blue=((color>>16)*(1-ink)+35*ink)*light;
+            if(paired>=0&&logical===paired){
+              const ring=gapU*gapU+gapV*gapV;
+              if(ring>.17&&ring<.25){r=38*light;g=113*light;blue=100*light;}
+            }
+            if((isSphere||pointIds) && gapU*gapU+gapV*gapV<.0225 && board.neighbors[logical].length===3){
+              r=169*light;g=91*light;blue=44*light;
+            }
+            hits[off]=gapU*gapU+gapV*gapV<.56**2 ? point : -1;
+            if(territory && gapU<.14 && gapV<.14 && territory[logical]){
+              const shade=territory[logical]===1?43:238;
+              r=shade*light;g=(shade+3)*light;blue=(shade-4)*light;
+            }
+          }else if(material===4){
+            const mark=Math.round(u),gap=Math.abs(u-mark);
+            const inlay=pointIds?Math.abs(row-.25)<.085||gap<(mark%5===0?.07:.025):Math.abs(row-.5)<.12;
+            r=(inlay?228:122)*light;g=(inlay?182:85)*light;blue=(inlay?102:49)*light;
+            hits[off]=pointIds&&gap<.46?chart.ids[mark]:-1;
+          }else{
+            const pole=shape.doubleSidedStones?Math.abs(row):row;
+            const dark=material===1, rim=marker && pole>.905 && pole<.963;
+            const cross=marker===2 && pole>.7 && (Math.abs(Math.abs(u)-Math.sqrt(Math.max(0,1-row*row)/2))<.10);
+            r=dark?16+light*54:135+light*112; g=dark?23+light*52:142+light*108; blue=dark?24+light*50:133+light*109;
+            if(rim||cross){ r=dark?234:102; g=dark?188:62; blue=dark?106:29; }
+            if(marker===4 && pole>.74 && pole<.87){r=234;g=165;blue=57;}
+            if(marker===3){
+              blendPixel(off,r,g,blue,.48);
+              continue;
+            }
+            hits[off]=id;
+          }
+          pixels[off]=0xff000000|(Math.min(255,blue)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);
+        }
+      }
+    }
+  }
+  function drawStone(j,color,marker){
+    const vertices=stoneAt(j,stoneVertices,shape);
+    for(let i=0;i<vertices.length;i++){
+      const [px,py,pz,wx,wy,wz,x,z]=vertices[i];
+      const [nx,ny,nz]=transform(wx,wy,wz);
+      const diffuse=Math.max(0,-.39*nx-.60*ny+.70*nz);
+      const shine=Math.pow(Math.max(0,-.25*nx-.44*ny+.863*nz),23);
+      spindle.projected.set([...project([px,py,pz]),.14+.75*diffuse+.78*shine,x,z],i*6);
+    }
+    triangles(spindle,color,j,marker);
+  }
+  function markWireIntersections(){
+    // Give the visible crossings a small click target. The spaces between
+    // them keep the underlying neck's hit or stay empty.
+    const {width,height}=image;
+    for(const j of shape.wirePoints.sort((a,b)=>centers[a][2]-centers[b][2])){
+      const [cx,cy,z]=centers[j],ix=Math.floor(cx),iy=Math.floor(cy);
+      if(ix<0||ix>=width||iy<0||iy>=height)continue;
+      const center=iy*width+ix;
+      if(hits[center]!==j&&depths[center]>z+.04)continue;
+      const radius=clamp(frames[j].radius*scale*focal/(focal-z)*.75,3.5*pixelRatio,8*pixelRatio);
+      const left=Math.max(0,Math.floor(cx-radius)),right=Math.min(width-1,Math.ceil(cx+radius));
+      const top=Math.max(0,Math.floor(cy-radius)),bottom=Math.min(height-1,Math.ceil(cy+radius));
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+        const off=y*width+x;
+        if((x+.5-cx)**2+(y+.5-cy)**2<=radius*radius&&depths[off]<=z+.04)hits[off]=j;
+      }
+    }
+  }
+  function shadeContacts(){
+    // Short screen-space shadows separate the folded neck from the wall
+    // immediately behind it, even when both carry the same wood and grid.
+    const {width,height}=image,pixels=new Uint32Array(image.data.buffer);
+    const step=Math.max(1,Math.round(scale*.058)),far=step*2;
+    const left=-step,above=-width*step,diagonal=left+above;
+    for(let y=far;y<height;y++)for(let x=far;x<width;x++){
+      const i=y*width+x,z=depths[i];
+      if(z===-Infinity)continue;
+      const near=Math.max(depths[i+left],depths[i+above],depths[i+diagonal])-z;
+      const wide=depths[i+2*diagonal]-z;
+      const shade=1-.17*clamp((near-.11)*2,0,1)-.10*clamp((wide-.22)*1.5,0,1);
+      if(shade===1)continue;
+      const color=pixels[i];
+      pixels[i]=0xff000000|(((color>>16&255)*shade)<<16)|(((color>>8&255)*shade)<<8)|((color&255)*shade)|0;
+    }
+  }
+  function draw(state,dead,hover,finished,score) {
+    territory=score?.territory;
+    const selected=hover>=0?hover:state.last;
+    paired=pointIds&&board.copies[selected]?.length===2?selected:-1;
+    const box=canvas.getBoundingClientRect(),displayRatio=globalThis.devicePixelRatio||1;
+    const dpr=focal?Math.min(Math.max(1.35,displayRatio),2,Math.sqrt(1800000/Math.max(1,box.width*box.height)))
+      :Math.min(displayRatio,1.65,1500/box.width);
+    pixelRatio=dpr;
+    const width=Math.max(1,Math.round(box.width*dpr)),height=Math.max(1,Math.round(box.height*dpr));
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    if(!image || image.width!==width || image.height!==height){
+      image=ctx.createImageData(width,height);depths=new Float32Array(width*height);hits=new Int16Array(width*height);
+    }
+    image.data.fill(0);depths.fill(-Infinity);hits.fill(-1);
+    matrix=axes();
+    // Fit the rotated silhouette, including the off-centre outline of the twisted strip.
+    let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
+    if(!shape.orbitDiameter)for(const f of frames){
+      const [x,y]=viewPoint(f.p);
+      xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);
+    }
+    const fitHeight=focal?Math.max(height*.65,height-48*dpr):height*.86;
+    scale=shape.orbitDiameter?Math.min(width*.96,height*.96)/shape.orbitDiameter*camera.zoom:
+      Math.min(width*.94/(xmax-xmin+.53),fitHeight/(ymax-ymin+.53))*camera.zoom;
+    // Place the pivot behind the playable side of a shallow cap, including when flipped.
+    const [pivotX,pivotY]=shape.orbitDiameter?viewPoint([0,-shape.orbitDepth*matrix[7],0]):[(xmax+xmin)/2,(ymax+ymin)/2];
+    offsetX=width*(.5+camera.panX)-scale*pivotX;
+    offsetY=height*(.50+camera.panY)-scale*pivotY-(focal&&!shape.orbitDiameter?8*dpr:0);
+    centers=frames.map(f=>project(f.p));
+    let wireChart;
+    for(const chart of surfaces){
+      const surface=chart.geometry;
+      for(let i=0;i<surface.vertices.length;i++){
+        const [x,y,z,nx,ny,nz,u,v]=surface.vertices[i], n=transform(nx,ny,nz);
+        const diffuse=Math.max(0,-.43*n[0]-.64*n[1]+.63*n[2]);
+        const cavity=board.id==='torus'?.91+.09*Math.cos(v*tau/board.rows):1;
+        const gloss=.10*Math.pow(Math.max(0,-.22*n[0]-.35*n[1]+.91*n[2]),15);
+        if(chart.backLight){
+          const diffuseBack=Math.max(0,.43*n[0]+.64*n[1]-.63*n[2]);
+          const glossBack=.10*Math.pow(Math.max(0,.22*n[0]+.35*n[1]-.91*n[2]),15);
+          chart.backLight[i]=.65+.49*diffuseBack+glossBack;
+        }
+        surface.projected.set([...project([x,y,z]),(.65+.49*diffuse+gloss)*cavity,u,v],i*6);
+      }
+      if(camera.cutaway&&chart.belly)wireChart=chart;
+      else triangles(surface,chart.rim?4:0,-1,false,chart);
+    }
+    for(let j=0;j<frames.length;j++){
+      const id=pointIds?pointIds[j]:j;
+      if(!state.board[id]||(finished&&dead.has(id)))continue;
+      const marker=state.winningPoints?.includes(id)?4:dead.has(id)?2:id===state.last?1:0;
+      drawStone(j,state.board[id],marker);
+    }
+    if(focal)shadeContacts();
+    if(wireChart)markWireIntersections();
+    if(hover>=0 && !state.board[hover] && !finished && state.passes!==2){
+      if(pointIds){for(const j of board.copies[hover])drawStone(j,state.turn,3);}
+      else drawStone(hover,state.turn,3);
+    }
+    if(wireChart)triangles(wireChart.geometry,0,-1,false,wireChart);
+    ctx.putImageData(image,0,0);
+  }
+  function pick(x,y) {
+    if(!image)return -1;
+    const box=canvas.getBoundingClientRect(), px=Math.floor(x*image.width/box.width),py=Math.floor(y*image.height/box.height);
+    if(px<0||py<0||px>=image.width||py>=image.height)return -1;
+    const j=hits[py*image.width+px];
+    if(j<0)return -1;
+    const [cx,cy,cz]=centers[j], ix=Math.round(cx),iy=Math.round(cy);
+    if(ix<0||iy<0||ix>=image.width||iy>=image.height)return -1;
+    // A nearby visible patch can wrap around an occluded intersection at a silhouette.
+    if(depths[iy*image.width+ix]-cz>.34)return -1;
+    return pointIds?pointIds[j]:j;
+  }
+  return {draw,pick,camera,reset,rotate};
+}
+
+return {makeModel};
+})();
+const module_projective_map=(()=>{
+function makeProjectiveMap(canvas,mini,board,paintStone){
+  const ctx=canvas.getContext('2d'),dots=board.diskPoints,ids=board.pointIds;
+  const curves=board.edges.map(([a,b])=>{
+    const p=board.locations[a],q=board.locations[b];
+    return [dots[a],board.disk(p.map((c,k)=>(c+q[k])/2)),dots[b]];
+  });
+  const spacing=dots.map(([x,y],i)=>Math.min(...board.localLinks[i].map(k=>Math.hypot(x-dots[k][0],y-dots[k][1]))));
+  let cx=0,cy=0,radius=0,active=-1;
+  function draw(state,dead,score,hover,finished){
+    const {width,height}=canvas.getBoundingClientRect();
+    if(!width||!height)return;
+    const density=Math.min(globalThis.devicePixelRatio||1,2);
+    const w=Math.round(width*density),h=Math.round(height*density);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    ctx.setTransform(w/width,0,0,h/height,0,0);ctx.clearRect(0,0,width,height);
+    cx=width/2;cy=height/2;radius=Math.max(1,Math.min(cx,cy)-(mini?5:28));
+    function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);}
+    circle(cx,cy,radius+2);
+    const wood=ctx.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius);
+    wood.addColorStop(0,mini?'#f3ebd7':'#f1d2a1');wood.addColorStop(1,mini?'#d5c6a3':'#d3a16a');
+    ctx.fillStyle=wood;ctx.fill();ctx.strokeStyle='#ae834e';ctx.lineWidth=mini?1:3;ctx.stroke();
+    ctx.lineWidth=mini?.55:1;ctx.strokeStyle=mini?'#8c8066':'#815e3c';ctx.beginPath();
+    for(const [a,m,b] of curves){
+      ctx.moveTo(cx+radius*a[0],cy+radius*a[1]);ctx.lineTo(cx+radius*m[0],cy+radius*m[1]);ctx.lineTo(cx+radius*b[0],cy+radius*b[1]);
+    }
+    ctx.stroke();
+    const selected=hover>=0?hover:state.last,pair=board.copies[selected];
+    if(pair?.length===2){
+      const [a,b]=pair.map(i=>dots[i]);
+      ctx.beginPath();ctx.moveTo(cx+radius*a[0],cy+radius*a[1]);ctx.lineTo(cx+radius*b[0],cy+radius*b[1]);
+      ctx.setLineDash(mini?[2,2]:[4,6]);ctx.strokeStyle='#267466';ctx.lineWidth=mini?.8:1.2;ctx.stroke();ctx.setLineDash([]);
+    }
+    for(const [i,[x,y]] of dots.entries()){
+      const j=ids[i],xx=cx+radius*x,yy=cy+radius*y,r=.42*radius*spacing[i];
+      const color=finished&&dead.has(j)?0:state.board[j],preview=j===hover&&!color&&!finished&&state.passes!==2;
+      if(pair?.length===2&&j===selected){
+        circle(xx,yy,r+Math.max(mini?.8:2,r*.16));ctx.strokeStyle='#216c60';ctx.lineWidth=mini?1:2;ctx.stroke();
+      }
+      if(color||preview)paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview);
+      else if(score?.territory[j]){
+        ctx.fillStyle=score.territory[j]===1?'#35413b':'#fff9e9';ctx.fillRect(xx-r*.30,yy-r*.30,r*.60,r*.60);
+      }else if(board.neighbors[j].length===3||x===0&&y===0){
+        circle(xx,yy,Math.max(.65,r*.24));ctx.fillStyle='#835a32';ctx.fill();
+      }
+      if(!mini&&board.copies[j].length===2){
+        const number=board.coordinate(j).slice(-2);
+        if((Number(number)-1)%5===0||j===selected){
+          ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e1e9df';ctx.font='12px Consolas, monospace';
+          ctx.fillText(number,cx+(radius+20)*x,cy+(radius+20)*y);
+        }
+      }
+    }
+  }
+  function pick(x,y){
+    let nearest=-1,best=Infinity;
+    for(const [i,d] of dots.entries()){
+      const dist=Math.hypot(x-cx-radius*d[0],y-cy-radius*d[1]);
+      if(dist<best&&dist<radius*spacing[i]*.59){best=dist;nearest=i;}
+    }
+    if(nearest<0)return -1;
+    active=nearest;return ids[active];
+  }
+  function move(j,dx,dy){
+    if(ids[active]!==j)active=board.copies[j][0];
+    let best=.38,next=active;
+    // Continue through the opposite copy if the arrow points off the disk.
+    for(const i of [active,...board.copies[j].filter(k=>k!==active)]){
+      for(const k of board.localLinks[i]){
+        const x=dots[k][0]-dots[i][0],y=dots[k][1]-dots[i][1];
+        const along=(x*dx+y*dy)/Math.hypot(x,y);
+        if(along>best+.0001){best=along;next=k;}
+      }
+      if(best>.72)break;
+    }
+    active=next;return ids[active];
+  }
+  return {draw,pick,move};
+}
+
+return {makeProjectiveMap};
+})();
+const module_torus_map=(()=>{
+const {boards}=module_practice_boards;
+
+const {makeProjectiveMap}=module_projective_map;
+
+function paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview){
+  const black=(color||state.turn)===1;
+  const fill=ctx.createRadialGradient(xx-r*.33,yy-r*.43,r*.02,xx,yy,r);
+  fill.addColorStop(0,black?'#717c78':'#fffefa');fill.addColorStop(.55,black?'#303a36':'#f1f1e7');fill.addColorStop(1,black?'#141b18':'#bec4bb');
+  ctx.globalAlpha=preview?.55:1;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(xx,yy,r,0,2*Math.PI);ctx.fill();ctx.globalAlpha=1;
+  if(state.winningPoints?.includes(j)){
+    ctx.strokeStyle='#eaa539';ctx.lineWidth=mini?1:2;ctx.beginPath();ctx.arc(xx,yy,r*.70,0,2*Math.PI);ctx.stroke();
+  }else if(j===state.last||dead.has(j)||j===hover){
+    ctx.strokeStyle=black?'#f4d29d':'#8e603c';ctx.lineWidth=mini?1:1.6;ctx.beginPath();
+    if(dead.has(j)){
+      ctx.moveTo(xx-r*.45,yy-r*.45);ctx.lineTo(xx+r*.45,yy+r*.45);
+      ctx.moveTo(xx+r*.45,yy-r*.45);ctx.lineTo(xx-r*.45,yy+r*.45);
+    }else{ctx.arc(xx,yy,r*.33,0,2*Math.PI);}
+    ctx.stroke();
+  }
+}
+
+function makeMap(canvas, mini=false, board=boards.torus){
+  if(board.id==='projective')return makeProjectiveMap(canvas,mini,board,paintStone);
+  const ctx=canvas.getContext('2d'),faceted=Boolean(board.faces),band=board.id==='mobius'||Boolean(board.paperFaces),sphere=board.id==='sphere';
+  const faceMid=(board.faceSize-1)/2;
+  let panels=[],vertical=false,activeFace=0;
+  function layout(w,h){
+    vertical=!mini&&h>w;
+    if(faceted){
+      const across=board.atlasColumns-Number(vertical),down=board.faces.length/across,pad=mini?3:14;
+      const size=board.faceSize,mid=(size-1)/2;
+      return board.faces.map((face,i)=>{
+        const width=(w-pad*2)/across,height=(h-pad*2)/down;
+        const step=Math.min((width-(mini?4:15))/size,(height-(mini?6:32))/size);
+        return {id:face.id,nx:size,ny:size,step,name:face.name,
+          x:pad+(i%across+.5)*width-mid*step,y:pad+(Math.floor(i/across)+.5)*height-mid*step+(mini?0:7)};
+      });
+    }
+    const nx=vertical?board.rows:board.columns,ny=vertical?board.columns:board.rows;
+    const names=board.paperFaces??[''];
+    const width=vertical?w/names.length:w,height=vertical?h:h/names.length;
+    const labelHeight=board.paperFaces?(mini?14:24):0;
+    const step=Math.min((width-(mini?14:50))/nx,(height-labelHeight-(mini?9:66))/ny);
+    return names.map((name,face)=>({nx,ny,step,name,
+      x:(vertical?face*width:0)+(width-(nx-1)*step)/2,
+      y:(vertical?0:face*height)+(height+labelHeight-(ny-1)*step)/2+(mini?0:5),
+      id:(x,y)=>vertical?board.pointId(y,x,face):board.pointId(x,y,face)}));
+  }
+  function draw(state,dead,score,hover,finished){
+    const {width,height}=canvas.getBoundingClientRect();
+    if(!width||!height)return;
+    const ratio=Math.min(globalThis.devicePixelRatio||1,2);
+    if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){
+      canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+    }
+    ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+    ctx.clearRect(0,0,width,height);
+    panels=layout(width,height);
+    const seamPartners=[];
+    if(hover>=0&&(band||board.id==='klein')){
+      const [u,v,face]=board.points[hover];
+      if(u===0)seamPartners.push(board.pointId(-1,v,face));
+      if(u===board.columns-1)seamPartners.push(board.pointId(u+1,v,face));
+      if(board.id==='klein'&&(v===0||v===board.rows-1))
+        seamPartners.push(board.pointId(u,v===0?-1:v+1));
+    }
+    for(const p of panels){
+      const {x,y,nx,ny,step}=p;
+      if(!mini){
+        const wood=ctx.createLinearGradient(x,y-step,x,y+ny*step);
+        wood.addColorStop(0,'#efcf9d');wood.addColorStop(1,'#d9ad78');
+        ctx.fillStyle=wood;ctx.fillRect(x-.48*step,y-.48*step,(nx-.04)*step,(ny-.04)*step);
+      }
+      const bleedX=faceted||band&&vertical?0:.45,bleedY=faceted||band&&!vertical?0:.45;
+      ctx.lineWidth=mini?.65:1;ctx.strokeStyle=mini?'#839580':'#805e3c';
+      ctx.beginPath();
+      for(let col=0;col<nx;col++){
+        ctx.moveTo(x+col*step,y-bleedY*step);ctx.lineTo(x+col*step,y+(ny-1+bleedY)*step);
+      }
+      for(let row=0;row<ny;row++){
+        ctx.moveTo(x-bleedX*step,y+row*step);ctx.lineTo(x+(nx-1+bleedX)*step,y+row*step);
+      }
+      ctx.stroke();
+      if(board.paperFaces){
+        ctx.font=mini?'11px sans-serif':'bold 14px sans-serif';
+        ctx.fillStyle=mini?'#435a50':'#eff4ed';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(p.name,x+(nx-1)*step/2,y-step*.55-(mini?8:29));
+      }
+      if(!mini){
+        ctx.font='12px Consolas, monospace';ctx.fillStyle='#e0e8df';ctx.textAlign='center';ctx.textBaseline='middle';
+        if(faceted)ctx.fillText(p.name+(sphere?'区':'面'),x+(nx-1)*step/2,y-step*.55-9);
+        else{
+          for(let i=0;i<nx;i++)ctx.fillText((vertical?board.rowLabel:board.columnLabel)(i),x+i*step,y-step*.52-9);
+          for(let i=0;i<ny;i++)ctx.fillText((vertical?board.columnLabel:board.rowLabel)(i),x-step*.58-10,y+i*step);
+        }
+      }
+      for(let v=0;v<ny;v++)for(let u=0;u<nx;u++){
+        const j=p.id(u,v),xx=x+u*step,yy=y+v*step,r=step*.40;
+        const color=finished&&dead.has(j)?0:state.board[j],preview=j===hover&&!color&&!finished&&state.passes!==2;
+        if(seamPartners.includes(j)&&!mini){
+          ctx.beginPath();ctx.arc(xx,yy,r*1.15,0,Math.PI*2);ctx.strokeStyle='#246c68';ctx.lineWidth=2;ctx.stroke();
+        }
+        if(!color&&!preview){
+          if(score?.territory[j]){
+            ctx.fillStyle=score.territory[j]===1?'#35413b':'#fff9e9';
+            ctx.fillRect(xx-step*.13,yy-step*.13,step*.26,step*.26);
+          }else{
+            const [col,row]=board.points[j];
+            const cubeStar=(u===faceMid&&v===faceMid)||(faceMid===4&&(u===2||u===6)&&(v===2||v===6));
+            const star=board.star?board.star(col,row):sphere?board.neighbors[j].length===3:faceted?cubeStar:band?col%8===0&&row===4:col%6===0&&row%5===0;
+            if(star){
+              ctx.beginPath();ctx.arc(xx,yy,Math.max(.7,step*(sphere?.14:.07)),0,2*Math.PI);ctx.fillStyle=sphere?'#a45f37':'#6d5539';ctx.fill();
+            }
+          }
+          continue;
+        }
+        paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview);
+      }
+    }
+  }
+  function pick(x,y){
+    for(const [i,p] of panels.entries()){
+      const u=Math.round((x-p.x)/p.step),v=Math.round((y-p.y)/p.step);
+      if(u>=0&&v>=0&&u<p.nx&&v<p.ny){activeFace=i;return p.id(u,v);}
+    }
+    return -1;
+  }
+  function move(j,dx,dy){
+    if(!faceted){
+      const [u,v,face]=board.points[j];
+      const next=board.pointId(u+(vertical?dy:dx),v+(vertical?dx:dy),face);
+      return next<0?j:next;
+    }
+    const count=board.faces.length,size=board.faceSize;
+    const across=board.atlasColumns-Number(vertical),down=count/across;
+    for(let offset=0;offset<count;offset++){
+      const face=(activeFace+offset)%count;
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        if(board.faces[face].id(x,y)!==j)continue;
+        const xx=(face%across*size+x+dx+across*size)%(across*size);
+        const yy=(Math.floor(face/across)*size+y+dy+down*size)%(down*size);
+        activeFace=Math.floor(yy/size)*across+Math.floor(xx/size);
+        return board.faces[activeFace].id(xx%size,yy%size);
+      }
+    }
+    return j;
+  }
+  return {draw,pick,move};
+}
+
+return {makeMap};
+})();
+const module_training_referee=(()=>{
+const {cubeBoard}=module_practice_boards;
+
+const recordFormat='topogo-cube/1';
+
+function components(graph,board){
+  const at=new Int16Array(board.length).fill(-1), groups=[];
+  for(let i=0;i<board.length;i++){
+    if(at[i]>=0)continue;
+    const id=groups.length, cells=[i], rim=new Set(), color=board[i];
+    at[i]=id;
+    for(const p of cells)for(const n of graph.neighbors[p]){
+      if(board[n]!==color)rim.add(n);
+      else if(at[n]<0){cells.push(n);at[n]=id;}
+    }
+    groups.push({id,color,cells,rim});
+  }
+  return {at,groups};
+}
+
+// Benson's pass-alive test, restricted to entirely empty eye regions.
+function safety(graph,board){
+  const {at,groups}=components(graph,board), safe=new Set(), vital=new Set();
+  for(const color of [1,2]){
+    let chains=groups.filter(g=>g.color===color);
+    let eyes=groups.filter(g=>!g.color&&g.rim.size&&[...g.rim].every(n=>board[n]===color));
+    const touches=(chain,eye)=>eye.cells.every(n=>chain.rim.has(n));
+    for(;;){
+      const keep=chains.filter(c=>eyes.filter(e=>touches(c,e)).length>=2);
+      if(keep.length===chains.length)break;
+      chains=keep;
+      const ids=new Set(chains.map(c=>c.id));
+      eyes=eyes.filter(e=>[...e.rim].every(n=>ids.has(at[n])));
+    }
+    for(const c of chains){
+      for(const p of c.cells)safe.add(p);
+      for(const e of eyes)if(touches(c,e))vital.add(e.id);
+    }
+  }
+  return {at,groups,safe,vital};
+}
+
+// A deliberately narrow seki certificate: two whole-board chains with exactly
+// two shared liberties. Filling either lets the other chain capture immediately.
+function mutualLife(graph,state,groups){
+  const chains=groups.filter(g=>g.color);
+  const empty=groups.filter(g=>!g.color).flatMap(g=>g.cells);
+  if(chains.length!==2||chains[0].color===chains[1].color||empty.length!==2)return false;
+  if(!chains.every(c=>empty.every(p=>c.rim.has(p))))return false;
+  for(const chain of chains)for(const move of empty){
+    const initial={...state,passes:0,turn:chain.color};
+    const first=graph.rules.advance([initial],move);
+    if(typeof first==='string'||first.taken)return false;
+    const reply=graph.rules.advance([initial,first],empty.find(p=>p!==move));
+    if(typeof reply==='string'||reply.taken!==chain.cells.length+1)return false;
+  }
+  return true;
+}
+
+function koBlocked(graph,history){
+  const s=history.at(-1);
+  if(s.taken!==1||history.length<2)return false;
+  const removed=history.at(-2).board.findIndex((v,i)=>v&&!s.board[i]);
+  return removed>=0&&String(graph.rules.advance(history,removed)).includes('劫');
+}
+
+// Full legal replies including tenuki (pass). Unknown branches cannot prove a
+// loss. A ko-dependent capture is deliberately withheld from definite results.
+function readFight(graph,history,target,{depth=6,nodes=3200}={}){
+  const root=history.at(-1),color=root.board[target];
+  if(!color)return {status:'unknown',line:[]};
+  let remaining=nodes;
+  function solve(stack,left){
+    const s=stack.at(-1);
+    if(koBlocked(graph,stack))return {status:'ko',line:[]};
+    if(s.board[target]!==color)return {status:'captured',line:[]};
+    if(--remaining<0)return {status:'unknown',line:[]};
+    const {safe,groups}=safety(graph,s.board);
+    if(safe.has(target))return {status:'alive',line:[]};
+    if(mutualLife(graph,s,groups))return {status:'seki',line:[]};
+    if(!left||s.passes===2)return {status:'unknown',line:[]};
+    const goal=s.turn===color?'alive':'captured', other=goal==='alive'?'captured':'alive';
+    const chain=groups.find(g=>g.cells.includes(target));
+    const moves=[...new Set([...chain.rim,...s.board.keys()])].filter(j=>!s.board[j]);
+    moves.push(-1);
+    let best=null, uncertain=false, ko=false;
+    for(const move of moves){
+      if(remaining<0)return {status:'unknown',line:[]};
+      const next=graph.rules.advance(stack,move);
+      if(typeof next==='string'){if(next.includes('劫'))ko=true;continue;}
+      const r=solve([...stack,next],left-1);
+      const line=[move,...r.line];
+      if(r.status===goal)return {status:goal,line};
+      if(r.status==='ko')ko=true;
+      if(r.status!==other)uncertain=true;
+      else if(!best||line.length>best.length)best=line;
+    }
+    if(uncertain||ko||!best)return {status:ko?'ko':'unknown',line:[]};
+    return {status:other,line:best};
+  }
+  return solve(history,depth);
+}
+
+function adjudicate(graph,history){
+  const last=history.at(-1);
+  if(last.passes!==2)return {status:'playing',labels:null};
+  let end=history.length-1;
+  while(end>0&&history[end].last===-1)end--;
+  if(koBlocked(graph,history.slice(0,end+1)))return {status:'ko',labels:null};
+  const {groups,safe,vital}=safety(graph,last.board);
+  const seki=mutualLife(graph,last,groups);
+  if(!seki&&!groups.every(g=>g.color?safe.has(g.cells[0]):vital.has(g.id))){
+    return {status:'unsettled',labels:null};
+  }
+  const score=graph.rules.countArea(last.board,[]);
+  const ownership=Array.from(last.board,(v,i)=>v||score.territory[i]);
+  const marginPoints=ownership.reduce((a,v)=>a+(v===1?1:v===2?-1:0),-7.5);
+  if(marginPoints!==score.black-score.white)throw Error('逐点归属与数子不一致。');
+  const winner=marginPoints>0?1:marginPoints<0?2:0;
+  return {status:seki?'seki':'settled',labels:{ownership,winner,marginPoints,blackCountingMargin:marginPoints/2}};
+}
+
+function newRecord(size){
+  return {format:recordFormat,size,turn:1,setup:[],moves:[]};
+}
+
+function validateSetup(graph,state){
+  const seen=new Set();
+  for(let i=0;i<state.board.length;i++)if(state.board[i]&&!seen.has(i)){
+    const group=graph.rules.group(state.board,i);
+    if(!group.hasLiberty)throw Error('起始局面有无气棋块，请先修改摆子。');
+    for(const p of group.stones)seen.add(p);
+  }
+}
+
+function replay(record,{draft=false}={}){
+  if(record?.format!==recordFormat||![5,7,9].includes(record.size))throw Error('需要六面训练棋谱 topogo-cube/1。');
+  const graph=cubeBoard(record.size), state=graph.rules.fresh();
+  if(![1,2].includes(record.turn)||!Array.isArray(record.setup)||!Array.isArray(record.moves))throw Error('棋谱缺少初始局面或行棋记录。');
+  if(record.moves.length>10000||record.setup.length>graph.points.length)throw Error('棋谱长度超出范围。');
+  state.turn=record.turn;
+  for(const pair of record.setup){
+    if(!Array.isArray(pair)||pair.length!==2)throw Error('摆子格式有误。');
+    const [p,color]=pair;
+    if(!Number.isInteger(p)||p<0||p>=state.board.length||state.board[p]||![1,2].includes(color))throw Error('初始棋子有误。');
+    state.board[p]=color;
+  }
+  if(!draft||record.moves.length)validateSetup(graph,state);
+  const history=[state];
+  for(const [i,move] of record.moves.entries()){
+    if(!Number.isInteger(move))throw Error('着手必须是交点编号。');
+    const next=graph.rules.advance(history,move);
+    if(typeof next==='string')throw Error('第 '+(i+1)+' 手：'+next);
+    history.push(next);
+  }
+  return {graph,history};
+}
+
+function reportRound(records){
+  const reasons={},games=[];
+  let excluded=0;
+  for(const record of records){
+    const {graph,history}=replay(record), result=adjudicate(graph,history);
+    if(!result.labels){excluded++;reasons[result.status]=(reasons[result.status]??0)+1;}
+    games.push(result);
+  }
+  return {games,total:games.length,excluded,excludedFraction:games.length?excluded/games.length:0,reasons};
+}
+
+return {newRecord,replay,readFight,adjudicate,validateSetup};
+})();
+const module_training_problems=(()=>{
+const {newRecord}=module_training_referee;
+
+// All rotations, starting colours and sizes of one shape stay in the same split.
+function problems(graph){
+  const size=graph.faceSize,r=(size-1)/2, index=new Map(graph.points.map((p,i)=>[p.join(),i]));
+  const at=(x,y,z)=>index.get([x,y,z].join());
+  const blank=()=>new Uint8Array(graph.points.length);
+  const result=[];
+  function add(id,family,split,title,note,board,turn,line,target,answers=[line[0]]){
+    const record=newRecord(size);
+    record.turn=turn;record.setup=Array.from(board.entries()).filter(([,v])=>v);
+    result.push({id,family,split,title,note,record,line,target,answers});
+  }
+  // Place the eye on any face, or unfold the front/right seam into a strip.
+  for(let layout=0;layout<7;layout++){
+    const edge=layout===6;
+    const pos=(u,v)=>edge?(u<=0?at(r+u,v,r):at(r,v,r-u)):graph.faces[layout].id(u+r,v+r);
+    const b=blank().fill(2);
+    for(let u=-2;u<=2;u++)for(let v=-1;v<=1;v++)b[pos(u,v)]=1;
+    for(let u=-1;u<=1;u++)b[pos(u,0)]=0;
+    // Two faraway true eyes anchor the surrounding white chain.
+    const eyes=[];
+    for(let j=0;j<b.length&&eyes.length<2;j++)if(b[j]===2&&graph.neighbors[j].every(n=>b[n]===2)&&eyes.every(p=>!graph.neighbors[j].includes(p))){
+      eyes.push(j);b[j]=0;
+    }
+    const where=edge?'跨棱':graph.faces[layout].name+'面';
+    for(const turn of [1,2]){
+      const kill=turn===2;
+      add('eye-'+layout+'-'+turn,'eye-three','diagnostic',where+'直三 · '+(kill?'白先破眼':'黑先做活'),
+        kill?'白点中央。演示黑应在端点，白收紧最后一气，提走黑块。':'黑占中央，左右两端各成一眼。白无法在任一眼内落子。',
+        b,turn,kill?[pos(0,0),pos(-1,0),pos(1,0)]:[pos(0,0)],pos(-2,0));
+      if(kill){
+        const p=result.at(-1);
+        p.lineNames=['黑应在端点','黑脱先后反提'];
+        p.alternative=[pos(0,0),-1,pos(-1,0),pos(1,0),pos(-1,0),pos(0,0),pos(-1,0)];
+      }
+    }
+  }
+  const halves=()=>Uint8Array.from(graph.points,([x])=>x<=0?1:2);
+  const a=at(0,-1,r),b=at(0,1,r),extra=at(-r,0,0);
+  const race=halves();for(const j of [a,b,extra])race[j]=0;
+  add('race','shared-liberties','holdout','共气对杀 · 黑先','黑有一口独气和两口共气，白只有两口共气。黑紧任一共气，白无法收黑的独气，黑再紧另一口提白。',
+    race,1,[a,-1,b],at(1,0,r),[a,b]);
+  const mutual=halves();mutual[a]=mutual[b]=0;
+  add('seki','two-shared-seki','diagnostic','双活 · 谁先填气谁被提','双方各有两口共气。双方停手可核对公空。试下任一共气，对方再占另一点即可提走先动的一方。',
+    mutual,1,[-1,-1],at(1,0,r));
+
+  // A one-liberty black stone on the right face can connect over the seam to
+  // the independently alive black chain on the front face.
+  const edge=blank().fill(2), seam=at(r,0,r), isolated=at(r,0,r-1);
+  for(let x=-r;x<=r;x++)for(let y=-r;y<=r;y++)edge[at(x,y,r)]=1;
+  edge[at(-1,-1,r)]=edge[at(-1,1,r)]=0;edge[seam]=0;edge[isolated]=1;
+  edge[at(-1,-1,-r)]=edge[at(-1,1,-r)]=0;
+  add('connect','seam-connection','holdout','跨棱接应 · 黑先','右面黑一子只剩棱上一气。补在共用交点，黑子便与前面有两眼的大块连通。',
+    edge,1,[seam],isolated);
+
+  // Compare two complete variations with the same dead stone eventually removed.
+  const fence=Uint8Array.from(graph.points,([x])=>x<0?1:2);
+  const gate=at(0,0,r),inside=at(-1,0,r),prey=at(-r,0,-1),take=at(-r,0,0);
+  fence[at(0,1,r)]=1;fence[gate]=fence[inside]=fence[take]=0;fence[prey]=2;
+  for(const y of [-1,1]){fence[at(-r,y,r)]=0;fence[at(r,y,-r)]=0;}
+  add('fence','territory-gate','holdout','围空取舍 · 封口还是提子','黑先封前面缺口，左面的白死子仍可随后收掉。若先提，白抢占缺口。比较两条变化的黑白面积差。',
+    fence,1,[gate,-1,take,-1,-1],prey);
+  result.at(-1).alternative=[take,gate,inside,-1,-1];
+  result.at(-1).lineNames=['先封口','先提子'];
+
+  // Local single-stone sacrifice. Away from the setup both players can play elsewhere.
+  const ko=blank(), center=at(0,0,r), north=at(0,1,r);
+  ko[center]=2;
+  for(const j of graph.neighbors[center])if(j!==north)ko[j]=1;
+  for(const j of graph.neighbors[north])if(j!==center)ko[j]=2;
+  add('ko','simple-ko','diagnostic','单劫 · 提后须找劫材','黑提白一子后，白不能立即回提。在别处找劫材并得到应手之后，白才可回提。',
+    ko,1,[north,at(-r,-r,-r),at(r,r,-r),center],center);
+  const snap=blank(),bait=at(0,0,r),reply=at(1,0,r),partner=at(2,0,r);
+  for(const j of graph.neighbors[bait])if(j!==reply)snap[j]=2;
+  for(const j of graph.neighbors[reply])if(j!==bait&&j!==partner)snap[j]=1;
+  for(const j of graph.neighbors[partner])if(j!==reply)snap[j]=1;
+  snap[partner]=2;
+  add('snap','snapback','diagnostic','扑与倒扑 · 提一还二','黑扑入，白若提走这一子，黑即可原处反提两子。由于提后盘面不同，这手反提合法。',
+    snap,1,[bait,reply,bait],partner);
+  return result;
+}
+
+return {problems};
+})();
+const module_training_ui=(()=>{
+const {cubeBoard}=module_practice_boards;
+const {makeModel}=module_torus_model;
+const {makeMap}=module_torus_map;
+const {newRecord,replay,readFight,adjudicate,validateSetup}=module_training_referee;
+const {problems}=module_training_problems;
+
+const $=id=>document.getElementById(id), canvas=$('board'), none=new Set();
+let graph,model,map,bank,puzzle,record,history,cursor,hover=-1,view='solid',frame=0,score=null;
+let message='',drag=null,manual=false;
+const current=()=>history[cursor];
+const setupMode=()=>['0','1','2'].includes($('tool').value);
+const key=size=>'topogo.training.v1.'+size;
+const names={alive:'已证活',captured:'可强制提走',ko:'涉及劫争',seki:'双活',unknown:'预算内未定'};
+const advice={unsettled:'有未定棋块或尚可争夺的空点。请恢复行棋，把争议下清。',ko:'单劫尚未解决。请恢复行棋。'};
+
+function paint(){
+  frame=0;
+  if(view==='flat')map.draw(current(),none,score,hover,false);
+  else model.draw(current(),none,hover,false,score);
+  const j=hover>=0?hover:current().last;
+  $('point').textContent=j>=0?'交点 '+j+' · '+graph.coordinate(j)+' · '+(['空','黑','白'][current().board[j]]):view==='flat'?'棱与角在相邻面共用':'拖动旋转 · 点击交点';
+}
+function repaint(){if(!frame)frame=requestAnimationFrame(paint);}
+function save(){
+  try{localStorage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,puzzle:puzzle?.id,line:$('line').value}));}
+  catch{message='浏览器无法保存，导出棋谱可保留这次变化。';}
+}
+function render(){
+  const s=current(),end=s.passes===2;
+  $('scene').classList.toggle('flat',view==='flat');
+  for(const mode of ['flat','solid'])$(mode).setAttribute('aria-pressed',String(view===mode));
+  for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(+btn.dataset.size===record.size));
+  $('summary').textContent='每面 '+record.size+' × '+record.size+' · 全盘 '+graph.points.length+' 个交点 · 黑贴 3.75 子';
+  $('position-title').textContent=puzzle?.title??'自由摆棋';
+  $('note').textContent=puzzle?.note??'点交点试下，或摆好起始局面再切回交替行棋。导入训练棋谱后可逐手回放。';
+  $('problem').value=puzzle?.id??'';
+  $('reference').disabled=!puzzle;
+  $('line-row').hidden=!puzzle?.alternative;
+  if(puzzle?.lineNames)puzzle.lineNames.forEach((name,i)=>{$('line').options[i].textContent=name;});
+  $('scrub').max=history.length-1;$('scrub').value=cursor;
+  $('prev').disabled=cursor===0;$('next').disabled=cursor===history.length-1;
+  $('scrub').disabled=history.length===1;
+  $('step').textContent='第 '+cursor+' / '+(history.length-1)+' 手 · '+(end?'双方已停':s.turn===1?'黑方行棋':'白方行棋')+(s.taken?' · 提 '+s.taken+' 子':'');
+  $('pass').hidden=end;$('pass').disabled=setupMode();$('resume').hidden=!end;
+  $('side').value=String(record.turn);$('turn-row').hidden=!setupMode();
+  $('count').hidden=!end;
+  score=null;
+  if(end){
+    const result=adjudicate(graph,history.slice(0,cursor+1));
+    if(result.labels){
+      score=graph.rules.countArea(s.board,[]);
+      $('count-text').textContent=(result.status==='seki'?'双活。':'')+score.result+'。面积差（黑减白，含贴点）'+result.labels.marginPoints+' 点。空点小方块表示黑空或白空，公空 '+score.space[0]+' 点。';
+    }else $('count-text').textContent=advice[result.status]+' 本局暂不生成终局标签。';
+  }
+  $('notice').textContent=message||'方向键在分面图选点，回车执行当前操作。';
+  repaint();
+}
+function install(raw,position=0){
+  const parsed=replay(raw,{draft:true});
+  record={...newRecord(raw.size),setup:raw.setup.map(p=>p.slice()),turn:raw.turn,moves:raw.moves.slice()};
+  history=parsed.history;cursor=Math.min(history.length-1,Math.max(0,Number.isInteger(position)?position:0));hover=-1;
+}
+function boardSize(size){
+  graph=cubeBoard(size);model=makeModel(canvas,graph);map=makeMap(canvas,false,graph);bank=problems(graph);
+  $('problem').replaceChildren(new Option('自由摆棋',''),...bank.map(p=>new Option(p.title,p.id)));
+  puzzle=null;manual=false;view='solid';message='';$('tool').value='play';$('line').value='main';
+  install(newRecord(size));
+  try{
+    const data=JSON.parse(localStorage.getItem(key(size)));
+    if(data?.record?.size===size){
+      install(data.record,data.cursor);puzzle=bank.find(p=>p.id===data.puzzle)??null;manual=Boolean(data.manual);
+      view=data.view==='flat'?'flat':'solid';$('line').value=data.line==='alt'?'alt':'main';
+    }
+  }catch{message='本机棋谱无法读取，已打开空盘。';}
+  render();
+}
+function replaceOK(){return !manual||confirm('替换当前训练局面？可先取消并导出棋谱。');}
+function loadProblem(id){
+  if(!replaceOK()){render();return;}
+  puzzle=bank.find(p=>p.id===id)??null;
+  install(puzzle?.record??newRecord(graph.faceSize));
+  manual=false;message='';$('tool').value='play';$('line').value='main';
+  if(puzzle)view='flat';
+  save();render();
+}
+function jump(i){
+  cursor=i;hover=-1;message='';$('tool').value='play';save();render();
+}
+function move(point){
+  if(setupMode()&&point>=0){
+    const s=current();
+    if(record.moves.length&&!confirm('以当前画面为新起点摆棋？这会清除本条着手记录。'))return;
+    const board=s.board.slice();board[point]=Number($('tool').value);
+    const raw=newRecord(record.size);raw.setup=Array.from(board.entries()).filter(([,v])=>v);
+    raw.turn=record.moves.length?s.turn:record.turn;
+    install(raw);puzzle=null;manual=true;message='';save();render();return;
+  }
+  if($('tool').value==='read'&&point>=0){
+    try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
+    if(!current().board[point]){message='请选择一颗已有棋子。';render();return;}
+    const stack=history.slice(0,cursor+1);
+    if(current().passes===2)stack.push(graph.rules.advance(stack,-2));
+    const r=readFight(graph,stack,point,{depth:7,nodes:800});
+    message='交点 '+point+' 的棋块：'+names[r.status]+(r.line.length?'。参考着点 '+r.line.map(i=>i<0?'停':i).join(' → '):'')+'。';
+    render();return;
+  }
+  if(point!==-2&&current().passes!==2&&cursor===0){
+    try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
+  }
+  const stack=history.slice(0,cursor+1), next=graph.rules.advance(stack,point);
+  if(typeof next==='string'){message=next;render();return;}
+  if(cursor<record.moves.length&&record.moves[cursor]===point){jump(cursor+1);return;}
+  if(cursor<record.moves.length&&manual&&!confirm('从这一手另走，会替换后续变化。继续？'))return;
+  record.moves.splice(cursor,record.moves.length-cursor,point);
+  history=[...stack,next];manual=true;jump(cursor+1);
+}
+for(const btn of document.querySelectorAll('[data-size]'))btn.onclick=()=>{
+  const size=Number(btn.dataset.size);if(size===record.size)return;
+  save();boardSize(size);window.history.replaceState(null,'','#'+size);
+};
+for(const mode of ['flat','solid'])$(mode).onclick=()=>{view=mode;hover=-1;save();render();};
+$('blank').onclick=()=>loadProblem('');
+$('problem').onchange=()=>loadProblem($('problem').value);
+function reference(){
+  if(!puzzle||!replaceOK()){render();return;}
+  const line=$('line').value==='alt'&&puzzle.alternative?puzzle.alternative:puzzle.line;
+  install({...puzzle.record,moves:line});manual=false;$('tool').value='play';
+  message='已载入 '+line.length+' 手参考变化。点击「下一手」查看。';save();render();
+}
+$('reference').onclick=reference;$('line').onchange=reference;
+$('prev').onclick=()=>jump(cursor-1);$('next').onclick=()=>jump(cursor+1);
+$('scrub').oninput=()=>jump(Number($('scrub').value));
+$('tool').onchange=()=>{message='';render();};
+$('side').onchange=()=>{
+  if(record.moves.length&&!confirm('将当前局面设为新起点并指定先后手？')){render();return;}
+  const raw=newRecord(record.size);raw.turn=Number($('side').value);raw.setup=Array.from(current().board.entries()).filter(([,v])=>v);
+  install(raw);puzzle=null;manual=true;save();render();
+};
+$('pass').onclick=()=>move(-1);$('resume').onclick=()=>move(-2);
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];$('file').value='';if(!file)return;
+  try{
+    if(file.size>2*1024*1024)throw Error('棋谱超过 2 MB。');
+    const raw=JSON.parse(await file.text());replay(raw);
+    if(raw.size===record.size&&!replaceOK())return;
+    if(raw.size!==record.size){
+      const original=record.size;save();boardSize(raw.size);
+      if(!replaceOK()){boardSize(original);return;}
+    }
+    install(raw);manual=true;puzzle=null;$('tool').value='play';view='flat';
+    window.history.replaceState(null,'','#'+record.size);
+    message='已导入 '+record.moves.length+' 手，终局标签将按实际着手重新计算。';save();
+  }catch(e){message='导入失败。'+e.message;}
+  render();
+};
+$('export').onclick=()=>{
+  try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
+  const end=adjudicate(graph,history);
+  const s=current(),frame={ply:cursor,turn:s.turn,passes:s.passes,last:s.last,taken:s.taken,board:[...s.board]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify({...record,frame,end})],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='六面训练-'+record.size+'路.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),500);
+};
+function pick(e){
+  const rect=canvas.getBoundingClientRect();
+  return (view==='flat'?map:model).pick(e.clientX-rect.left,e.clientY-rect.top);
+}
+canvas.onpointerdown=e=>{
+  if(e.button!==0||drag)return;
+  canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};
+};
+canvas.onpointermove=e=>{
+  if(!drag){hover=pick(e);repaint();return;}
+  if(e.pointerId!==drag.id)return;
+  if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=true;
+  if(drag.moved&&view==='solid'){model.rotate(e.clientX-drag.x,e.clientY-drag.y);hover=-1;repaint();}
+  drag.x=e.clientX;drag.y=e.clientY;
+};
+canvas.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const click=!drag.moved;drag=null;
+  if(click){const p=pick(e);if(p>=0){hover=p;move(p);}}
+};
+canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null;};
+canvas.onpointerleave=()=>{hover=-1;repaint();};
+canvas.onkeydown=e=>{
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(dir){e.preventDefault();view='flat';render();paint();hover=map.move(Math.max(0,hover),...dir);repaint();}
+  else if((e.key==='Enter'||e.key===' ')&&hover>=0){e.preventDefault();move(hover);}
+};
+const requested=Number(location.hash.slice(1));
+boardSize([5,7,9].includes(requested)?requested:5);
+new ResizeObserver(repaint).observe(canvas);
+
+return {};
+})();
+})();
+</script></body></html>
