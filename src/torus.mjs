@@ -10,7 +10,7 @@ import {adjudicate} from './training-referee.mjs';
 
 const $=id=>document.getElementById(id);
 const board=$('board'), sessions=new Map(), shapes=new Map();
-let topology,points,rules,coordinate,model,flat,map,history,dead,finished,mode;
+let topology,points,rules,coordinate,model,flat,map,history,dead,ending,mode;
 let game,storageKey,preferredGame='go',preferredBand='mobius';
 let computer=0,aiTask=null;
 const playBoards={...boards,cube5:cubeBoard(5)};
@@ -21,7 +21,8 @@ const computerPreferenceKey=game=>game==='go'?'topology.practice.computer':'topo
 let hover=-1,message='',saveFailed=false,gesture=null,frame=0,score=null;
 const current=()=>history.at(-1);
 const limit=(n,min,max)=>Math.min(max,Math.max(min,n));
-const computerTurn=()=>computer!==0&&!finished&&current().passes!==2&&current().turn===computer;
+const gameOver=()=>Boolean(ending||current().result);
+const computerTurn=()=>computer!==0&&!gameOver()&&current().passes!==2&&current().turn===computer;
 
 function cancelComputer(){
   if(!aiTask)return;
@@ -82,7 +83,9 @@ function undoIndex(){
 
 function persist(){
   const data={moves:history.slice(1).map(s=>s.last),mode,camera:{...model.camera}};
+  if(ending==='manual')data.manualEnd=true;
   if(game==='go'){
+    const finished=ending==='scored';
     Object.assign(data,{dead:[...dead],finished});
     if(topology.id==='cube')Object.assign(data,{confirmed:finished?3:0,yaw:model.camera.yaw,tilt:model.camera.tilt});
   }
@@ -110,13 +113,14 @@ function restore(){
     states.push(next);
   }
   history=states;
-  if(current().passes===2){
+  if(data.manualEnd===true&&!current().result)ending='manual';
+  else if(current().passes===2){
     for(const j of Array.isArray(data.dead)?data.dead:[]){
       if(Number.isInteger(j)&&current().board[j]&&!dead.has(j)){
         for(const member of rules.group(current().board,j).stones)dead.add(member);
       }
     }
-    finished=data.finished===true||data.confirmed===3;
+    if(data.finished===true||data.confirmed===3)ending='scored';
   }
   mode=data.mode==='flat'?'flat':'solid';
   const c=data.camera??{yaw:data.yaw,tilt:data.tilt,zoom:1};
@@ -148,7 +152,7 @@ function selectBoard(id){
   rules=gomoku?topology.gomoku:topology.rules;
   if(!shapes.has(id))shapes.set(id,makeModel(board,topology));
   model=shapes.get(id);model.reset();flat=makeMap(board,false,topology);map=makeMap($('map'),true,topology);
-  history=[rules.fresh()];dead=new Set();finished=false;mode='solid';message='';hover=-1;clearGesture();
+  history=[rules.fresh()];dead=new Set();ending=null;mode='solid';message='';hover=-1;clearGesture();
   restore();
   $('title').textContent=gomoku?topology.title.replace('围棋','五子棋'):topology.title;
   $('symbol').textContent=topology.symbol;
@@ -196,6 +200,7 @@ function selectBoard(id){
 }
 function draw(){
   frame=0;
+  const finished=gameOver();
   if(mode==='solid')model.draw(current(),dead,hover,finished,score);
   else flat.draw(current(),dead,score,hover,finished);
   map.draw(current(),dead,score,topology.id==='projective'?hover:-1,finished);
@@ -205,8 +210,8 @@ function draw(){
 }
 function repaint(){if(!frame)frame=requestAnimationFrame(draw);}
 function render(){
-  const s=current(),gomoku=game==='gomoku',counting=s.passes===2;
-  if(gomoku)finished=Boolean(s.result);
+  const s=current(),gomoku=game==='gomoku',manualEnd=ending==='manual',finished=gameOver();
+  const counting=s.passes===2&&!manualEnd;
   score=counting?rules.countArea(s.board,dead):null;
   $('scene').classList.toggle('flat',mode==='flat');
   $('scene').classList.toggle('projective',topology.id==='projective');
@@ -216,10 +221,12 @@ function render(){
   $('whole').setAttribute('aria-pressed',String(!model.camera.cutaway));
   for(const view of ['solid','flat'])$(view).setAttribute('aria-pressed',String(view===mode));
   board.setAttribute('aria-label',$('title').textContent+'，拖动旋转，点击落子。方向键在平面图选点，回车落子。');
-  $('export').disabled=history.length===1;
+  $('export').disabled=history.length===1&&!manualEnd;
+  $('end-game').hidden=finished;
   $('gestures').textContent=mode==='flat'?(topology.flatNote??topology.note):'拖动旋转 · 滚轮缩放 · 轻点落子';
   const color=s.turn===1?'黑':'白';
-  $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
+  const finalResult=s.result??(ending==='scored'?score.result:'对局已结束');
+  $('turn').textContent=finished?finalResult:counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
   if(cubeError&&computerTurn())$('turn').textContent='等待重试';
   const onBoard=$('board-turn');
   onBoard.textContent=$('turn').textContent;
@@ -227,7 +234,7 @@ function render(){
   $('retry-model').hidden=!cubeError||!computerTurn();
   const stoneSide=gomoku&&finished?3-s.turn:s.turn;
   $('turn-stone').className='stone '+(stoneSide===1?'black':'white');
-  $('turn-stone').hidden=s.result==='和棋';
+  $('turn-stone').hidden=manualEnd||s.result==='和棋';
   const count=history.slice(1).filter(item=>item.last!==-2).length;
   $('move').textContent='已行 '+count+' 手'+(s.last>=0?' · 上手 '+coordinate(s.last):'');
   if(document.body.classList.contains('focused')){
@@ -239,9 +246,9 @@ function render(){
     for(const item of history)captures[3-item.turn]+=item.taken;
     $('black-captures').textContent=captures[1];$('white-captures').textContent=captures[2];
   }
-  $('undo').hidden=counting;$('undo').disabled=!undoIndex();
+  $('undo').hidden=counting||manualEnd;$('undo').disabled=manualEnd||!undoIndex();
   $('pass').disabled=computerTurn();
-  $('pass').hidden=gomoku||counting;$('resume').hidden=$('finish').hidden=!counting||finished;
+  $('pass').hidden=gomoku||counting||manualEnd;$('resume').hidden=$('finish').hidden=!counting||finished;
   $('score').hidden=!counting;
   if(counting)$('score').textContent='贴子后，黑 '+score.black+' 子，白 '+score.white+' 子。已标死子 '+dead.size+' 颗。';
   let text=computer?'点击空交点落子。':'一人分执黑白，黑先行。';
@@ -250,6 +257,7 @@ function render(){
   if(counting)text=finished?'本局已结束，可在平面图查看围空。':'点棋块标记死子，再点可取消。';
   if(gomoku)text=finished?(s.winningPoints.length?'金圈标出获胜连线。':'棋盘已满。'):'黑白交替落子，横、竖或斜向连成五颗即胜。';
   if(computerTurn())text='电脑正在选点，你可以旋转棋盘或切换视图。';
+  if(manualEnd)text='本局已手动结束，未判胜负。可导出棋谱或新开一局。';
   $('message').textContent=((computerTurn()&&cubeError)||message||text)+(saveFailed?' 浏览器未能保存本局。':'');
   repaint();
 }
@@ -258,7 +266,7 @@ function changeView(view){
 }
 function play(j,byComputer=false){
   const s=current();
-  if(finished||computerTurn()!==byComputer)return;
+  if(gameOver()||computerTurn()!==byComputer)return;
   message='';
   if(s.passes===2 && j>=0){
     if(!s.board[j])return;
@@ -291,15 +299,24 @@ for(const view of ['cutaway','whole'])$(view).onclick=()=>{
 };
 $('undo').onclick=()=>{
   const index=undoIndex();
-  if(!index||current().passes===2)return;
+  if(!index||current().passes===2||ending==='manual')return;
   cancelComputer();history.length=index;message='';hover=-1;persist();render();
 };
 $('pass').onclick=()=>play(-1);
 $('resume').onclick=()=>{dead.clear();play(-2);};
-$('finish').onclick=()=>{finished=true;message='';hover=-1;persist();render();};
+$('finish').onclick=()=>{
+  if(gameOver()||current().passes!==2)return;
+  ending='scored';message='';hover=-1;persist();render();
+};
+$('end-game').onclick=()=>{
+  if(gameOver()||!confirm('结束本局并保留棋谱？本局将记为手动结束，不判胜负。'))return;
+  cancelComputer();
+  ending='manual';dead.clear();cubeError='';message='';hover=-1;
+  persist();render();
+};
 $('new').onclick=()=>{
   if(history.length>1&&!confirm('重新开局会替换本机保存的这盘棋，确定继续？'))return;
-  cancelComputer();history=[rules.fresh()];dead.clear();finished=false;model.reset();changeView('solid');startComputer();
+  cancelComputer();history=[rules.fresh()];dead.clear();ending=null;cubeError='';model.reset();changeView('solid');startComputer();
 };
 $('export').onclick=()=>{
   const size=topology.faceSize??[topology.columns,topology.rows];
@@ -307,7 +324,8 @@ $('export').onclick=()=>{
     moves:history.slice(1).map(s=>s.last===-1?'pass':s.last===-2?'resume':points[s.last])};
   if(topology.paperFaces)data.faces=topology.paperFaces;
   if(game==='gomoku')Object.assign(data,{variant:'freestyle',result:current().result,winningPoints:current().winningPoints.map(j=>points[j])});
-  else Object.assign(data,{blackKomiStones:3.75,dead:[...dead].map(j=>points[j]),confirmed:finished?3:0,result:finished?score.result:null,variations:[]});
+  else Object.assign(data,{blackKomiStones:3.75,dead:[...dead].map(j=>points[j]),confirmed:ending==='scored'?3:0,result:ending==='scored'?score.result:null,variations:[]});
+  if(ending==='manual')data.endReason='manual';
   if(computer)data.computerColor=computer===1?'black':'white';
   if(computer&&boardKey==='cube5')data.computerModel={version:cubeModel.version,steps:cubeModel.steps,checkpointSha256:cubeModel.checkpointSha256,visits:96};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
