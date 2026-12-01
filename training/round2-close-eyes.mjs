@@ -69,10 +69,10 @@ function makePosition(graph,problem,random){
   throw Error('Could not certify opposite winners for '+problem.id+' on size '+graph.faceSize);
 }
 
-export function closeEyes(){
+export function closeEyes(seed=918231,sizes=[5,9]){
   const cases=[];
-  for(const size of [5,9]){
-    const graph=cubeBoard(size),random=seeded(918231+size);
+  for(const size of sizes){
+    const graph=cubeBoard(size),random=seeded(seed+size);
     for(const problem of problems(graph).filter(p=>p.family==='eye-three'&&p.record.turn===2)){
       const proof=makePosition(graph,problem,random);
       for(const turn of [1,2]){

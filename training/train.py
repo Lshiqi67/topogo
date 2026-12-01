@@ -81,6 +81,8 @@ class Dataset:
             flags = [row[k] is not None for k in ("score", "value", "ownership")]
             if len(set(flags)) != 1:
                 raise ValueError("partial terminal labels")
+            if row.get("targetType") == "terminal-only" and (not flags[0] or row["visits"]):
+                raise ValueError("terminal-only rows require certified labels and no policy target")
             if flags[0]:
                 owners = row["ownership"]
                 n = len(row["board"])
@@ -131,7 +133,7 @@ def loss_terms(net, batch, rows):
     out = net(batch)
     b, actions = batch.legal.shape
     target = np.zeros((b, actions), np.float32)
-    valid, values, scores = [], [], []
+    policy_rows, valid, values, scores = [], [], [], []
     ownership = np.full((b, actions - 1), -100, dtype=np.int64)
     for i, row in enumerate(rows):
         n = len(row["board"])
@@ -141,9 +143,11 @@ def loss_terms(net, batch, rows):
                 raise ValueError("visit targets contain an illegal move or invalid count")
             target[i, move] += count  # pass = -1, also in mixed-size padded batches
         total = target[i].sum()
-        if total == 0:
-            raise ValueError("position has no search visits")
-        target[i] /= total
+        if row.get("targetType") != "terminal-only":
+            if total == 0:
+                raise ValueError("position has no search visits")
+            target[i] /= total
+            policy_rows.append(i)
         if row["value"] is not None:
             valid.append(i)
             values.append(row["value"])
@@ -152,7 +156,10 @@ def loss_terms(net, batch, rows):
             ownership[i, :n] = [(x + 2) % 3 for x in row["ownership"]]
     device = batch.x.device
     logits = out["policy_logits"].masked_fill(~batch.legal, -1e9)
-    losses = {"policy": -(torch.from_numpy(target).to(device) * logits.log_softmax(dim=-1)).sum(-1).mean()}
+    losses = {}
+    if policy_rows:
+        terms = -(torch.from_numpy(target).to(device) * logits.log_softmax(dim=-1)).sum(-1)
+        losses["policy"] = (terms if len(policy_rows) == b else terms[policy_rows]).mean()
     if valid:
         losses["value"] = F.mse_loss(out["value"][valid], torch.tensor(values, device=device, dtype=torch.float32))
         losses["score"] = F.smooth_l1_loss(out["score"][valid], torch.tensor(scores, device=device))
@@ -169,6 +176,10 @@ def run(args):
         raise ValueError("certified-fraction must be between 0 and 1")
     if len(set(p.resolve() for p in args.data)) != len(args.data):
         raise ValueError("duplicate dataset")
+    fractions = getattr(args, "data_fractions", None)
+    if fractions is not None and (len(fractions) != len(args.data) or min(fractions) <= 0
+                                  or not np.isclose(sum(fractions), 1, atol=1e-9, rtol=0)):
+        raise ValueError("one positive sampling fraction per dataset is required, summing to one")
     engine = Engine(args)
     opt = torch.optim.AdamW(engine.net.parameters(), lr=args.lr, weight_decay=1e-4)
     rng = np.random.default_rng(args.seed)
@@ -181,6 +192,7 @@ def run(args):
         rng.bit_generator.state = previous["samplerState"]
     losses_sum, counts = {}, {}
     labeled = 0
+    draws = [0] * len(args.data)
     start = time.perf_counter()
     if engine.device == "cuda":
         torch.cuda.reset_peak_memory_stats()
@@ -201,7 +213,12 @@ def run(args):
         for _ in range(args.steps):
             rows = []
             for _ in range(args.batch_size):
-                pool = old if old and rng.random() < args.old_fraction else recent
+                if fractions is None:
+                    pool = old if old and rng.random() < args.old_fraction else recent
+                else:
+                    index = int(rng.choice(len(datasets), p=fractions))
+                    draws[index] += 1
+                    pool = [datasets[index]]
                 row = sample_round(pool, rng, rng.random() < args.certified_fraction)
                 rows.append(rotate(row, rotations[row["size"]][int(rng.integers(24))]))
             batch = engine.encode([r["size"] for r in rows], rows)
@@ -214,7 +231,7 @@ def run(args):
             opt.step()
             labeled += certified
             for name, v in losses.items():
-                count = len(rows) if name == "policy" else certified
+                count = sum(r.get("targetType") != "terminal-only" for r in rows) if name == "policy" else certified
                 losses_sum[name] = losses_sum.get(name, 0.) + float(v.detach()) * count
                 counts[name] = counts.get(name, 0) + count
     metrics = {"steps": args.steps, "totalSteps": initial_steps + args.steps, "batchSize": args.batch_size,
@@ -223,6 +240,8 @@ def run(args):
                "sampledTerminalLabels": labeled, "datasets": [d.info for d in datasets], "rotations": 24,
                "recentRounds": args.recent_rounds, "oldFraction": args.old_fraction,
                "certifiedFraction": args.certified_fraction,
+               "dataFractions": fractions, "drawsByDataset": draws if fractions is not None else None,
+               "sampledPolicyTargets": counts.get("policy", 0),
                "loss": {name: total / counts[name] for name, total in losses_sum.items()},
                "seconds": time.perf_counter() - start,
                "peakGpuAllocatedBytes": torch.cuda.max_memory_allocated() if engine.device == "cuda" else 0,
@@ -248,6 +267,7 @@ if __name__ == "__main__":
     parser = model_args(argparse.ArgumentParser(description=__doc__))
     parser.add_argument("--data", type=Path, nargs="+", required=True, help="samples.jsonl, oldest round first")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--data-fractions", type=float, nargs="+", help="fixed sampling probabilities in dataset order")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--steps", type=int, default=64)
     parser.add_argument("--lr", type=float, default=0.0002)

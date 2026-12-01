@@ -21,8 +21,8 @@ function finish(record,moves){
   return {graph,history,labels,position:encodePosition(graph,history.slice(0,-1))};
 }
 
-export function closeTerritoryCases(){
-  const graph=cubeBoard(5),random=seeded(974615);
+export function closeTerritoryCases(seed=974615){
+  const graph=cubeBoard(5),random=seeded(seed);
   const original=problems(graph).find(p=>p.id==='fence');
   const template=replay(original.record).history[0].board;
   const [gate,,capture]=original.line,inside=original.alternative[2];

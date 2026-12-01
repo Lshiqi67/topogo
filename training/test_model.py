@@ -120,6 +120,22 @@ const sizes=[5,7]; console.log(JSON.stringify(Object.fromEntries(sizes.map(n=>{
             self.assertEqual(resumed["sampledTerminalLabels"], 0)
             self.assertEqual(set(resumed["loss"]), {"policy"})
 
+    def test_terminal_only_replay(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            (root/"graphs.json").write_text(json.dumps(self.graphs))
+            data = root/"samples.jsonl"
+            row = {**self.row(), "targetType": "terminal-only", "visits": []}
+            data.write_text(json.dumps(row) + "\n")
+            args = self.args(data=[data], data_fractions=[1.], out=root/"weights.pt")
+            result = run(args)
+            self.assertEqual(result["drawsByDataset"], [2])
+            self.assertEqual(result["sampledPolicyTargets"], 0)
+            self.assertEqual(set(result["loss"]), {"score", "value", "ownership"})
+            data.write_text(json.dumps({**row, "visits": [[-1, 5]]}) + "\n")
+            with self.assertRaisesRegex(ValueError, "no policy target"):
+                run(args)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

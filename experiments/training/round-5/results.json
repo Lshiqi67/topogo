@@ -1,0 +1,3831 @@
+{
+  "board": "98-point 5x5 cube",
+  "referee": 2,
+  "visits": 96,
+  "audit": {
+    "protocolSha256": "33ee1241d77c0bc49a74eff9adb31d68571dc1343cd8261ed5d392e8a703cd84",
+    "choice": {
+      "selected": "candidate",
+      "ranking": [
+        {
+          "arm": "candidate",
+          "candidate": "9a6f5bc97d1a79fa6f59ca0b293c83cfa632964c07c61926c462baf1bc6920ce",
+          "base": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+          "gameCount": 40,
+          "all": {
+            "win": 26,
+            "loss": 14,
+            "draw": 0,
+            "unrated": 0
+          },
+          "black": {
+            "win": 16,
+            "loss": 4,
+            "draw": 0,
+            "unrated": 0
+          },
+          "white": {
+            "win": 10,
+            "loss": 10,
+            "draw": 0,
+            "unrated": 0
+          },
+          "pairs": {
+            "swept": 9,
+            "split": 8,
+            "lostBoth": 3,
+            "incomplete": 0
+          },
+          "net": 12,
+          "decided": 40,
+          "decidedWinRate": 0.65,
+          "pairedSignP": 0.14599609375,
+          "netIfAllUnratedLost": 12,
+          "reasons": {
+            "settled": 40
+          },
+          "resultSha256": "49c661fb0eb8fc37439da37fae572b6c3a21e746b16a5c7e7aa80ab6580c55d1"
+        },
+        {
+          "arm": "control",
+          "candidate": "49ddbc7edf4198ab99532962661a60c4b219926a34c882d14b3a10f7ada99f60",
+          "base": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+          "gameCount": 40,
+          "all": {
+            "win": 24,
+            "loss": 16,
+            "draw": 0,
+            "unrated": 0
+          },
+          "black": {
+            "win": 13,
+            "loss": 7,
+            "draw": 0,
+            "unrated": 0
+          },
+          "white": {
+            "win": 11,
+            "loss": 9,
+            "draw": 0,
+            "unrated": 0
+          },
+          "pairs": {
+            "swept": 8,
+            "split": 8,
+            "lostBoth": 4,
+            "incomplete": 0
+          },
+          "net": 8,
+          "decided": 40,
+          "decidedWinRate": 0.6,
+          "pairedSignP": 0.3876953125,
+          "netIfAllUnratedLost": 8,
+          "reasons": {
+            "settled": 40
+          },
+          "resultSha256": "62070b19b21e8fc7176e6bce31c612f2fc3b550f3ccc116cb3a1dec6ea34de73"
+        }
+      ]
+    },
+    "confirmation": {
+      "arm": "candidate",
+      "candidate": "9a6f5bc97d1a79fa6f59ca0b293c83cfa632964c07c61926c462baf1bc6920ce",
+      "base": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+      "gameCount": 120,
+      "all": {
+        "win": 80,
+        "loss": 36,
+        "draw": 0,
+        "unrated": 4
+      },
+      "black": {
+        "win": 36,
+        "loss": 21,
+        "draw": 0,
+        "unrated": 3
+      },
+      "white": {
+        "win": 44,
+        "loss": 15,
+        "draw": 0,
+        "unrated": 1
+      },
+      "pairs": {
+        "swept": 27,
+        "split": 22,
+        "lostBoth": 7,
+        "incomplete": 4
+      },
+      "net": 44,
+      "decided": 116,
+      "decidedWinRate": 0.6896551724137931,
+      "pairedSignP": 0.0008213953115046024,
+      "netIfAllUnratedLost": 40,
+      "reasons": {
+        "settled": 116,
+        "unsettled": 3,
+        "move-limit": 1
+      },
+      "resultSha256": "c490122b7b4aac390a7cc09b4ae7a7b12fb8794829c58d3072bc81f57e93af49"
+    },
+    "replayedGames": 200,
+    "trainingRecordsChecked": {
+      "freshEmpty": 400,
+      "r4A": 100,
+      "r4B": 100,
+      "branchContinuations": 60,
+      "terminalAuxiliary": 40
+    },
+    "priorArenaOpeningsChecked": 92,
+    "overlappingPrefixes": 0,
+    "symmetryAudit": {
+      "transforms": 48,
+      "distinctHeldOut": 80,
+      "overlapsWithTrainingOrEarlierArenas": 0
+    }
+  },
+  "confirmationDecidedWinRateInterval": {
+    "method": "paired-opening percentile bootstrap",
+    "seed": 514770,
+    "draws": 20000,
+    "confidence": 0.95,
+    "interval": [
+      0.6016949152542372,
+      0.7767857142857143
+    ]
+  },
+  "matchResults": {
+    "control": {
+      "base": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+      "candidate": "49ddbc7edf4198ab99532962661a60c4b219926a34c882d14b3a10f7ada99f60",
+      "openingPrefixes": [
+        [
+          61,
+          34,
+          88,
+          45
+        ],
+        [
+          82,
+          71,
+          84,
+          95
+        ],
+        [
+          4,
+          79,
+          9,
+          12
+        ],
+        [
+          76,
+          59,
+          20,
+          11
+        ],
+        [
+          76,
+          74,
+          3,
+          23
+        ],
+        [
+          53,
+          45,
+          81,
+          38
+        ],
+        [
+          26,
+          12,
+          34,
+          66
+        ],
+        [
+          44,
+          27,
+          13,
+          93
+        ],
+        [
+          43,
+          18,
+          93,
+          41
+        ],
+        [
+          87,
+          45,
+          86,
+          30
+        ],
+        [
+          59,
+          3,
+          55,
+          23
+        ],
+        [
+          21,
+          50,
+          80,
+          62
+        ],
+        [
+          6,
+          39,
+          66,
+          59
+        ],
+        [
+          8,
+          36,
+          2,
+          65
+        ],
+        [
+          60,
+          51,
+          7,
+          67
+        ],
+        [
+          83,
+          56,
+          68,
+          51
+        ],
+        [
+          39,
+          23,
+          24,
+          96
+        ],
+        [
+          83,
+          72,
+          78,
+          46
+        ],
+        [
+          77,
+          67,
+          5,
+          94
+        ],
+        [
+          86,
+          76,
+          68,
+          59
+        ]
+      ],
+      "games": [
+        {
+          "pair": 1,
+          "color": 1,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 1,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 2,
+          "color": 1,
+          "moves": 117,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 2,
+          "color": 2,
+          "moves": 119,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 3,
+          "color": 1,
+          "moves": 111,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 3,
+          "color": 2,
+          "moves": 109,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 4,
+          "color": 1,
+          "moves": 195,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 4,
+          "color": 2,
+          "moves": 237,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 5,
+          "color": 1,
+          "moves": 105,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -13.5
+        },
+        {
+          "pair": 5,
+          "color": 2,
+          "moves": 109,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -13.5
+        },
+        {
+          "pair": 6,
+          "color": 1,
+          "moves": 113,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 30.5
+        },
+        {
+          "pair": 6,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 7,
+          "color": 1,
+          "moves": 123,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 40.5
+        },
+        {
+          "pair": 7,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -15.5
+        },
+        {
+          "pair": 8,
+          "color": 1,
+          "moves": 100,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 8,
+          "color": 2,
+          "moves": 118,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 18.5
+        },
+        {
+          "pair": 9,
+          "color": 1,
+          "moves": 96,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 9,
+          "color": 2,
+          "moves": 110,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 10,
+          "color": 1,
+          "moves": 129,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 10,
+          "color": 2,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 11,
+          "color": 1,
+          "moves": 121,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 11,
+          "color": 2,
+          "moves": 117,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 12,
+          "color": 1,
+          "moves": 104,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 10.5
+        },
+        {
+          "pair": 12,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -13.5
+        },
+        {
+          "pair": 13,
+          "color": 1,
+          "moves": 97,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 13,
+          "color": 2,
+          "moves": 93,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 14,
+          "color": 1,
+          "moves": 110,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -17.5
+        },
+        {
+          "pair": 14,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 15,
+          "color": 1,
+          "moves": 127,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 28.5
+        },
+        {
+          "pair": 15,
+          "color": 2,
+          "moves": 108,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 10.5
+        },
+        {
+          "pair": 16,
+          "color": 1,
+          "moves": 108,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 16,
+          "color": 2,
+          "moves": 109,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 17,
+          "color": 1,
+          "moves": 191,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 17,
+          "color": 2,
+          "moves": 183,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 18,
+          "color": 1,
+          "moves": 111,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 10.5
+        },
+        {
+          "pair": 18,
+          "color": 2,
+          "moves": 137,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 36.5
+        },
+        {
+          "pair": 19,
+          "color": 1,
+          "moves": 122,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 20.5
+        },
+        {
+          "pair": 19,
+          "color": 2,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 20,
+          "color": 1,
+          "moves": 147,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 38.5
+        },
+        {
+          "pair": 20,
+          "color": 2,
+          "moves": 109,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        }
+      ]
+    },
+    "candidate": {
+      "base": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+      "candidate": "9a6f5bc97d1a79fa6f59ca0b293c83cfa632964c07c61926c462baf1bc6920ce",
+      "openingPrefixes": [
+        [
+          61,
+          34,
+          88,
+          45
+        ],
+        [
+          82,
+          71,
+          84,
+          95
+        ],
+        [
+          4,
+          79,
+          9,
+          12
+        ],
+        [
+          76,
+          59,
+          20,
+          11
+        ],
+        [
+          76,
+          74,
+          3,
+          23
+        ],
+        [
+          53,
+          45,
+          81,
+          38
+        ],
+        [
+          26,
+          12,
+          34,
+          66
+        ],
+        [
+          44,
+          27,
+          13,
+          93
+        ],
+        [
+          43,
+          18,
+          93,
+          41
+        ],
+        [
+          87,
+          45,
+          86,
+          30
+        ],
+        [
+          59,
+          3,
+          55,
+          23
+        ],
+        [
+          21,
+          50,
+          80,
+          62
+        ],
+        [
+          6,
+          39,
+          66,
+          59
+        ],
+        [
+          8,
+          36,
+          2,
+          65
+        ],
+        [
+          60,
+          51,
+          7,
+          67
+        ],
+        [
+          83,
+          56,
+          68,
+          51
+        ],
+        [
+          39,
+          23,
+          24,
+          96
+        ],
+        [
+          83,
+          72,
+          78,
+          46
+        ],
+        [
+          77,
+          67,
+          5,
+          94
+        ],
+        [
+          86,
+          76,
+          68,
+          59
+        ]
+      ],
+      "games": [
+        {
+          "pair": 1,
+          "color": 1,
+          "moves": 116,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 14.5
+        },
+        {
+          "pair": 1,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 2,
+          "color": 1,
+          "moves": 195,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 2,
+          "color": 2,
+          "moves": 115,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 3,
+          "color": 1,
+          "moves": 122,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 8.5
+        },
+        {
+          "pair": 3,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 4,
+          "color": 1,
+          "moves": 117,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 26.5
+        },
+        {
+          "pair": 4,
+          "color": 2,
+          "moves": 96,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 5,
+          "color": 1,
+          "moves": 109,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 5,
+          "color": 2,
+          "moves": 206,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 6,
+          "color": 1,
+          "moves": 100,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 4.5
+        },
+        {
+          "pair": 6,
+          "color": 2,
+          "moves": 133,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 18.5
+        },
+        {
+          "pair": 7,
+          "color": 1,
+          "moves": 195,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 7,
+          "color": 2,
+          "moves": 95,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 8,
+          "color": 1,
+          "moves": 127,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 22.5
+        },
+        {
+          "pair": 8,
+          "color": 2,
+          "moves": 189,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 9,
+          "color": 1,
+          "moves": 181,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 9,
+          "color": 2,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -15.5
+        },
+        {
+          "pair": 10,
+          "color": 1,
+          "moves": 111,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 10,
+          "color": 2,
+          "moves": 124,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 16.5
+        },
+        {
+          "pair": 11,
+          "color": 1,
+          "moves": 115,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 11,
+          "color": 2,
+          "moves": 111,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 12,
+          "color": 1,
+          "moves": 195,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 12,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 13,
+          "color": 1,
+          "moves": 110,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 4.5
+        },
+        {
+          "pair": 13,
+          "color": 2,
+          "moves": 119,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 24.5
+        },
+        {
+          "pair": 14,
+          "color": 1,
+          "moves": 214,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 14,
+          "color": 2,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 15,
+          "color": 1,
+          "moves": 113,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 12.5
+        },
+        {
+          "pair": 15,
+          "color": 2,
+          "moves": 114,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -47.5
+        },
+        {
+          "pair": 16,
+          "color": 1,
+          "moves": 131,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 36.5
+        },
+        {
+          "pair": 16,
+          "color": 2,
+          "moves": 105,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 17,
+          "color": 1,
+          "moves": 194,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 17,
+          "color": 2,
+          "moves": 107,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 12.5
+        },
+        {
+          "pair": 18,
+          "color": 1,
+          "moves": 203,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 18,
+          "color": 2,
+          "moves": 183,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 19,
+          "color": 1,
+          "moves": 100,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 19,
+          "color": 2,
+          "moves": 121,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 38.5
+        },
+        {
+          "pair": 20,
+          "color": 1,
+          "moves": 119,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 20,
+          "color": 2,
+          "moves": 191,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        }
+      ]
+    },
+    "confirmation": {
+      "base": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+      "candidate": "9a6f5bc97d1a79fa6f59ca0b293c83cfa632964c07c61926c462baf1bc6920ce",
+      "openingPrefixes": [
+        [
+          24,
+          13,
+          12,
+          27
+        ],
+        [
+          9,
+          16,
+          71,
+          56
+        ],
+        [
+          55,
+          3,
+          50,
+          58
+        ],
+        [
+          43,
+          12,
+          63,
+          82
+        ],
+        [
+          96,
+          54,
+          30,
+          52
+        ],
+        [
+          88,
+          77,
+          17,
+          16
+        ],
+        [
+          50,
+          87,
+          46,
+          23
+        ],
+        [
+          9,
+          8,
+          1,
+          49
+        ],
+        [
+          29,
+          22,
+          81,
+          20
+        ],
+        [
+          45,
+          38,
+          80,
+          46
+        ],
+        [
+          33,
+          43,
+          38,
+          73
+        ],
+        [
+          25,
+          24,
+          55,
+          58
+        ],
+        [
+          16,
+          64,
+          56,
+          73
+        ],
+        [
+          59,
+          90,
+          54,
+          47
+        ],
+        [
+          51,
+          25,
+          18,
+          17
+        ],
+        [
+          94,
+          57,
+          8,
+          56
+        ],
+        [
+          38,
+          10,
+          78,
+          84
+        ],
+        [
+          22,
+          12,
+          91,
+          71
+        ],
+        [
+          71,
+          88,
+          34,
+          46
+        ],
+        [
+          51,
+          19,
+          4,
+          24
+        ],
+        [
+          24,
+          38,
+          80,
+          41
+        ],
+        [
+          78,
+          84,
+          11,
+          25
+        ],
+        [
+          32,
+          77,
+          68,
+          60
+        ],
+        [
+          5,
+          15,
+          85,
+          47
+        ],
+        [
+          88,
+          72,
+          36,
+          3
+        ],
+        [
+          14,
+          20,
+          6,
+          47
+        ],
+        [
+          31,
+          21,
+          76,
+          24
+        ],
+        [
+          22,
+          16,
+          11,
+          83
+        ],
+        [
+          64,
+          24,
+          38,
+          46
+        ],
+        [
+          85,
+          75,
+          41,
+          74
+        ],
+        [
+          75,
+          30,
+          47,
+          65
+        ],
+        [
+          75,
+          23,
+          21,
+          25
+        ],
+        [
+          37,
+          93,
+          32,
+          49
+        ],
+        [
+          46,
+          81,
+          4,
+          53
+        ],
+        [
+          88,
+          94,
+          6,
+          36
+        ],
+        [
+          55,
+          90,
+          1,
+          6
+        ],
+        [
+          28,
+          24,
+          34,
+          40
+        ],
+        [
+          16,
+          64,
+          77,
+          10
+        ],
+        [
+          52,
+          70,
+          55,
+          24
+        ],
+        [
+          19,
+          43,
+          11,
+          96
+        ],
+        [
+          21,
+          37,
+          45,
+          95
+        ],
+        [
+          96,
+          29,
+          91,
+          33
+        ],
+        [
+          92,
+          6,
+          0,
+          18
+        ],
+        [
+          35,
+          73,
+          86,
+          50
+        ],
+        [
+          81,
+          1,
+          85,
+          82
+        ],
+        [
+          40,
+          75,
+          11,
+          15
+        ],
+        [
+          86,
+          59,
+          44,
+          97
+        ],
+        [
+          17,
+          85,
+          49,
+          71
+        ],
+        [
+          25,
+          58,
+          6,
+          18
+        ],
+        [
+          24,
+          42,
+          43,
+          73
+        ],
+        [
+          1,
+          72,
+          55,
+          51
+        ],
+        [
+          34,
+          53,
+          32,
+          23
+        ],
+        [
+          90,
+          77,
+          49,
+          34
+        ],
+        [
+          26,
+          33,
+          1,
+          62
+        ],
+        [
+          63,
+          8,
+          37,
+          5
+        ],
+        [
+          26,
+          64,
+          73,
+          84
+        ],
+        [
+          55,
+          90,
+          72,
+          25
+        ],
+        [
+          38,
+          59,
+          47,
+          43
+        ],
+        [
+          31,
+          82,
+          76,
+          7
+        ],
+        [
+          95,
+          80,
+          28,
+          96
+        ]
+      ],
+      "games": [
+        {
+          "pair": 1,
+          "color": 1,
+          "moves": 195,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 1,
+          "color": 2,
+          "moves": 102,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -19.5
+        },
+        {
+          "pair": 2,
+          "color": 1,
+          "moves": 97,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 2,
+          "color": 2,
+          "moves": 115,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 3,
+          "color": 1,
+          "moves": 189,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 3,
+          "color": 2,
+          "moves": 108,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 4,
+          "color": 1,
+          "moves": 108,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 4,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 5,
+          "color": 1,
+          "moves": 97,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 5,
+          "color": 2,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 6,
+          "color": 1,
+          "moves": 117,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 6,
+          "color": 2,
+          "moves": 118,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 14.5
+        },
+        {
+          "pair": 7,
+          "color": 1,
+          "moves": 206,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 7,
+          "color": 2,
+          "moves": 111,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 8,
+          "color": 1,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 8,
+          "color": 2,
+          "moves": 230,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 9,
+          "color": 1,
+          "moves": 112,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 10.5
+        },
+        {
+          "pair": 9,
+          "color": 2,
+          "moves": 226,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 10,
+          "color": 1,
+          "moves": 135,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 30.5
+        },
+        {
+          "pair": 10,
+          "color": 2,
+          "moves": 202,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 11,
+          "color": 1,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 11,
+          "color": 2,
+          "moves": 113,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 12,
+          "color": 1,
+          "moves": 247,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 12,
+          "color": 2,
+          "moves": 226,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 13,
+          "color": 1,
+          "moves": 98,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 13,
+          "color": 2,
+          "moves": 202,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 14,
+          "color": 1,
+          "moves": 115,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 14,
+          "color": 2,
+          "moves": 115,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -13.5
+        },
+        {
+          "pair": 15,
+          "color": 1,
+          "moves": 107,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 12.5
+        },
+        {
+          "pair": 15,
+          "color": 2,
+          "moves": 194,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 16,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 16,
+          "color": 2,
+          "moves": 218,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 17,
+          "color": 1,
+          "moves": 193,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 17,
+          "color": 2,
+          "moves": 97,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 18,
+          "color": 1,
+          "moves": 123,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 18,
+          "color": 2,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 19,
+          "color": 1,
+          "moves": 179,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 19,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 20,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 20,
+          "color": 2,
+          "moves": 192,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 21,
+          "color": 1,
+          "moves": 101,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 21,
+          "color": 2,
+          "moves": 95,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 22,
+          "color": 1,
+          "moves": 98,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 22,
+          "color": 2,
+          "moves": 97,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 23,
+          "color": 1,
+          "moves": 149,
+          "status": "unsettled",
+          "winner": null,
+          "blackMargin": null
+        },
+        {
+          "pair": 23,
+          "color": 2,
+          "moves": 111,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 24,
+          "color": 1,
+          "moves": 99,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 24,
+          "color": 2,
+          "moves": 210,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 25,
+          "color": 1,
+          "moves": 187,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 25,
+          "color": 2,
+          "moves": 98,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 26,
+          "color": 1,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 26,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 27,
+          "color": 1,
+          "moves": 201,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 27,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -11.5
+        },
+        {
+          "pair": 28,
+          "color": 1,
+          "moves": 101,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 28,
+          "color": 2,
+          "moves": 93,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 29,
+          "color": 1,
+          "moves": 105,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 10.5
+        },
+        {
+          "pair": 29,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 30,
+          "color": 1,
+          "moves": 111,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 16.5
+        },
+        {
+          "pair": 30,
+          "color": 2,
+          "moves": 114,
+          "status": "unsettled",
+          "winner": null,
+          "blackMargin": null
+        },
+        {
+          "pair": 31,
+          "color": 1,
+          "moves": 106,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 31,
+          "color": 2,
+          "moves": 103,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 32,
+          "color": 1,
+          "moves": 107,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 32,
+          "color": 2,
+          "moves": 97,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 33,
+          "color": 1,
+          "moves": 116,
+          "status": "unsettled",
+          "winner": null,
+          "blackMargin": null
+        },
+        {
+          "pair": 33,
+          "color": 2,
+          "moves": 98,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 34,
+          "color": 1,
+          "moves": 98,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 34,
+          "color": 2,
+          "moves": 97,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        },
+        {
+          "pair": 35,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -13.5
+        },
+        {
+          "pair": 35,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 36,
+          "color": 1,
+          "moves": 109,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 36,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 37,
+          "color": 1,
+          "moves": 107,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 37,
+          "color": 2,
+          "moves": 200,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 38,
+          "color": 1,
+          "moves": 99,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 38,
+          "color": 2,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 39,
+          "color": 1,
+          "moves": 105,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 2.5
+        },
+        {
+          "pair": 39,
+          "color": 2,
+          "moves": 97,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 40,
+          "color": 1,
+          "moves": 109,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 40,
+          "color": 2,
+          "moves": 97,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 41,
+          "color": 1,
+          "moves": 109,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 41,
+          "color": 2,
+          "moves": 103,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 4.5
+        },
+        {
+          "pair": 42,
+          "color": 1,
+          "moves": 113,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 24.5
+        },
+        {
+          "pair": 42,
+          "color": 2,
+          "moves": 212,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 43,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 43,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 44,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 44,
+          "color": 2,
+          "moves": 104,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 45,
+          "color": 1,
+          "moves": 95,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 45,
+          "color": 2,
+          "moves": 113,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 46,
+          "color": 1,
+          "moves": 187,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 46,
+          "color": 2,
+          "moves": 104,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 47,
+          "color": 1,
+          "moves": 101,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 47,
+          "color": 2,
+          "moves": 99,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 48,
+          "color": 1,
+          "moves": 118,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 48,
+          "color": 2,
+          "moves": 212,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 49,
+          "color": 1,
+          "moves": 298,
+          "status": "move-limit",
+          "winner": null,
+          "blackMargin": null
+        },
+        {
+          "pair": 49,
+          "color": 2,
+          "moves": 200,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 50,
+          "color": 1,
+          "moves": 113,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -5.5
+        },
+        {
+          "pair": 50,
+          "color": 2,
+          "moves": 202,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 51,
+          "color": 1,
+          "moves": 115,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 20.5
+        },
+        {
+          "pair": 51,
+          "color": 2,
+          "moves": 198,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -105.5
+        },
+        {
+          "pair": 52,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 6.5
+        },
+        {
+          "pair": 52,
+          "color": 2,
+          "moves": 127,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 38.5
+        },
+        {
+          "pair": 53,
+          "color": 1,
+          "moves": 199,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 53,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -9.5
+        },
+        {
+          "pair": 54,
+          "color": 1,
+          "moves": 97,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 0.5
+        },
+        {
+          "pair": 54,
+          "color": 2,
+          "moves": 187,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 55,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 4.5
+        },
+        {
+          "pair": 55,
+          "color": 2,
+          "moves": 189,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 56,
+          "color": 1,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 56,
+          "color": 2,
+          "moves": 111,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -15.5
+        },
+        {
+          "pair": 57,
+          "color": 1,
+          "moves": 189,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 57,
+          "color": 2,
+          "moves": 123,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 34.5
+        },
+        {
+          "pair": 58,
+          "color": 1,
+          "moves": 187,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 58,
+          "color": 2,
+          "moves": 112,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -31.5
+        },
+        {
+          "pair": 59,
+          "color": 1,
+          "moves": 128,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -1.5
+        },
+        {
+          "pair": 59,
+          "color": 2,
+          "moves": 101,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -7.5
+        },
+        {
+          "pair": 60,
+          "color": 1,
+          "moves": 191,
+          "status": "settled",
+          "winner": 1,
+          "blackMargin": 90.5
+        },
+        {
+          "pair": 60,
+          "color": 2,
+          "moves": 103,
+          "status": "settled",
+          "winner": 2,
+          "blackMargin": -3.5
+        }
+      ]
+    }
+  },
+  "training": {
+    "control": {
+      "steps": 512,
+      "totalSteps": 1504,
+      "batchSize": 32,
+      "seed": 145103,
+      "lr": 6e-05,
+      "device": "cuda",
+      "torch": "2.6.0+cu124",
+      "numpy": "2.1.3",
+      "origin": {
+        "init": "koala",
+        "seed": 67,
+        "upstream": "5402e16d27bee5fedae1679bec4cb67552555ef7",
+        "koalaSha256": "89ef05e4ed4c2d1b2cb09c31aea0674b1eb17f660796cd9df523e1077fe31eba"
+      },
+      "sampled": 16384,
+      "sampledTerminalLabels": 15951,
+      "datasets": [
+        {
+          "file": "samples.jsonl",
+          "sha256": "0fa299389e26995d544e2eb2d8088b803dfb17efdfa7272218ff1de21c736063",
+          "positions": 59857,
+          "labeledPositions": 57947
+        }
+      ],
+      "rotations": 24,
+      "recentRounds": 3,
+      "oldFraction": 0.2,
+      "certifiedFraction": 0.25,
+      "dataFractions": null,
+      "drawsByDataset": null,
+      "sampledPolicyTargets": 16384,
+      "loss": {
+        "policy": 2.5091570024378598,
+        "value": 0.4542034150125592,
+        "score": 0.1272808360641772,
+        "ownership": 0.3770072970575064
+      },
+      "seconds": 28.824490500002867,
+      "peakGpuAllocatedBytes": 169602560,
+      "peakGpuReservedBytes": 186646528,
+      "checkpoint": "training-runs\\m2-round5\\control.pt",
+      "sha256": "49ddbc7edf4198ab99532962661a60c4b219926a34c882d14b3a10f7ada99f60"
+    },
+    "candidate": {
+      "steps": 512,
+      "totalSteps": 1504,
+      "batchSize": 32,
+      "seed": 145103,
+      "lr": 6e-05,
+      "device": "cuda",
+      "torch": "2.6.0+cu124",
+      "numpy": "2.1.3",
+      "origin": {
+        "init": "koala",
+        "seed": 67,
+        "upstream": "5402e16d27bee5fedae1679bec4cb67552555ef7",
+        "koalaSha256": "89ef05e4ed4c2d1b2cb09c31aea0674b1eb17f660796cd9df523e1077fe31eba"
+      },
+      "sampled": 16384,
+      "sampledTerminalLabels": 16075,
+      "datasets": [
+        {
+          "file": "samples.jsonl",
+          "sha256": "50431de24f23eb54524eb5ec6695bc736f6553eb64a7be0a2e6414a0c50ec5cb",
+          "positions": 44381,
+          "labeledPositions": 42928
+        },
+        {
+          "file": "training.jsonl",
+          "sha256": "f7beaf0f7b8800ddc4640099108bbf918904ac10bfe09e54e1562c9269237854",
+          "positions": 5305,
+          "labeledPositions": 5275
+        },
+        {
+          "file": "samples.jsonl",
+          "sha256": "9c09c740b9dc59b3cad435b994a2f4b9c7dbae3e6892bf7b151973df5be37da8",
+          "positions": 144,
+          "labeledPositions": 144
+        },
+        {
+          "file": "samples.jsonl",
+          "sha256": "d1f85d381aea3038385d0e9b1f9da93fdf7a8659194c99371717a1337aeab0b2",
+          "positions": 156,
+          "labeledPositions": 156
+        },
+        {
+          "file": "samples.jsonl",
+          "sha256": "846bae523f1a62ede7d3185cefed48eda5178aa91b10b750ffc0c2a18024b7da",
+          "positions": 48,
+          "labeledPositions": 48
+        },
+        {
+          "file": "samples.jsonl",
+          "sha256": "8bf558c74dd44b3220064ff72f590cea2dc7a3b7e6af6913d89d5edfc0846845",
+          "positions": 108,
+          "labeledPositions": 108
+        }
+      ],
+      "rotations": 24,
+      "recentRounds": 3,
+      "oldFraction": 0.2,
+      "certifiedFraction": 0.25,
+      "dataFractions": [
+        0.76,
+        0.16,
+        0.021818181818181816,
+        0.021818181818181816,
+        0.014545454545454545,
+        0.021818181818181816
+      ],
+      "drawsByDataset": [
+        12467,
+        2616,
+        358,
+        348,
+        237,
+        358
+      ],
+      "sampledPolicyTargets": 15083,
+      "loss": {
+        "policy": 2.4632166745942,
+        "value": 0.3585116119003778,
+        "score": 0.1060144629539751,
+        "ownership": 0.31953154934323963
+      },
+      "seconds": 15.322602999978699,
+      "peakGpuAllocatedBytes": 169602560,
+      "peakGpuReservedBytes": 186646528,
+      "checkpoint": "training-runs\\m2-round5\\candidate.pt",
+      "sha256": "9a6f5bc97d1a79fa6f59ca0b293c83cfa632964c07c61926c462baf1bc6920ce"
+    }
+  },
+  "diagnostics": {
+    "schema": "topogo-round5-diagnostics/1",
+    "marginBins": [
+      "le5",
+      "gt5-le25",
+      "gt25-le90",
+      "gt90"
+    ],
+    "models": {
+      "cube42": {
+        "sha256": "5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73",
+        "tactics": {
+          "original": {
+            "all": {
+              "count": 67,
+              "priorHits": 55,
+              "searchHits": 57
+            },
+            "families": {
+              "eye-three": {
+                "count": 14,
+                "priorHits": 6,
+                "searchHits": 4,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 4
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "shared-liberties": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "seam-connection": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "territory-gate": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "close-straight-three": {
+                "count": 14,
+                "priorHits": 13,
+                "searchHits": 14,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 7,
+                  "searchHits": 7
+                }
+              },
+              "seal": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "enter": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                }
+              },
+              "last-dame": {
+                "count": 12,
+                "priorHits": 9,
+                "searchHits": 12,
+                "black": {
+                  "count": 6,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 6,
+                  "priorHits": 3,
+                  "searchHits": 6
+                }
+              }
+            }
+          },
+          "variant": {
+            "all": {
+              "count": 67,
+              "priorHits": 54,
+              "searchHits": 59
+            },
+            "families": {
+              "eye-three": {
+                "count": 14,
+                "priorHits": 6,
+                "searchHits": 6,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "shared-liberties": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "seam-connection": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "territory-gate": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "close-straight-three": {
+                "count": 14,
+                "priorHits": 13,
+                "searchHits": 14,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 7,
+                  "searchHits": 7
+                }
+              },
+              "seal": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "enter": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                }
+              },
+              "last-dame": {
+                "count": 12,
+                "priorHits": 8,
+                "searchHits": 12,
+                "black": {
+                  "count": 6,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 6,
+                  "priorHits": 2,
+                  "searchHits": 6
+                }
+              }
+            }
+          }
+        },
+        "r4": {
+          "all": {
+            "count": 59,
+            "scoreMAE": 16.092390109421842,
+            "scoreBiasBlack": 4.070265421927986,
+            "winnerHits": 59,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 494,
+            "empty": 515,
+            "emptyAccuracy": 0.9592233009708738
+          },
+          "strata": {
+            "le5": {
+              "count": 18,
+              "scoreMAE": 7.443645478950606,
+              "scoreBiasBlack": 3.397209828098615,
+              "winnerHits": 18,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 172,
+              "empty": 174,
+              "emptyAccuracy": 0.9885057471264368
+            },
+            "gt5-le25": {
+              "count": 15,
+              "scoreMAE": 20.986881828308107,
+              "scoreBiasBlack": -0.9374316533406576,
+              "winnerHits": 15,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 151,
+              "empty": 153,
+              "emptyAccuracy": 0.9869281045751634
+            },
+            "gt25-le90": {
+              "count": 9,
+              "scoreMAE": 46.41106923421224,
+              "scoreBiasBlack": 12.232756720648872,
+              "winnerHits": 9,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 77,
+              "empty": 94,
+              "emptyAccuracy": 0.8191489361702128
+            },
+            "gt90": {
+              "count": 17,
+              "scoreMAE": 4.880149841308594,
+              "scoreBiasBlack": 4.880149841308594,
+              "winnerHits": 17,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 94,
+              "empty": 94,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "r5": {
+          "all": {
+            "count": 116,
+            "scoreMAE": 15.16390303625115,
+            "scoreBiasBlack": -0.44534477925506133,
+            "winnerHits": 115,
+            "winnerAccuracy": 0.9913793103448276,
+            "emptyCorrect": 958,
+            "empty": 988,
+            "emptyAccuracy": 0.9696356275303644
+          },
+          "strata": {
+            "le5": {
+              "count": 39,
+              "scoreMAE": 7.517447096415055,
+              "scoreBiasBlack": -2.2330265603004356,
+              "winnerHits": 38,
+              "winnerAccuracy": 0.9743589743589743,
+              "emptyCorrect": 388,
+              "empty": 390,
+              "emptyAccuracy": 0.9948717948717949
+            },
+            "gt5-le25": {
+              "count": 43,
+              "scoreMAE": 25.293239904004473,
+              "scoreBiasBlack": -5.484896061032317,
+              "winnerHits": 43,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 392,
+              "empty": 409,
+              "emptyAccuracy": 0.9584352078239609
+            },
+            "gt25-le90": {
+              "count": 4,
+              "scoreMAE": 50.117292404174805,
+              "scoreBiasBlack": 23.393342971801758,
+              "winnerHits": 4,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 28,
+              "empty": 39,
+              "emptyAccuracy": 0.717948717948718
+            },
+            "gt90": {
+              "count": 30,
+              "scoreMAE": 5.925127665201823,
+              "scoreBiasBlack": 5.923506673177084,
+              "winnerHits": 30,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 150,
+              "empty": 150,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "allEnds": {
+          "all": {
+            "count": 175,
+            "scoreMAE": 15.476935820920128,
+            "scoreBiasBlack": 1.0770609457152232,
+            "winnerHits": 174,
+            "winnerAccuracy": 0.9942857142857143,
+            "emptyCorrect": 1452,
+            "empty": 1503,
+            "emptyAccuracy": 0.9660678642714571
+          },
+          "strata": {
+            "le5": {
+              "count": 57,
+              "scoreMAE": 7.494141322478914,
+              "scoreBiasBlack": -0.4550571744902092,
+              "winnerHits": 56,
+              "winnerAccuracy": 0.9824561403508771,
+              "emptyCorrect": 560,
+              "empty": 564,
+              "emptyAccuracy": 0.9929078014184397
+            },
+            "gt5-le25": {
+              "count": 58,
+              "scoreMAE": 24.17952660856576,
+              "scoreBiasBlack": -4.30882767973275,
+              "winnerHits": 58,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 543,
+              "empty": 562,
+              "emptyAccuracy": 0.9661921708185054
+            },
+            "gt25-le90": {
+              "count": 13,
+              "scoreMAE": 47.55144559420072,
+              "scoreBiasBlack": 15.666783259465145,
+              "winnerHits": 13,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 105,
+              "empty": 133,
+              "emptyAccuracy": 0.7894736842105263
+            },
+            "gt90": {
+              "count": 47,
+              "scoreMAE": 5.547156962942569,
+              "scoreBiasBlack": 5.546122287182098,
+              "winnerHits": 47,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 244,
+              "empty": 244,
+              "emptyAccuracy": 1
+            }
+          }
+        }
+      },
+      "control": {
+        "sha256": "49ddbc7edf4198ab99532962661a60c4b219926a34c882d14b3a10f7ada99f60",
+        "tactics": {
+          "original": {
+            "all": {
+              "count": 67,
+              "priorHits": 55,
+              "searchHits": 58
+            },
+            "families": {
+              "eye-three": {
+                "count": 14,
+                "priorHits": 6,
+                "searchHits": 6,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "shared-liberties": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "seam-connection": {
+                "count": 1,
+                "priorHits": 0,
+                "searchHits": 0,
+                "black": {
+                  "count": 1,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "territory-gate": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "close-straight-three": {
+                "count": 14,
+                "priorHits": 13,
+                "searchHits": 14,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 7,
+                  "searchHits": 7
+                }
+              },
+              "seal": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "enter": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                }
+              },
+              "last-dame": {
+                "count": 12,
+                "priorHits": 10,
+                "searchHits": 12,
+                "black": {
+                  "count": 6,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 6,
+                  "priorHits": 4,
+                  "searchHits": 6
+                }
+              }
+            }
+          },
+          "variant": {
+            "all": {
+              "count": 67,
+              "priorHits": 54,
+              "searchHits": 59
+            },
+            "families": {
+              "eye-three": {
+                "count": 14,
+                "priorHits": 6,
+                "searchHits": 6,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "shared-liberties": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "seam-connection": {
+                "count": 1,
+                "priorHits": 0,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 0,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "territory-gate": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "close-straight-three": {
+                "count": 14,
+                "priorHits": 13,
+                "searchHits": 14,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 7,
+                  "searchHits": 7
+                }
+              },
+              "seal": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "enter": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                }
+              },
+              "last-dame": {
+                "count": 12,
+                "priorHits": 9,
+                "searchHits": 12,
+                "black": {
+                  "count": 6,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 6,
+                  "priorHits": 3,
+                  "searchHits": 6
+                }
+              }
+            }
+          }
+        },
+        "r4": {
+          "all": {
+            "count": 59,
+            "scoreMAE": 16.266749901286627,
+            "scoreBiasBlack": 2.6590845443434636,
+            "winnerHits": 59,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 489,
+            "empty": 515,
+            "emptyAccuracy": 0.9495145631067962
+          },
+          "strata": {
+            "le5": {
+              "count": 18,
+              "scoreMAE": 8.83428457710478,
+              "scoreBiasBlack": 5.848102192083995,
+              "winnerHits": 18,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 173,
+              "empty": 174,
+              "emptyAccuracy": 0.9942528735632183
+            },
+            "gt5-le25": {
+              "count": 15,
+              "scoreMAE": 23.02351474761963,
+              "scoreBiasBlack": -3.6539077123006183,
+              "winnerHits": 15,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 147,
+              "empty": 153,
+              "emptyAccuracy": 0.9607843137254902
+            },
+            "gt25-le90": {
+              "count": 9,
+              "scoreMAE": 46.365128411187065,
+              "scoreBiasBlack": 7.793730841742621,
+              "winnerHits": 9,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 75,
+              "empty": 94,
+              "emptyAccuracy": 0.7978723404255319
+            },
+            "gt90": {
+              "count": 17,
+              "scoreMAE": 2.2401320513556984,
+              "scoreBiasBlack": 2.1344227510340072,
+              "winnerHits": 17,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 94,
+              "empty": 94,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "r5": {
+          "all": {
+            "count": 116,
+            "scoreMAE": 16.021103373375432,
+            "scoreBiasBlack": -2.2849469138630507,
+            "winnerHits": 116,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 957,
+            "empty": 988,
+            "emptyAccuracy": 0.9686234817813765
+          },
+          "strata": {
+            "le5": {
+              "count": 39,
+              "scoreMAE": 9.012686458917765,
+              "scoreBiasBlack": -0.06571037188554421,
+              "winnerHits": 39,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 389,
+              "empty": 390,
+              "emptyAccuracy": 0.9974358974358974
+            },
+            "gt5-le25": {
+              "count": 43,
+              "scoreMAE": 28.85661819369294,
+              "scoreBiasBlack": -9.68053921987844,
+              "winnerHits": 43,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 390,
+              "empty": 409,
+              "emptyAccuracy": 0.9535452322738386
+            },
+            "gt25-le90": {
+              "count": 4,
+              "scoreMAE": 47.169681549072266,
+              "scoreBiasBlack": 19.458518981933594,
+              "winnerHits": 4,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 28,
+              "empty": 39,
+              "emptyAccuracy": 0.717948717948718
+            },
+            "gt90": {
+              "count": 30,
+              "scoreMAE": 2.5813303629557294,
+              "scoreBiasBlack": 2.5312657674153645,
+              "winnerHits": 30,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 150,
+              "empty": 150,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "allEnds": {
+          "all": {
+            "count": 175,
+            "scoreMAE": 16.103921345642636,
+            "scoreBiasBlack": -0.6181020222391401,
+            "winnerHits": 175,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 1446,
+            "empty": 1503,
+            "emptyAccuracy": 0.9620758483033932
+          },
+          "strata": {
+            "le5": {
+              "count": 57,
+              "scoreMAE": 8.95634902255577,
+              "scoreBiasBlack": 1.8018093851574681,
+              "winnerHits": 57,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 562,
+              "empty": 564,
+              "emptyAccuracy": 0.9964539007092199
+            },
+            "gt5-le25": {
+              "count": 58,
+              "scoreMAE": 27.348056957639496,
+              "scoreBiasBlack": -8.121927623091073,
+              "winnerHits": 58,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 537,
+              "empty": 562,
+              "emptyAccuracy": 0.9555160142348754
+            },
+            "gt25-le90": {
+              "count": 13,
+              "scoreMAE": 46.61268322284405,
+              "scoreBiasBlack": 11.382896423339844,
+              "winnerHits": 13,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 103,
+              "empty": 133,
+              "emptyAccuracy": 0.7744360902255639
+            },
+            "gt90": {
+              "count": 47,
+              "scoreMAE": 2.4579182076961437,
+              "scoreBiasBlack": 2.387726804043384,
+              "winnerHits": 47,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 244,
+              "empty": 244,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "pairedTactics": {
+          "original": {
+            "bothHit": 56,
+            "bothMiss": 8,
+            "gained": 2,
+            "lost": 1
+          },
+          "variant": {
+            "bothHit": 58,
+            "bothMiss": 7,
+            "gained": 1,
+            "lost": 1
+          }
+        }
+      },
+      "candidate": {
+        "sha256": "9a6f5bc97d1a79fa6f59ca0b293c83cfa632964c07c61926c462baf1bc6920ce",
+        "tactics": {
+          "original": {
+            "all": {
+              "count": 67,
+              "priorHits": 56,
+              "searchHits": 59
+            },
+            "families": {
+              "eye-three": {
+                "count": 14,
+                "priorHits": 6,
+                "searchHits": 6,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "shared-liberties": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "seam-connection": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "territory-gate": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "close-straight-three": {
+                "count": 14,
+                "priorHits": 13,
+                "searchHits": 14,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 7,
+                  "searchHits": 7
+                }
+              },
+              "seal": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "enter": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                }
+              },
+              "last-dame": {
+                "count": 12,
+                "priorHits": 10,
+                "searchHits": 12,
+                "black": {
+                  "count": 6,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 6,
+                  "priorHits": 4,
+                  "searchHits": 6
+                }
+              }
+            }
+          },
+          "variant": {
+            "all": {
+              "count": 67,
+              "priorHits": 55,
+              "searchHits": 60
+            },
+            "families": {
+              "eye-three": {
+                "count": 14,
+                "priorHits": 6,
+                "searchHits": 7,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "shared-liberties": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "seam-connection": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "territory-gate": {
+                "count": 1,
+                "priorHits": 1,
+                "searchHits": 1,
+                "black": {
+                  "count": 1,
+                  "priorHits": 1,
+                  "searchHits": 1
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "close-straight-three": {
+                "count": 14,
+                "priorHits": 13,
+                "searchHits": 14,
+                "black": {
+                  "count": 7,
+                  "priorHits": 6,
+                  "searchHits": 7
+                },
+                "white": {
+                  "count": 7,
+                  "priorHits": 7,
+                  "searchHits": 7
+                }
+              },
+              "seal": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                },
+                "white": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                }
+              },
+              "enter": {
+                "count": 12,
+                "priorHits": 12,
+                "searchHits": 12,
+                "black": {
+                  "count": 0,
+                  "priorHits": 0,
+                  "searchHits": 0
+                },
+                "white": {
+                  "count": 12,
+                  "priorHits": 12,
+                  "searchHits": 12
+                }
+              },
+              "last-dame": {
+                "count": 12,
+                "priorHits": 9,
+                "searchHits": 12,
+                "black": {
+                  "count": 6,
+                  "priorHits": 6,
+                  "searchHits": 6
+                },
+                "white": {
+                  "count": 6,
+                  "priorHits": 3,
+                  "searchHits": 6
+                }
+              }
+            }
+          }
+        },
+        "r4": {
+          "all": {
+            "count": 59,
+            "scoreMAE": 14.064796493215075,
+            "scoreBiasBlack": 3.054762471530397,
+            "winnerHits": 59,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 497,
+            "empty": 515,
+            "emptyAccuracy": 0.9650485436893204
+          },
+          "strata": {
+            "le5": {
+              "count": 18,
+              "scoreMAE": 7.409747007820341,
+              "scoreBiasBlack": 5.641287972529729,
+              "winnerHits": 18,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 174,
+              "empty": 174,
+              "emptyAccuracy": 1
+            },
+            "gt5-le25": {
+              "count": 15,
+              "scoreMAE": 18.514370663960776,
+              "scoreBiasBlack": -1.9341142654418946,
+              "winnerHits": 15,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 152,
+              "empty": 153,
+              "emptyAccuracy": 0.9934640522875817
+            },
+            "gt25-le90": {
+              "count": 9,
+              "scoreMAE": 38.87339613172743,
+              "scoreBiasBlack": 7.046295166015625,
+              "winnerHits": 9,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 77,
+              "empty": 94,
+              "emptyAccuracy": 0.8191489361702128
+            },
+            "gt90": {
+              "count": 17,
+              "scoreMAE": 4.051260106703815,
+              "scoreBiasBlack": 2.604874106014476,
+              "winnerHits": 17,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 94,
+              "empty": 94,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "r5": {
+          "all": {
+            "count": 116,
+            "scoreMAE": 13.495672038916883,
+            "scoreBiasBlack": -0.6539080204634831,
+            "winnerHits": 116,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 967,
+            "empty": 988,
+            "emptyAccuracy": 0.978744939271255
+          },
+          "strata": {
+            "le5": {
+              "count": 39,
+              "scoreMAE": 7.278724542030921,
+              "scoreBiasBlack": 1.1981340493911352,
+              "winnerHits": 39,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 390,
+              "empty": 390,
+              "emptyAccuracy": 1
+            },
+            "gt5-le25": {
+              "count": 43,
+              "scoreMAE": 23.104071295538613,
+              "scoreBiasBlack": -6.771318468936654,
+              "winnerHits": 43,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 399,
+              "empty": 409,
+              "emptyAccuracy": 0.9755501222493888
+            },
+            "gt25-le90": {
+              "count": 4,
+              "scoreMAE": 39.0631046295166,
+              "scoreBiasBlack": 17.284910202026367,
+              "winnerHits": 4,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 28,
+              "empty": 39,
+              "emptyAccuracy": 0.717948717948718
+            },
+            "gt90": {
+              "count": 30,
+              "scoreMAE": 4.396673838297526,
+              "scoreBiasBlack": 3.3148831685384113,
+              "winnerHits": 30,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 150,
+              "empty": 150,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "allEnds": {
+          "all": {
+            "count": 175,
+            "scoreMAE": 13.687548283508846,
+            "scoreBiasBlack": 0.5964437454087393,
+            "winnerHits": 175,
+            "winnerAccuracy": 1,
+            "emptyCorrect": 1464,
+            "empty": 1503,
+            "emptyAccuracy": 0.9740518962075848
+          },
+          "strata": {
+            "le5": {
+              "count": 57,
+              "scoreMAE": 7.32010005754337,
+              "scoreBiasBlack": 2.601235288277007,
+              "winnerHits": 57,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 564,
+              "empty": 564,
+              "emptyAccuracy": 1
+            },
+            "gt5-le25": {
+              "count": 58,
+              "scoreMAE": 21.917079752889173,
+              "scoreBiasBlack": -5.52031738182594,
+              "winnerHits": 58,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 551,
+              "empty": 562,
+              "emptyAccuracy": 0.9804270462633452
+            },
+            "gt25-le90": {
+              "count": 13,
+              "scoreMAE": 38.93176797720102,
+              "scoreBiasBlack": 10.19663825401893,
+              "winnerHits": 13,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 105,
+              "empty": 133,
+              "emptyAccuracy": 0.7894736842105263
+            },
+            "gt90": {
+              "count": 47,
+              "scoreMAE": 4.271736956657247,
+              "scoreBiasBlack": 3.058071379965924,
+              "winnerHits": 47,
+              "winnerAccuracy": 1,
+              "emptyCorrect": 244,
+              "empty": 244,
+              "emptyAccuracy": 1
+            }
+          }
+        },
+        "pairedTactics": {
+          "original": {
+            "bothHit": 57,
+            "bothMiss": 8,
+            "gained": 2,
+            "lost": 0
+          },
+          "variant": {
+            "bothHit": 59,
+            "bothMiss": 7,
+            "gained": 1,
+            "lost": 0
+          }
+        }
+      }
+    }
+  }
+}

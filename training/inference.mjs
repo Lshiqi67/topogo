@@ -2,8 +2,8 @@ import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 
-// One Python process owns the weights. Leaves submitted by different games in
-// the same event-loop turn share a forward pass on their common board size.
+// One Python process owns the weights. Collect leaves from other games while
+// it is running the previous batch, keeping each game's search sequential.
 export class InferenceClient{
   constructor({python='python',koala,checkpoint,init='koala',device='auto',seed=67}){
     if(!koala)throw Error('Pass --koala with the path to the upstream Koala checkout.');
@@ -11,7 +11,7 @@ export class InferenceClient{
       '--device',device,'--seed',String(seed)];
     if(checkpoint)args.push('--checkpoint',checkpoint);
     this.child=spawn(python,['-u',...args],{stdio:['pipe','pipe','inherit'],windowsHide:true});
-    this.pending=[];this.groups=new Map();this.seen=new Set();this.timer=null;
+    this.pending=[];this.groups=new Map();this.seen=new Set();this.flushWork=null;
     this.stats={batches:0,positions:0,maxBatch:0};
     const fail=error=>{
       this.error=error;
@@ -43,29 +43,39 @@ export class InferenceClient{
   info(){return this.send({op:'info'});}
   evaluate(graph,position,{aux=false}={}){
     if(this.error)return Promise.reject(this.error);
+    if(this.closing)return Promise.reject(Error('Model is closing.'));
     return new Promise((resolve,reject)=>{
       const key=graph.faceSize+'-'+aux;
       if(!this.groups.has(key))this.groups.set(key,{graph,aux,items:[]});
       this.groups.get(key).items.push({position,resolve,reject});
-      if(!this.timer)this.timer=setImmediate(()=>this.flush());
+      this.flushWork??=this.flush();
     });
   }
-  flush(){
-    this.timer=null;
-    const groups=this.groups;this.groups=new Map();
-    for(const {graph,aux,items} of groups.values()){
+  async flush(){
+    try{
+      while(this.groups.size){
+        await new Promise(resolve=>setImmediate(resolve));
+        const groups=this.groups;this.groups=new Map();
+        await Promise.all([...groups.values()].map(group=>this.inferGroup(group)));
+      }
+    }finally{this.flushWork=null;}
+  }
+  async inferGroup({graph,aux,items}){
+    try{
       const size=graph.faceSize;
       const request={op:'infer',size,aux,positions:items.map(i=>i.position)};
       if(!this.seen.has(size)){request.neighbors=graph.neighbors;this.seen.add(size);}
       this.stats.batches++;this.stats.positions+=items.length;
       this.stats.maxBatch=Math.max(this.stats.maxBatch,items.length);
-      this.send(request).then(({outputs})=>{
-        if(outputs?.length!==items.length)throw Error('Model returned the wrong batch size.');
-        items.forEach((item,i)=>item.resolve(outputs[i]));
-      }).catch(error=>items.forEach(item=>item.reject(error)));
-    }
+      const {outputs}=await this.send(request);
+      if(outputs?.length!==items.length)throw Error('Model returned the wrong batch size.');
+      items.forEach((item,i)=>item.resolve(outputs[i]));
+    }catch(error){items.forEach(item=>item.reject(error));}
   }
   async close(){
+    if(this.closing)return this.exited;
+    this.closing=true;
+    await this.flushWork;
     if(this.error)return this.exited;
     try{await this.send({op:'close'});}
     finally{this.child.stdin.end();}
