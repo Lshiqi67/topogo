@@ -52,6 +52,11 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 #map.projective-map{height:clamp(140px,18vh,180px)}
 @media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
 @media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
+#cube-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin-bottom:14px;background:#eef4ef;border:1px solid #b6cabe;border-radius:12px}
+.cube-size,.cube-match{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.cube-size>span,#cube-version{font-size:13px;color:var(--muted)}
+.cube-match strong{color:var(--accent)}.cube-match .primary{padding:8px 12px}.cube-match .switch button[aria-pressed=true]{background:var(--accent);color:#fff}
+#cube-controls[hidden],#cube-sides[hidden]{display:none}
+@media(max-width:560px){#cube-controls{align-items:stretch}.cube-match{justify-content:space-between;flex:1 1 100%;border-top:1px solid var(--line);padding-top:9px}}
 </style>
 </head>
 <body>
@@ -64,6 +69,13 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
   <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div></div>
   <div class="game-controls"><div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
   <button id="new" class="new-game"><b aria-hidden="true">＋</b> 新开一局</button></div></div>
+  <section id="cube-controls" aria-label="六面棋盘设置" hidden>
+    <div class="cube-size"><span>每面交点</span><div class="switch" role="group" aria-label="六面棋盘大小"><button data-size="cube5">5 × 5</button><button data-size="cube">9 × 9</button></div></div>
+    <div class="cube-match"><div><strong>人机对弈</strong> <span id="cube-version"></span></div>
+      <button id="cube-challenge" class="primary">在 5 × 5 棋盘对弈</button>
+      <div id="cube-sides" class="switch" role="group" aria-label="对手与执色"><button data-side="2">我执黑</button><button data-side="1">我执白</button><button data-side="0">自由练习</button></div>
+    </div>
+  </section>
   <div class="layout">
     <section class="board-card">
       <div class="board-bar"><h2><i class="small-ring" aria-hidden="true"></i>棋盘</h2>
@@ -84,7 +96,7 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
         <div class="captures" id="captures"><div><span><i class="pip black"></i>黑方提子</span><b id="black-captures">0</b></div><div><span><i class="pip white"></i>白方提子</span><b id="white-captures">0</b></div></div>
         <div class="actions"><button id="undo" disabled>悔棋</button><button id="pass" class="primary">停一手</button><button id="resume" hidden>恢复行棋</button><button id="finish" class="primary" hidden>确认终局</button></div>
         <div id="score" class="score" hidden></div>
-        <p id="message" role="status">一人分执黑白，黑先行。</p>
+        <p id="message" role="status">一人分执黑白，黑先行。</p><button id="retry-model" hidden>重试模型</button>
       </section>
       <section class="panel map-panel"><div class="panel-head"><h2>全盘棋形</h2><span id="mini-coord">240 点</span></div>
         <button id="open-map" title="打开可落子的展开视图" aria-label="打开展开视图"><canvas id="map"></canvas></button>
@@ -94,6 +106,932 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
   </div>
   <details><summary>练习规则与操作</summary><p id="board-rules"></p><p>点击交点落子，拖动旋转。滚轮或双指缩放，按住 Shift 拖动或用双指平移。交点遮挡时可切换平面视图，也可按方向键选点、回车落子。</p><div id="go-rules"><p>同色相邻的棋子连成一块。整块无气即被提走，禁止自杀和立即回提单劫。</p><p>双方连续停一手后开始数子。点击棋块标记或取消死子，再确认终局。中国数子法，黑贴 3.75 子，公空均分。</p></div><div id="gomoku-rules" hidden><p>自由五子棋，黑先白后。横、竖或斜向连续五颗及以上同色棋子即胜，满盘仍未连五则和棋。双方均无禁手，棋子落下后留在盘上。</p><p id="line-rule"></p></div><p>当前棋局自动保存在本机浏览器中。</p></details>
 </main>
+<script type="text/plain" id="cube-worker-source">const module_rules=(()=>{
+function createCubeGrid(size){
+  if(![5,7,9].includes(size))throw Error('每面支持 5、7 或 9 路。');
+  const radius=(size-1)/2, points=[], indices=new Map(), faces=[];
+  const id=(...p)=>indices.get(p.join());
+  for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+    function coord(u,v){
+      const p=[0,0,0];
+      p[axis]=side*radius;p[(axis+1)%3]=u;p[(axis+2)%3]=v;
+      return p;
+    }
+    const ids=[];
+    for(let u=-radius;u<=radius;u++)for(let v=-radius;v<=radius;v++){
+      const p=coord(u,v), key=p.join();
+      if(!indices.has(key)){indices.set(key,points.length);points.push(p);}
+      ids.push(indices.get(key));
+    }
+    faces.push({axis,side,coord,ids});
+  }
+  const neighbors=points.map(p=>{
+    const result=[];
+    for(let axis=0;axis<3;axis++)for(const delta of [-1,1]){
+      const q=p.slice();q[axis]+=delta;
+      const j=id(...q);if(j!==undefined)result.push(j);
+    }
+    return result;
+  });
+  return {points,neighbors,faces,id};
+}
+const {points,neighbors,faces,id}=createCubeGrid(9);
+const initial = new Uint8Array(points.length);
+for (const p of [[4,1,4],[4,3,4],[3,2,4]]) initial[id(...p)]=1;
+for (const p of [[4,2,4],[4,0,2],[4,2,1]]) initial[id(...p)]=2;
+const target = id(4,2,3), prey = id(4,2,4);
+function createGoRules(points, neighbors, initial) {
+  function group(board,start) {
+    const stones = new Set([start]), todo=[start];
+    let hasLiberty=false;
+    while(todo.length) {
+      for (const j of neighbors[todo.pop()]) {
+        if (!board[j]) hasLiberty=true;
+        else if (board[j]===board[start] && !stones.has(j)) {stones.add(j);todo.push(j);}
+      }
+    }
+    return {stones,hasLiberty};
+  }
+  const fresh = name => ({board:name==='example' && initial ? initial.slice():new Uint8Array(points.length),turn:1,passes:0,last:-1,taken:0});
+  function advance(stack,j) {
+    const prev=stack[stack.length-1];
+    if(j===-2 && prev.passes===2) return {...prev,passes:0,last:-2,taken:0};
+    if(j===-2 || prev.passes>=2) return '请先完成死活确认或恢复对弈。';
+    if(j===-1) return {...prev,turn:3-prev.turn,last:-1,passes:prev.passes+1,taken:0};
+    if(!Number.isInteger(j)||j<0||j>=points.length)return '交点超出棋盘。';
+    if(prev.board[j]) return '这里已有棋子。';
+    const board=prev.board.slice();
+    board[j]=prev.turn;
+    let taken=0;
+    for (const n of neighbors[j]) if(board[n]===3-prev.turn) {
+      const g=group(board,n);
+      if(!g.hasLiberty) for(const k of g.stones){board[k]=0;taken++;}
+    }
+    if(!group(board,j).hasLiberty) return '这手无气，不能落子。';
+    if(stack.length>1 && board.every((v,k)=>v===stack[stack.length-2].board[k])) return '劫争中不能立即回提。';
+    return {board,turn:3-prev.turn,passes:0,last:j,taken};
+  }
+  function countArea(board,dead){
+    const live=board.slice(), territory=new Uint8Array(board.length);
+    for(const j of dead) live[j]=0;
+    const seen=new Uint8Array(board.length), stones=[0,0,0], space=[0,0,0];
+    for(let start=0;start<live.length;start++){
+      if(live[start]){stones[live[start]]++;continue;}
+      if(seen[start])continue;
+      const region=[start];
+      let border=0;
+      seen[start]=1;
+      for(let i=0;i<region.length;i++){
+        for(const n of neighbors[region[i]]){
+          if(live[n]) border|=live[n];
+          else if(!seen[n]){seen[n]=1;region.push(n);}
+        }
+      }
+      const owner=border===1||border===2 ? border : 0;
+      space[owner]+=region.length;
+      for(const j of region) territory[j]=owner;
+    }
+    // Chinese counting compares each adjusted total to half of the board.
+    const black=stones[1]+space[1]+space[0]/2-3.75;
+    const white=points.length-black;
+    const margin=black-points.length/2;
+    const result=margin===0?'和棋':(margin>0?'黑胜 ':'白胜 ')+Math.abs(margin)+' 子';
+    return {stones,space,territory,black,white,result};
+  }
+  return {group, fresh, advance, countArea};
+}
+const {group, fresh, advance, countArea} = createGoRules(points, neighbors, initial);
+
+
+return {points,faces,neighbors,createCubeGrid,createGoRules,fresh,advance,group,countArea};
+})();
+const module_torus_game=(()=>{
+const {createGoRules}=module_rules;
+
+const columns = 24;
+const rows = 10;
+const letters = 'ABCDEFGHJKLMNOPQRSTUVWXY';
+const wrap = (value, length) => (value % length + length) % length;
+
+function pointId(u, v) {
+  return wrap(v, rows) * columns + wrap(u, columns);
+}
+const points = Array.from({length: columns * rows}, (_, j) => [j % columns, Math.floor(j / columns)]);
+const neighbors = points.map(([u, v]) => [
+  pointId(u - 1, v), pointId(u + 1, v), pointId(u, v - 1), pointId(u, v + 1)
+]);
+const rules = createGoRules(points, neighbors);
+const coordinate = j => letters[points[j][0]] + (points[j][1] + 1);
+
+
+return {points,neighbors,pointId,columns,rows,letters,rules,coordinate};
+})();
+const module_sphere_game=(()=>{
+const {createGoRules}=module_rules;
+
+// Each face of a rhombic dodecahedron spans two axial tips and two cube corners.
+// Integer lattice coordinates identify shared edges before projecting them onto S².
+const intervals=5;
+const points=[], faces=[], labels=[], links=[], index=new Map();
+const directions=[['左','右'],['下','上'],['后','前']];
+for(let i=0;i<3;i++){
+  const j=(i+1)%3,k=(i+2)%3;
+  for(const a of [-1,1])for(const b of [-1,1]){
+    const name=directions[i][Number(a>0)]+directions[j][Number(b>0)];
+    const ids=[];
+    function position(u,v){
+      const p=[0,0,0];
+      p[i]=a*(2*intervals-u-v);
+      p[j]=b*(u+v);
+      p[k]=a*b*(u-v);
+      return p;
+    }
+    const id=(u,v)=>ids[v*(intervals+1)+u];
+    for(let v=0;v<=intervals;v++)for(let u=0;u<=intervals;u++){
+      const p=position(u,v),key=p.join();
+      if(!index.has(key)){
+        index.set(key,points.length);points.push(p);links.push(new Set());
+        labels.push(name+'·'+'ABCDEF'[u]+(v+1));
+      }
+      const point=index.get(key);
+      ids.push(point);
+      const previous=[];
+      if(u>0)previous.push(id(u-1,v));
+      if(v>0)previous.push(id(u,v-1));
+      for(const n of previous){links[point].add(n);links[n].add(point);}
+    }
+    faces.push({id,name,position});
+  }
+}
+const neighbors=links.map(set=>[...set]);
+const sphere={
+  id:'sphere',title:'球面围棋',symbol:'S²',size:'302 点 · 12 分区',
+  points,neighbors,faces,faceSize:intervals+1,atlasColumns:4,
+  rules:createGoRules(points,neighbors),coordinate:j=>labels[j],
+  note:'铜色标记处有三个邻点，其余各点有四个。',
+  flatNote:'共边上的棋子会出现在相邻分区，只计一子。',
+  description:'球面由十二块菱形网格拼成，每区有 6 × 6 个交点。相邻分区共用边上的交点，跨区相连的棋块一起数气。铜色标记标出八个三邻点。分区图按 A–F 从左往右、1–6 从上往下读坐标。',
+  storageKey:'sphere.practice.rhombic5.v1'
+};
+
+return {sphere};
+})();
+const module_projective_game=(()=>{
+const {createGoRules}=module_rules;
+
+// Take the upper half of a subdivided cube. Only antipodes on its equator
+// occur twice on the display. Game rules work on their shared point IDs.
+const limit=5,span=2*limit,points=[],locations=[],pointIds=[],duplicates=[];
+function flipped([x,y,z]){return y<0||(y===0&&(z<0||(z===0&&x<0)));}
+for(let y=0;y<=limit;y++)for(let z=-limit;z<=limit;z++)for(let x=-limit;x<=limit;x++){
+  if(Math.max(Math.abs(x),y,Math.abs(z))!==limit)continue;
+  const p=[x,y,z];
+  (flipped(p)?duplicates:points).push(p);
+}
+locations.push(...points,...duplicates);
+const visualIndex=new Map(locations.map((p,i)=>[p.join(),i]));
+function pointId(x,y,z){
+  return visualIndex.get((flipped([x,y,z])?[-x,-y,-z]:[x,y,z]).join());
+}
+const copies=points.map(()=>[]),localLinks=locations.map(()=>[]),links=points.map(()=>new Set()),edges=[];
+for(const [i,p] of locations.entries()){
+  const j=pointId(...p);
+  pointIds.push(j);copies[j].push(i);
+  for(let axis=0;axis<3;axis++){
+    const q=p.slice();q[axis]++;
+    const k=visualIndex.get(q.join());
+    if(k===undefined)continue;
+    const n=pointId(...q);
+    edges.push([i,k]);localLinks[i].push(k);localLinks[k].push(i);
+    links[j].add(n);links[n].add(j);
+  }
+}
+const neighbors=links.map(set=>[...set]);
+const faces=[];
+for(let axis=0;axis<3;axis++)for(const side of [-1,1]){
+  const position=(u,v)=>{
+    const p=[0,0,0];p[axis]=side*limit;p[(axis+1)%3]=u-limit;p[(axis+2)%3]=v-limit;
+    return p;
+  };
+  faces.push({axis,position,id:(u,v)=>pointId(...position(u,v))});
+}
+const patches=[{height:span,position:(u,v)=>[u-limit,limit,v-limit]}];
+for(const [c,s] of [[1,0],[0,1],[-1,0],[0,-1]]){
+  patches.push({height:limit,position:(u,v)=>[c*limit-s*(u-limit),v,s*limit+c*(u-limit)]});
+}
+// Equidistant polar projection of the upper hemisphere, with equally spaced
+// angular samples along each cube edge. The disk and wooden cap share this chart.
+function disk([x,y,z]){
+  const tangent=t=>Math.tan(t*Math.PI/(4*limit));
+  const X=tangent(x),Y=tangent(y),Z=tangent(z),h=Math.hypot(X,Z);
+  if(h===0)return [0,0];
+  const r=Math.atan2(h,Y)*2/Math.PI;
+  return [r*X/h,r*Z/h];
+}
+const diskPoints=locations.map(disk);
+const equator=points.map((p,id)=>({p,id})).filter(({p})=>p[1]===0)
+  .sort((a,b)=>Math.atan2(a.p[2],a.p[0])-Math.atan2(b.p[2],b.p[0]));
+const labels=points.map(([x,y,z])=>'('+[x,y,z].join(', ')+')');
+for(const [i,{id}] of equator.entries())labels[id]='赤道 '+String(i+1).padStart(2,'0');
+const projective={
+  id:'projective',title:'实射影平面围棋',symbol:'ℝP²',size:'301 点 · 20 对赤道点',faceSize:span+1,
+  points,neighbors,faces,patches,pointId,locations,pointIds,copies,localLinks,edges,disk,diskPoints,
+  visualId:p=>visualIndex.get(p.join()),coordinate:j=>labels[j],keyboardStart:pointId(0,limit,0),
+  rules:createGoRules(points,neighbors),storageKey:'projective.practice.cube10.v1',
+  note:'赤道上正对的两个位置共用一颗棋子，两侧一起数气。',
+  flatNote:'选中赤道交点，可见直径另一端的同一点。',
+  description:'弧形木盘表示一个半球。赤道上 40 个位置两两配对，连同内部 281 个交点，共 301 点。赤道处的棋子在两个位置同时显示，提子、悔棋和数子都按一颗计算。',
+};
+
+return {projective};
+})();
+const module_gomoku=(()=>{
+const directions=[[1,0],[0,1],[1,1],[1,-1]];
+
+// Unfold a cube edge by rotating its outward step into the adjacent face.
+// At a vertex three faces meet, so a line can end there but cannot travel through it.
+function cubeLine(face,u,v,du,dv,limit,index){
+  let point=face.position(u,v),normal=face.axis;
+  const step=face.position(u+du,v+dv).map((n,i)=>n-point[i]);
+  const line=[face.id(u,v)];
+  while(line.length<5){
+    const edge=step.findIndex((d,i)=>Math.abs(point[i]+d)>limit);
+    if(edge>=0){
+      if(line.length===1)return null; // Another starting face covers this direction.
+      step[normal]=-Math.sign(point[normal]);
+      step[edge]=0;
+      normal=edge;
+    }
+    point=point.map((n,i)=>n+step[i]);
+    line.push(index.get(point.join()));
+    if(line.length<5&&point.every(n=>Math.abs(n)===limit))return null;
+  }
+  return line;
+}
+
+function createGomokuRules(topology){
+  const size=topology.points.length,through=Array.from({length:size},()=>[]);
+  const indexed=new Set(),lines=[];
+  function add(line){
+    if(!line||line.includes(-1))return;
+    const key=(line[0]<line[4]?line:line.slice().reverse()).join();
+    if(indexed.has(key))return;
+    indexed.add(key);
+    lines.push(line);
+    for(const j of line)through[j].push(line);
+  }
+  if(topology.id==='cube'||topology.id==='projective'){
+    const index=new Map(topology.points.map((p,j)=>[p.join(),j]));
+    if(topology.id==='projective'){
+      for(const [j,p] of topology.points.entries())index.set(p.map(x=>-x).join(),j);
+    }
+    const limit=(topology.faceSize-1)/2;
+    for(const face of topology.faces){
+      for(let v=0;v<topology.faceSize;v++)for(let u=0;u<topology.faceSize;u++){
+        for(const [du,dv] of directions){
+          add(cubeLine(face,u,v,du,dv,limit,index));
+          add(cubeLine(face,u,v,-du,-dv,limit,index));
+        }
+      }
+    }
+  }else{
+    // Keep the five samples in the same unfolded chart. pointId applies the
+    // periodic identification, including the reflected row on an odd Möbius lap.
+    for(const [u,v,face] of topology.points)for(const [du,dv] of directions){
+      add(Array.from({length:5},(_,k)=>topology.pointId(u+k*du,v+k*dv,face)));
+    }
+  }
+
+  function fresh(){
+    return {board:new Uint8Array(size),turn:1,last:-1,result:null,winningPoints:[]};
+  }
+  function advance(history,j){
+    const prev=history.at(-1);
+    if(prev.result)return '本局已结束。';
+    if(!Number.isInteger(j)||j<0||j>=size)return '请在棋盘交点落子。';
+    if(prev.board[j])return '这里已有棋子。';
+    const board=prev.board.slice(),side=prev.turn;
+    board[j]=side;
+    const wins=through[j].filter(line=>line.every(n=>board[n]===side));
+    const winningPoints=[...new Set(wins.flat())];
+    let result=null;
+    if(wins.length)result=side===1?'黑方胜':'白方胜';
+    else if(!board.includes(0))result='和棋';
+    return {board,turn:3-side,last:j,result,winningPoints};
+  }
+  return {fresh,advance,lines};
+}
+
+return {createGomokuRules};
+})();
+const module_practice_boards=(()=>{
+const cube=module_rules;
+const torus=module_torus_game;
+const {sphere}=module_sphere_game;
+const {projective}=module_projective_game;
+const {createGomokuRules}=module_gomoku;
+
+const columns=32, rows=9;
+function bandId(u,v){
+  if(v<0||v>=rows)return -1;
+  const lap=Math.floor(u/columns);
+  const row=lap%2===0?v:rows-1-v;
+  return row*columns+(u-lap*columns);
+}
+const points=Array.from({length:columns*rows},(_,j)=>[j%columns,Math.floor(j/columns)]);
+function bandNeighbors(grid,id){
+  return grid.map(([u,v,face])=>[id(u-1,v,face),id(u+1,v,face),id(u,v-1,face),id(u,v+1,face)].filter(j=>j>=0));
+}
+const neighbors=bandNeighbors(points,bandId);
+const band={
+  id:'mobius',title:'莫比乌斯带围棋',symbol:'Möbius',size:'32 × 9',columns,rows,points,neighbors,
+  pointId:bandId,rules:cube.createGoRules(points,neighbors),
+  columnLabel:u=>String(u+1),rowLabel:v=>torus.letters[v],
+  coordinate:j=>(points[j][0]+1)+'·'+torus.letters[points[j][1]],
+  note:'左右两端反向相接，1·A 与 32·J 相邻。',
+  description:'沿长度设 32 列，沿带宽设 9 排。两端扭转半圈接合，A 排接 J 排，E 排接 E 排。边缘交点有三个邻点，内部交点有四个。从带面另一侧看也能看到同一颗棋子。',
+  storageKey:'mobius.practice.32x9.v1'
+};
+function paperPointId(u,v,face=0){
+  const j=bandId(u,v);
+  if(j<0)return -1;
+  const crossesOddSeams=Math.floor(u/columns)%2!==0;
+  return j+(crossesOddSeams?1-face:face)*points.length;
+}
+const paperFaces=['正面','反面'];
+const paperPoints=paperFaces.flatMap((_,face)=>points.map(([u,v])=>[u,v,face]));
+const paperNeighbors=bandNeighbors(paperPoints,paperPointId);
+const paperBand={
+  ...band,id:'mobius-single',title:'莫比乌斯带双面围棋',size:'2 面 × 32 × 9',paperFaces,points:paperPoints,
+  pointId:paperPointId,neighbors:paperNeighbors,rules:cube.createGoRules(paperPoints,paperNeighbors),
+  coordinate:j=>paperFaces[paperPoints[j][2]]+' '+band.coordinate(j%points.length),
+  note:'正反面分别落子。正面 32·A 跨过接缝，接到反面 1·J。',
+  flatNote:'两张图分别表示纸条正反面。选中接缝旁的交点，青圈会标出另一面相邻的点。',
+  description:'纸条两面各画 32 × 9 个交点，共 576 点。同一位置的正反面可以分别放一颗棋子。沿带长跨过接缝时换面，行序反转；绕两圈回到起点。两条长边都是棋盘边界。',
+  storageKey:'mobius.paper.practice.32x9x2.v1'
+};
+function kleinBoard(){
+  const columns=25,rows=12;
+  const wrap=(n,period)=>((n%period)+period)%period;
+  function pointId(u,v){
+    const lap=Math.floor(u/columns);
+    return wrap(lap%2===0?v:-v,rows)*columns+wrap(u,columns);
+  }
+  const points=Array.from({length:columns*rows},(_,j)=>[j%columns,Math.floor(j/columns)]);
+  const neighbors=points.map(([u,v])=>[pointId(u-1,v),pointId(u+1,v),pointId(u,v-1),pointId(u,v+1)]);
+  return {id:'klein',title:'克莱因瓶围棋',symbol:'K²',size:'25 × 12',columns,rows,points,neighbors,pointId,
+    rules:cube.createGoRules(points,neighbors),columnLabel:u=>String(u+1),rowLabel:v=>torus.letters[v],
+    coordinate:j=>(points[j][0]+1)+'·'+torus.letters[points[j][1]],
+    star:(u,v)=>u%5===0&&v%6===0,
+    note:'上下同向相接，左右反向相接。25·B 与 1·M 相邻。',
+    flatNote:'边缘交点的青色圆环标出另一端的邻点。',
+    description:'沿瓶身 25 列，绕管周 12 排，共 300 个交点，每点有四个邻点。瓶颈穿过瓶壁处，两层各自连通。「剖面」保留瓶身的黑色棋线和棋子，以及整段木质瓶颈。点击线框交点可在瓶身落子，透过网格可在瓶颈落子。展开视图可选择全部交点。',
+    storageKey:'klein.practice.25x12.v1'};
+}
+const faceNames=['左','右','下','上','后','前'];
+function cubeBoard(size,grid=cube.createCubeGrid(size)){
+  const mid=(size-1)/2,index=new Map(grid.points.map((p,j)=>[p.join(),j]));
+  const faces=grid.faces.map(({axis,side,coord},i)=>{
+    const position=(u,v)=>coord(side===1?mid-u:u-mid,v-mid);
+    return {axis,side,name:faceNames[i],position,id:(u,v)=>index.get(position(u,v).join())};
+  });
+  return {id:'cube',title:'六面围棋',symbol:'Cube',size:'6 面 × '+size+' × '+size,faces,faceSize:size,
+    atlasColumns:3,points:grid.points,neighbors:grid.neighbors,rules:grid.fresh?grid:cube.createGoRules(grid.points,grid.neighbors),
+    coordinate:j=>'('+grid.points[j].join(', ')+')',note:'相接的棱与角共用交点。',
+    description:'每面 '+size+' × '+size+'，棱和角上的交点由相邻面共用，全盘共有 '+grid.points.length+' 点。在分面图中，同一棱上的一颗棋子会出现在相邻两面。',
+    storageKey:size===9?'cube.practice.solo':'cube.practice.'+size};
+}
+const boards={
+  cube:cubeBoard(9,cube),
+  torus:{id:'torus',title:'环面围棋',symbol:'S¹ × S¹',size:'24 × 10',...torus,
+    columnLabel:u=>torus.letters[u],rowLabel:v=>String(v+1),
+    note:'左右相接，上下相接。',description:'24 列、10 排，两组对边分别首尾相接。全部 240 个交点都有四个邻点。',storageKey:'torus.practice.24x10.v1'},
+  mobius:band,'mobius-single':paperBand,sphere,klein:kleinBoard(),projective
+};
+for(const board of [boards.cube,boards.torus,band,paperBand,boards.klein,projective])board.gomoku=createGomokuRules(board);
+
+return {boards,cubeBoard};
+})();
+const module_training_referee=(()=>{
+const {cubeBoard}=module_practice_boards;
+
+const recordFormat='topogo-cube/1';
+const refereeVersion=2;
+
+function components(graph,board){
+  const at=new Int16Array(board.length).fill(-1), groups=[];
+  for(let i=0;i<board.length;i++){
+    if(at[i]>=0)continue;
+    const id=groups.length, cells=[i], rim=new Set(), color=board[i];
+    at[i]=id;
+    for(const p of cells)for(const n of graph.neighbors[p]){
+      if(board[n]!==color)rim.add(n);
+      else if(at[n]<0){cells.push(n);at[n]=id;}
+    }
+    groups.push({id,color,cells,rim});
+  }
+  return {at,groups};
+}
+
+// Benson's pass-alive test, restricted to entirely empty eye regions.
+function legacySafety(graph,board){
+  const {at,groups}=components(graph,board), safe=new Set(), vital=new Set();
+  for(const color of [1,2]){
+    let chains=groups.filter(g=>g.color===color);
+    let eyes=groups.filter(g=>!g.color&&g.rim.size&&[...g.rim].every(n=>board[n]===color));
+    const touches=(chain,eye)=>eye.cells.every(n=>chain.rim.has(n));
+    for(;;){
+      const keep=chains.filter(c=>eyes.filter(e=>touches(c,e)).length>=2);
+      if(keep.length===chains.length)break;
+      chains=keep;
+      const ids=new Set(chains.map(c=>c.id));
+      eyes=eyes.filter(e=>[...e.rim].every(n=>ids.has(at[n])));
+    }
+    for(const c of chains){
+      for(const p of c.cells)safe.add(p);
+      for(const e of eyes)if(touches(c,e))vital.add(e.id);
+    }
+  }
+  return {at,groups,safe,vital};
+}
+
+// Benson regions for one colour include both liberties and opposing stones.
+// A chain can use a region as an eye only if it touches EVERY empty point.
+// Edges are taken from the surface graph, including at seams and corners.
+function eyeRegions(graph,board,color,at){
+  const seen=new Uint8Array(board.length),regions=[];
+  for(let start=0;start<board.length;start++){
+    if(seen[start]||board[start]===color)continue;
+    const cells=[start],border=new Set();
+    let vitalFor=null,interior=0;
+    seen[start]=1;
+    for(const p of cells){
+      const adjacent=new Set();
+      for(const q of graph.neighbors[p]){
+        if(board[q]===color){
+          adjacent.add(at[q]);border.add(at[q]);
+        }else if(!seen[q]){
+          cells.push(q);seen[q]=1;
+        }
+      }
+      if(!adjacent.size)interior++;
+      if(!board[p]){
+        if(vitalFor===null)vitalFor=adjacent;
+        else for(const id of vitalFor)if(!adjacent.has(id))vitalFor.delete(id);
+      }
+    }
+    if(border.size&&vitalFor!==null)regions.push({cells,border,vitalFor,interior});
+  }
+  return regions;
+}
+
+function passAlive(graph,board){
+  const {at,groups}=components(graph,board);
+  const alive=new Uint8Array(board.length),territory=new Uint8Array(board.length);
+  for(const color of [1,2]){
+    const chains=new Set(groups.filter(g=>g.color===color).map(g=>g.id));
+    if(!chains.size)continue;
+    let regions=eyeRegions(graph,board,color,at);
+    for(;;){
+      const eyes=new Uint16Array(groups.length);
+      for(const r of regions)for(const id of r.vitalFor)eyes[id]++;
+      const removed=[...chains].filter(id=>eyes[id]<2);
+      if(!removed.length)break;
+      for(const id of removed)chains.delete(id);
+      regions=regions.filter(r=>[...r.border].every(id=>chains.has(id)));
+    }
+    for(const id of chains)for(const p of groups[id].cells)alive[p]=color;
+    // At most one point cut off from the living boundary leaves no room for
+    // two eyes. Count interior stones as well as interior empty points here.
+    for(const r of regions)if(r.interior<=1)for(const p of r.cells)territory[p]=color;
+  }
+  return {alive,territory,groups};
+}
+
+// A deliberately narrow seki certificate: two whole-board chains with exactly
+// two shared liberties. Filling either lets the other chain capture immediately.
+function mutualLife(graph,state,groups){
+  const chains=groups.filter(g=>g.color);
+  const empty=groups.filter(g=>!g.color).flatMap(g=>g.cells);
+  if(chains.length!==2||chains[0].color===chains[1].color||empty.length!==2)return false;
+  if(!chains.every(c=>empty.every(p=>c.rim.has(p))))return false;
+  for(const chain of chains)for(const move of empty){
+    const initial={...state,passes:0,turn:chain.color};
+    const first=graph.rules.advance([initial],move);
+    if(typeof first==='string'||first.taken)return false;
+    const reply=graph.rules.advance([initial,first],empty.find(p=>p!==move));
+    if(typeof reply==='string'||reply.taken!==chain.cells.length+1)return false;
+  }
+  return true;
+}
+
+function koBlocked(graph,history){
+  const s=history.at(-1);
+  if(s.taken!==1||history.length<2)return false;
+  const removed=history.at(-2).board.findIndex((v,i)=>v&&!s.board[i]);
+  return removed>=0&&String(graph.rules.advance(history,removed)).includes('劫');
+}
+
+// Full legal replies including tenuki (pass). Unknown branches cannot prove a
+// loss. A ko-dependent capture is deliberately withheld from definite results.
+function readFight(graph,history,target,{depth=6,nodes=3200}={}){
+  const root=history.at(-1),color=root.board[target];
+  if(!color)return {status:'unknown',line:[]};
+  if(root.passes===2?terminalKo(graph,history):koBlocked(graph,history))return {status:'ko',line:[]};
+  const proof=passAlive(graph,root.board);
+  if(proof.alive[target])return {status:'alive',line:[]};
+  if(proof.territory[target]===3-color)return {status:'dead',line:[]};
+  if(root.passes===2)history=[...history,graph.rules.advance(history,-2)];
+  let remaining=nodes;
+  function solve(stack,left,analysis){
+    const s=stack.at(-1);
+    if(koBlocked(graph,stack))return {status:'ko',line:[]};
+    if(s.board[target]!==color)return {status:'captured',line:[]};
+    if(--remaining<0)return {status:'unknown',line:[]};
+    const {alive,groups}=analysis??passAlive(graph,s.board);
+    if(alive[target])return {status:'alive',line:[]};
+    if(mutualLife(graph,s,groups))return {status:'seki',line:[]};
+    if(!left||s.passes===2)return {status:'unknown',line:[]};
+    const goal=s.turn===color?'alive':'captured', other=goal==='alive'?'captured':'alive';
+    const chain=groups.find(g=>g.cells.includes(target));
+    const moves=[...new Set([...chain.rim,...s.board.keys()])].filter(j=>!s.board[j]);
+    moves.push(-1);
+    let best=null, uncertain=false, ko=false;
+    for(const move of moves){
+      if(remaining<0)return {status:'unknown',line:[]};
+      const next=graph.rules.advance(stack,move);
+      if(typeof next==='string'){if(next.includes('劫'))ko=true;continue;}
+      const r=solve([...stack,next],left-1);
+      const line=[move,...r.line];
+      if(r.status===goal)return {status:goal,line};
+      if(r.status==='ko')ko=true;
+      if(r.status!==other)uncertain=true;
+      else if(!best||line.length>best.length)best=line;
+    }
+    if(uncertain||ko||!best)return {status:ko?'ko':'unknown',line:[]};
+    return {status:other,line:best};
+  }
+  return solve(history,depth,proof);
+}
+
+function terminalKo(graph,history){
+  let end=history.length-1;
+  while(end>0&&history[end].last===-1)end--;
+  return koBlocked(graph,history.slice(0,end+1));
+}
+
+function adjudicate(graph,history,version=refereeVersion){
+  if(version!==1&&version!==refereeVersion)throw Error('未知的训练裁判版本。');
+  const last=history.at(-1);
+  if(last.passes!==2)return {status:'playing',labels:null};
+  if(terminalKo(graph,history))return {status:'ko',labels:null};
+  const dead=[];
+  let seki;
+  if(version===1){
+    const {groups,safe,vital}=legacySafety(graph,last.board);
+    seki=mutualLife(graph,last,groups);
+    if(!seki&&!groups.every(g=>g.color?safe.has(g.cells[0]):vital.has(g.id)))
+      return {status:'unsettled',labels:null};
+  }else{
+    const {alive,territory,groups}=passAlive(graph,last.board);
+    seki=mutualLife(graph,last,groups);
+    if(!seki)for(let p=0;p<last.board.length;p++){
+      if(alive[p])continue;
+      if(!territory[p])return {status:'unsettled',labels:null};
+      if(last.board[p])dead.push(p);
+    }
+  }
+  const score=graph.rules.countArea(last.board,dead);
+  const ownership=Array.from(last.board,(v,i)=>v||score.territory[i]);
+  for(const p of dead)ownership[p]=score.territory[p];
+  const marginPoints=ownership.reduce((a,v)=>a+(v===1?1:v===2?-1:0),-7.5);
+  if(marginPoints!==score.black-score.white)throw Error('逐点归属与数子不一致。');
+  const winner=marginPoints>0?1:marginPoints<0?2:0;
+  return {status:seki?'seki':'settled',labels:{ownership,winner,marginPoints,blackCountingMargin:marginPoints/2},
+    ...(dead.length?{dead}: {})};
+}
+
+function newRecord(size){
+  return {format:recordFormat,refereeVersion,size,turn:1,setup:[],moves:[]};
+}
+
+function validateSetup(graph,state){
+  const seen=new Set();
+  for(let i=0;i<state.board.length;i++)if(state.board[i]&&!seen.has(i)){
+    const group=graph.rules.group(state.board,i);
+    if(!group.hasLiberty)throw Error('起始局面有无气棋块，请先修改摆子。');
+    for(const p of group.stones)seen.add(p);
+  }
+}
+
+function replay(record,{draft=false}={}){
+  if(record?.format!==recordFormat||![5,7,9].includes(record.size))throw Error('需要六面训练棋谱 topogo-cube/1。');
+  const graph=cubeBoard(record.size), state=graph.rules.fresh();
+  if(![1,2].includes(record.turn)||!Array.isArray(record.setup)||!Array.isArray(record.moves))throw Error('棋谱缺少初始局面或行棋记录。');
+  if(record.moves.length>10000||record.setup.length>graph.points.length)throw Error('棋谱长度超出范围。');
+  state.turn=record.turn;
+  for(const pair of record.setup){
+    if(!Array.isArray(pair)||pair.length!==2)throw Error('摆子格式有误。');
+    const [p,color]=pair;
+    if(!Number.isInteger(p)||p<0||p>=state.board.length||state.board[p]||![1,2].includes(color))throw Error('初始棋子有误。');
+    state.board[p]=color;
+  }
+  if(!draft||record.moves.length)validateSetup(graph,state);
+  const history=[state];
+  for(const [i,move] of record.moves.entries()){
+    if(!Number.isInteger(move))throw Error('着手必须是交点编号。');
+    const next=graph.rules.advance(history,move);
+    if(typeof next==='string')throw Error('第 '+(i+1)+' 手：'+next);
+    history.push(next);
+  }
+  return {graph,history};
+}
+
+function reportRound(records){
+  const reasons={},games=[];
+  let excluded=0;
+  for(const record of records){
+    const {graph,history}=replay(record), result=adjudicate(graph,history);
+    if(!result.labels){excluded++;reasons[result.status]=(reasons[result.status]??0)+1;}
+    games.push(result);
+  }
+  return {games,total:games.length,excluded,excludedFraction:games.length?excluded/games.length:0,reasons};
+}
+
+return {adjudicate};
+})();
+const module_search=(()=>{
+const {adjudicate}=module_training_referee;
+
+function seeded(seed){
+  let state=seed>>>0;
+  return ()=>{
+    state=(state+0x6d2b79f5)>>>0;
+    let x=Math.imul(state^state>>>15,state|1);
+    x^=x+Math.imul(x^x>>>7,x|61);
+    return ((x^x>>>14)>>>0)/4294967296;
+  };
+}
+
+// For an empty point, placing a stone is non-suicidal iff it touches an empty
+// point, connects to a chain with other liberties, or captures an enemy chain.
+// Verify the sole possible simple-ko recapture through the webpage referee.
+function chainLiberties(graph,board){
+  const seen=new Uint8Array(board.length),libs=new Uint16Array(board.length);
+  for(let p=0;p<board.length;p++){
+    if(!board[p]||seen[p])continue;
+    const stones=[p],liberties=new Set();
+    seen[p]=1;
+    for(const stone of stones)for(const n of graph.neighbors[stone]){
+      if(!board[n])liberties.add(n);
+      else if(!seen[n]&&board[n]===board[p]){seen[n]=1;stones.push(n);}
+    }
+    for(const stone of stones)libs[stone]=liberties.size;
+  }
+  return libs;
+}
+
+function encodePosition(graph,history){
+  const state=history.at(-1), {board,turn,passes}=state;
+  if(passes===2)throw Error('Requesting a policy for a stopped game.');
+  const libs=chainLiberties(graph,board);
+  let ko=-1;
+  if(state.taken===1&&history.length>=2){
+    const p=history.at(-2).board.findIndex((v,j)=>v&&!board[j]);
+    if(p>=0&&String(graph.rules.advance(history,p)).includes('劫'))ko=p;
+  }
+  const legal=[];
+  for(let p=0;p<board.length;p++){
+    if(board[p]||p===ko)continue;
+    if(graph.neighbors[p].some(n=>!board[n]||(board[n]===turn?libs[n]>1:libs[n]===1)))legal.push(p);
+  }
+  legal.push(-1);
+  const recent=[];
+  for(let i=history.length-1;i>0&&recent.length<5;i--)if(history[i].last!==-2)recent.push(history[i].last);
+  return {board:[...board],turn,legal,recent,passes,ply:history.length-1,ko};
+}
+
+function gamma(shape,random){
+  if(shape<1)return gamma(shape+1,random)*Math.pow(Math.max(Number.MIN_VALUE,random()),1/shape);
+  const d=shape-1/3,c=1/Math.sqrt(9*d);
+  for(;;){
+    const u=Math.max(Number.MIN_VALUE,random());
+    const x=Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*random()),v=(1+c*x)**3;
+    if(v<=0)continue;
+    const accept=random();
+    if(accept<1-.0331*x**4||Math.log(accept)<.5*x*x+d*(1-v+Math.log(v)))return d*v;
+  }
+}
+
+function expand(position,{policy,value},noise,random){
+  if(!Array.isArray(policy)||policy.length!==position.board.length+1||!Number.isFinite(value)||Math.abs(value)>1.00001)
+    throw Error('Invalid policy/value from model.');
+  const {legal}=position,n=legal.length;
+  const priors=legal.map(move=>policy[move===-1?position.board.length:move]);
+  if(priors.some(p=>!Number.isFinite(p)||p<0))throw Error('Invalid legal-move prior.');
+  const total=priors.reduce((a,b)=>a+b,0);
+  const dirichlet=noise?legal.map(()=>gamma(10/n,random)):null;
+  const norm=dirichlet?.reduce((a,b)=>a+b,0);
+  const edges=legal.map((move,i)=>{
+    // The uniform mixture gives every legal point some probability even if a
+    // model trained on a different graph numerically underflows on that move.
+    let prior=total ? .98*priors[i]/total+.02/n : 1/n;
+    if(noise)prior=.75*prior+.25*dirichlet[i]/norm;
+    return {move,prior,visits:0,total:0,child:null};
+  });
+  return {edges,value,visits:0};
+}
+
+function selectEdge(node,random){
+  const coeff=1.5*Math.sqrt(1+node.visits);
+  let best=-Infinity,winner=null,ties=0;
+  for(const edge of node.edges){
+    const q=edge.visits?edge.total/edge.visits:node.value;
+    const priority=q+coeff*edge.prior/(1+edge.visits);
+    if(priority>best){best=priority;winner=edge;ties=1;}
+    else if(priority===best&&random()<1/++ties)winner=edge;
+  }
+  return winner;
+}
+
+function pickMove(visits,random,temperature=1){
+  const positive=visits.filter(([,n])=>n>0);
+  if(!positive.length)throw Error('No visited legal moves.');
+  const max=Math.max(...positive.map(([,n])=>n));
+  if(temperature===0){
+    const options=positive.filter(([,n])=>n===max);
+    return options[Math.floor(random()*options.length)][0];
+  }
+  if(!(temperature>0))throw Error('Invalid move temperature.');
+  const weights=positive.map(([,n])=>(n/max)**(1/temperature));
+  let ticket=random()*weights.reduce((a,b)=>a+b);
+  for(let i=0;i<weights.length;i++){ticket-=weights[i];if(ticket<=0)return positive[i][0];}
+  return positive.at(-1)[0];
+}
+
+// value and edge.total use the side-to-play and the parent perspective,
+// respectively. A resume changes neither the player nor the backup sign.
+async function searchPosition({graph,history,evaluate,visits,random=seeded(67),noise=false}){
+  if(!Number.isInteger(visits)||visits<1)throw Error('visits must be a positive integer.');
+  const position=encodePosition(graph,history);
+  const root=expand(position,await evaluate(position),noise,random);
+  for(let i=0;i<visits;i++){
+    const stack=history.slice(),path=[];
+    let node=root,value;
+    for(;;){
+      const edge=selectEdge(node,random);
+      path.push([node,edge]);
+      const next=graph.rules.advance(stack,edge.move);
+      if(typeof next==='string')throw Error('Search disagrees with the referee: '+next);
+      stack.push(next);
+      if(next.passes===2){
+        const {labels}=adjudicate(graph,stack);
+        if(labels){
+          value=labels.winner===0?0:labels.winner===next.turn?1:-1;
+          break;
+        }
+        // A disputed double pass cannot yield a terminal reward.
+        stack.push(graph.rules.advance(stack,-2));
+      }
+      if(!edge.child){
+        const childPosition=encodePosition(graph,stack);
+        edge.child=expand(childPosition,await evaluate(childPosition),false,random);
+        value=edge.child.value;break;
+      }
+      node=edge.child;
+    }
+    for(let j=path.length-1;j>=0;j--){
+      const [parent,edge]=path[j];
+      value=-value;parent.visits++;edge.visits++;edge.total+=value;
+    }
+  }
+  return {position,visits:root.edges.map(e=>[e.move,e.visits]),rootValue:root.value};
+}
+
+return {chainLiberties,searchPosition,pickMove};
+})();
+const module_cube_model_version=(()=>{
+const cubeModel={version:'cube 4.2',steps:992,asset:'cube-4.2.js',
+  checkpointSha256:'5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73'};
+
+return {cubeModel};
+})();
+const module_cube_network=(()=>{
+const {cubeModel}=module_cube_model_version;
+const {chainLiberties}=module_search;
+
+// Match the 44 input features and saved Laplacian basis of training/model.py.
+// Only the policy and value heads are needed for PUCT.
+async function createCubeNetwork(asset,graph){
+  if(asset.version!==cubeModel.version||asset.checkpointSha256!==cubeModel.checkpointSha256||asset.steps!==cubeModel.steps||graph.points.length!==98)
+    throw Error('模型版本或棋盘不匹配');
+  const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const {instance}=await WebAssembly.instantiate(decode(asset.kernel));
+  const {memory,linear}=instance.exports;
+  const weights=decode(asset.weights),offset=asset.offsets,n=98,h=96;
+  const needed=weights.length+4*n*(44+2*h+4*h+2*h);
+  if(memory.buffer.byteLength<needed)memory.grow(Math.ceil((needed-memory.buffer.byteLength)/65536));
+  new Uint8Array(memory.buffer).set(weights);
+  const mem=new Float32Array(memory.buffer);
+  let next=weights.length/4;
+  function reserve(length){
+    const view=mem.subarray(next,next+length);next+=length;return view;
+  }
+  const x=reserve(n*44),hidden=reserve(n*h),delta=reserve(n*h),z=reserve(n*4*h),wide=reserve(n*2*h);
+  const pool=new Float32Array(h);
+  const neighbors=graph.neighbors.map(a=>[...a].sort((a,b)=>a-b));
+  function dense(name,input,output,rows,ins,outs){
+    linear(input.byteOffset,offset[name+'.weight']*4,offset[name+'.bias']*4,output.byteOffset,rows,ins,outs);
+  }
+  function relu(a){for(let i=0;i<a.length;i++)if(a[i]<0)a[i]=0;}
+  function norm(a,width,name){
+    const w=offset[name+'.weight'],b=offset[name+'.bias'];
+    for(let row=0;row<a.length;row+=width){
+      let sum=0,ss=0;
+      for(let j=0;j<width;j++){const v=a[row+j];sum+=v;ss+=v*v;}
+      const mean=sum/width,scale=1/Math.sqrt(Math.max(0,ss/width-mean*mean)+1e-5);
+      for(let j=0;j<width;j++)a[row+j]=(a[row+j]-mean)*scale*mem[w+j]+mem[b+j];
+    }
+  }
+  function meanPool(){
+    pool.fill(0);
+    for(let i=0;i<n;i++)for(let j=0;j<h;j++)pool[j]+=hidden[i*h+j];
+    for(let j=0;j<h;j++)pool[j]/=n;
+  }
+  function scalar(name,values){
+    const w=offset[name+'.weight'];let v=mem[offset[name+'.bias']];
+    for(let j=0;j<h;j++)v+=values[j]*mem[w+j];
+    return v;
+  }
+  return pos=>{
+    x.fill(0);
+    const liberties=chainLiberties(graph,pos.board);
+    for(let i=0;i<n;i++){
+      const k=i*44,color=pos.board[i];
+      x[k+(color===pos.turn?0:color?1:2)]=1;
+      if(color)x[k+3+Math.min(5,liberties[i]-1)]=1;
+      x[k+15+neighbors[i].length-3]=1;
+      x.set(mem.subarray(offset.pe+i*16,offset.pe+i*16+16),k+23);
+      x[k+39]=.5;x[k+40]=pos.ply/n;x[k+41]=pos.turn===1?1:-1;
+      x[k+42]=pos.passes;x[k+43]=Number(pos.ko===i);
+    }
+    pos.recent.forEach((p,j)=>{if(p>=0)x[p*44+9+j]=1;});
+    for(const p of pos.legal)if(p>=0)x[p*44+14]=1;
+    dense('input.0',x,delta,n,44,h);relu(delta);
+    dense('input.2',delta,hidden,n,h,h);
+    for(let block=0;block<8;block++){
+      meanPool();
+      for(let i=0;i<n;i++){
+        const start=i*h*4,adj=neighbors[i];
+        z.set(hidden.subarray(i*h,(i+1)*h),start);
+        z.set(pool,start+3*h);
+        for(let j=0;j<h;j++){
+          let sum=0,max=-Infinity;
+          for(const p of adj){const v=hidden[p*h+j];sum+=v;max=Math.max(max,v);}
+          z[start+h+j]=sum/adj.length;z[start+2*h+j]=max;
+        }
+      }
+      const prefix='blocks.'+block;
+      norm(z,4*h,prefix+'.norm');
+      dense(prefix+'.mlp.0',z,wide,n,4*h,2*h);relu(wide);
+      dense(prefix+'.mlp.2',wide,delta,n,2*h,h);
+      for(let i=0;i<hidden.length;i++)hidden[i]+=delta[i];
+    }
+    norm(hidden,h,'final_norm');meanPool();
+    const logits=pos.legal.map(p=>p<0?scalar('pass_head',pool):scalar('policy_node',hidden.subarray(p*h,(p+1)*h)));
+    const max=Math.max(...logits),exp=logits.map(v=>Math.exp(v-max)),sum=exp.reduce((a,b)=>a+b,0);
+    const policy=Array(n+1).fill(0);
+    pos.legal.forEach((p,j)=>{policy[p<0?n:p]=exp[j]/sum;});
+    delta.set(pool);
+    const valueHidden=wide.subarray(0,h);
+    dense('value_head.0',delta,valueHidden,1,h,h);relu(valueHidden);
+    return {policy,value:Math.tanh(scalar('value_head.2',valueHidden))};
+  };
+}
+
+return {createCubeNetwork};
+})();
+const module_cube_worker=(()=>{
+const {cubeBoard}=module_practice_boards;
+const {searchPosition,pickMove}=module_search;
+const {createCubeNetwork}=module_cube_network;
+
+self.onmessage=async({data})=>{
+  try{
+    const graph=cubeBoard(5),history=[graph.rules.fresh()];
+    for(const move of data.moves){
+      const next=graph.rules.advance(history,move);
+      if(typeof next==='string')throw Error(next);
+      history.push(next);
+    }
+    const evaluate=await createCubeNetwork(data.asset,graph);
+    const result=await searchPosition({graph,history,evaluate,visits:96});
+    self.postMessage({move:pickMove(result.visits,Math.random,0)});
+  }catch(error){self.postMessage({error:error.message});}
+};
+
+return {};
+})();</script>
 <script>
 (()=>{
 const module_rules=(()=>{
@@ -2261,8 +3199,45 @@ function reportRound(records){
 
 return {newRecord,replay,readFight,adjudicate,validateSetup};
 })();
+const module_cube_model_version=(()=>{
+const cubeModel={version:'cube 4.2',steps:992,asset:'cube-4.2.js',
+  checkpointSha256:'5aa1e8fd9aa3f9cba6c08bb8aba95158225668b0b27826ed813f921d8933cc73'};
+
+return {cubeModel};
+})();
+const module_cube_opponent=(()=>{
+const {cubeModel}=module_cube_model_version;
+
+let loading;
+function loadCubeWeights(){
+  if(loading)return loading;
+  const script=document.createElement('script');
+  const bundled=document.getElementById('cube-worker-source');
+  script.src=(bundled?'./assets/':'../assets/')+cubeModel.asset;
+  loading=new Promise((resolve,reject)=>{
+    script.onload=()=>{
+      const asset=globalThis.topogoCubeWeights;
+      if(asset?.version===cubeModel.version&&asset.checkpointSha256===cubeModel.checkpointSha256&&asset.steps===cubeModel.steps)resolve(asset);
+      else reject(Error('下载的模型版本不匹配'));
+    };
+    script.onerror=()=>reject(Error('未能读取模型权重文件'));
+    document.head.append(script);
+  }).catch(error=>{loading=null;throw error;}).finally(()=>script.remove());
+  return loading;
+}
+function cubeWorker(){
+  const inline=document.getElementById('cube-worker-source');
+  if(!inline)return new Worker('./cube-worker.mjs',{type:'module'});
+  const url=URL.createObjectURL(new Blob([inline.textContent],{type:'text/javascript'}));
+  try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
+}
+
+return {loadCubeWeights,cubeWorker};
+})();
 const module_torus=(()=>{
-const {boards}=module_practice_boards;
+const {boards,cubeBoard}=module_practice_boards;
+const {cubeModel}=module_cube_model_version;
+const {loadCubeWeights,cubeWorker}=module_cube_opponent;
 const {makeModel}=module_torus_model;
 const {makeMap}=module_torus_map;
 const {searchGoMove}=module_go_search;
@@ -2275,6 +3250,8 @@ const board=$('board'), sessions=new Map(), shapes=new Map();
 let topology,points,rules,coordinate,model,flat,map,history,dead,finished,mode;
 let game,storageKey,preferredGame='go',preferredBand='mobius';
 let computer=0,aiTask=null;
+const playBoards={...boards,cube5:cubeBoard(5)};
+let boardKey,cubeSide=2,cubeError='';
 let goTime=1500;
 const preferredComputer={go:0,gomoku:0};
 const computerPreferenceKey=game=>game==='go'?'topology.practice.computer':'topology.practice.gomoku.computer';
@@ -2298,6 +3275,23 @@ function startComputer(){
     if(aiTask!==task)return;
     cancelComputer();
     play(move,true);
+  }
+  if(boardKey==='cube5'){
+    cubeError='';
+    function fail(reason){
+      if(aiTask!==task)return;
+      cancelComputer();cubeError=cubeModel.version+' 无法行棋：'+reason;render();
+    }
+    message='正在加载 '+cubeModel.version+'…';render();
+    loadCubeWeights().then(asset=>{
+      if(aiTask!==task)return;
+      task.worker=cubeWorker();
+      task.worker.onmessage=({data})=>data.error?fail(data.error):finish(data.move);
+      task.worker.onerror=e=>fail(e.message||'浏览器未能运行模型');
+      task.worker.postMessage({asset,moves:history.slice(1).map(s=>s.last)});
+      message='';render();
+    }).catch(error=>fail(error.message));
+    return;
   }
   function fallback(){
     if(aiTask!==task)return;
@@ -2338,7 +3332,7 @@ function restore(){
   if(!data){
     try{
       data=JSON.parse(localStorage.getItem(storageKey));
-      if(!data&&!computer&&game==='go'&&topology.id==='cube'){
+      if(!data&&!computer&&game==='go'&&boardKey==='cube'){
         const old=JSON.parse(localStorage.getItem('cube.practice'))?.privateContent;
         if(old)data={moves:old.moves?.empty,...old.adjudication?.empty,yaw:old.yaw,tilt:old.tilt};
       }
@@ -2375,17 +3369,19 @@ function restore(){
   }
 }
 function selectBoard(id){
-  if(!Object.hasOwn(boards,id))return;
-  const nextGame=boards[id].gomoku?preferredGame:'go';
-  const nextComputer=preferredComputer[nextGame];
-  if(topology?.id===id&&game===nextGame&&computer===nextComputer)return;
+  if(!Object.hasOwn(playBoards,id))return;
+  const nextGame=playBoards[id].gomoku?preferredGame:'go';
+  const smallCube=id==='cube5';
+  const nextComputer=smallCube?cubeSide:preferredComputer[nextGame];
+  if(boardKey===id&&game===nextGame&&computer===nextComputer)return;
   cancelComputer();
   if(topology)persist();
-  topology=boards[id];game=nextGame;computer=nextComputer;
+  boardKey=id;topology=playBoards[id];game=nextGame;computer=nextComputer;cubeError='';
   ({points,coordinate}=topology);
   const gomoku=game==='gomoku';
   storageKey=topology.storageKey+(gomoku?'.gomoku.v1':'');
   if(computer)storageKey+='.ai.'+(computer===1?'black':'white');
+  if(smallCube&&computer)storageKey+='.'+cubeModel.version.replace(' ','-');
   rules=gomoku?topology.gomoku:topology.rules;
   if(!shapes.has(id))shapes.set(id,makeModel(board,topology));
   model=shapes.get(id);model.reset();flat=makeMap(board,false,topology);map=makeMap($('map'),true,topology);
@@ -2393,6 +3389,12 @@ function selectBoard(id){
   restore();
   $('title').textContent=gomoku?topology.title.replace('围棋','五子棋'):topology.title;
   $('symbol').textContent=topology.symbol;
+  $('cube-controls').hidden=topology.id!=='cube';
+  $('cube-version').textContent=cubeModel.version;
+  $('cube-sides').hidden=!smallCube;$('cube-challenge').hidden=smallCube;
+  for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(btn.dataset.size===id));
+  for(const btn of document.querySelectorAll('[data-side]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.side)===computer));
+  $('opponent-control').hidden=smallCube;
   document.title=$('title').textContent+' · 拓扑棋室';
   const isBand=id==='mobius'||Boolean(topology.paperFaces);
   $('band-mode').hidden=!isBand;
@@ -2404,7 +3406,7 @@ function selectBoard(id){
   for(const btn of document.querySelectorAll('[data-game]'))btn.setAttribute('aria-pressed',String(btn.dataset.game===game));
   $('go-rules').hidden=gomoku;$('gomoku-rules').hidden=!gomoku;
   $('opponent').value=String(computer);
-  $('go-time-control').hidden=gomoku||!computer;
+  $('go-time-control').hidden=smallCube||gomoku||!computer;
   $('go-time').value=String(goTime);
   $('mode-name').textContent=computer?'人机对弈':'单人练习';
   if(gomoku)$('line-rule').textContent={
@@ -2417,10 +3419,10 @@ function selectBoard(id){
   }[id];
   $('dimensions').textContent=topology.size;$('mini-coord').textContent=points.length+' 点';
   $('topology-note').textContent=topology.note;$('board-rules').textContent=topology.description;
-  $('flat').textContent=id==='projective'?'圆盘视图':id==='sphere'?'分区视图':id==='cube'?'分面视图':'展开视图';
+  $('flat').textContent=id==='projective'?'圆盘视图':id==='sphere'?'分区视图':topology.id==='cube'?'分面视图':'展开视图';
   const mapLabel='打开'+$('flat').textContent;
   $('open-map').title=mapLabel;$('open-map').setAttribute('aria-label',mapLabel);
-  for(const btn of document.querySelectorAll('[data-board]'))btn.setAttribute('aria-pressed',String(btn.dataset.board===(isBand?'mobius':id)));
+  for(const btn of document.querySelectorAll('[data-board]'))btn.setAttribute('aria-pressed',String(btn.dataset.board===(isBand?'mobius':topology.id)));
   try{
     localStorage.setItem('topology.practice.active',id);
     if(isBand)localStorage.setItem('topology.practice.mobiusMode',id);
@@ -2453,6 +3455,8 @@ function render(){
   $('gestures').textContent=mode==='flat'?(topology.flatNote??topology.note):'拖动旋转 · 滚轮缩放 · 轻点落子';
   const color=s.turn===1?'黑':'白';
   $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
+  if(cubeError&&computerTurn())$('turn').textContent='等待重试';
+  $('retry-model').hidden=!cubeError||!computerTurn();
   const stoneSide=gomoku&&finished?3-s.turn:s.turn;
   $('turn-stone').className='stone '+(stoneSide===1?'black':'white');
   $('turn-stone').hidden=s.result==='和棋';
@@ -2478,7 +3482,7 @@ function render(){
   if(counting)text=finished?'本局已结束，可在平面图查看围空。':'点棋块标记死子，再点可取消。';
   if(gomoku)text=finished?(s.winningPoints.length?'金圈标出获胜连线。':'棋盘已满。'):'黑白交替落子，横、竖或斜向连成五颗即胜。';
   if(computerTurn())text='电脑正在选点，你可以旋转棋盘或切换视图。';
-  $('message').textContent=(message||text)+(saveFailed?' 浏览器未能保存本局。':'');
+  $('message').textContent=((computerTurn()&&cubeError)||message||text)+(saveFailed?' 浏览器未能保存本局。':'');
   repaint();
 }
 function changeView(view){
@@ -2537,6 +3541,7 @@ $('export').onclick=()=>{
   if(game==='gomoku')Object.assign(data,{variant:'freestyle',result:current().result,winningPoints:current().winningPoints.map(j=>points[j])});
   else Object.assign(data,{blackKomiStones:3.75,dead:[...dead].map(j=>points[j]),confirmed:finished?3:0,result:finished?score.result:null,variations:[]});
   if(computer)data.computerColor=computer===1?'black':'white';
+  if(computer&&boardKey==='cube5')data.computerModel={version:cubeModel.version,steps:cubeModel.steps,checkpointSha256:cubeModel.checkpointSha256,visits:96};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download=$('title').textContent+'-'+$('mode-name').textContent+'.json';a.click();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
@@ -2549,11 +3554,21 @@ function focusBoard(on){
 }
 $('focus').onclick=()=>focusBoard(!document.body.classList.contains('focused'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('focused'))focusBoard(false);});
-for(const btn of document.querySelectorAll('[data-board],[data-band-mode]'))btn.onclick=()=>{
-  const id=btn.dataset.bandMode??(btn.dataset.board==='mobius'?preferredBand:btn.dataset.board);
+function navigate(id){
   selectBoard(id);
   try{window.history.replaceState(null,'','#'+id);}catch{}
+}
+for(const btn of document.querySelectorAll('[data-board],[data-band-mode],[data-size]'))btn.onclick=()=>{
+  navigate(btn.dataset.size??btn.dataset.bandMode??(btn.dataset.board==='mobius'?preferredBand:btn.dataset.board));
 };
+function selectCubeSide(side){
+  cubeSide=side;
+  try{localStorage.setItem('topology.practice.cube5.side',String(side));}catch{}
+  navigate('cube5');
+}
+$('cube-challenge').onclick=()=>selectCubeSide(cubeSide||2);
+for(const btn of document.querySelectorAll('[data-side]'))btn.onclick=()=>selectCubeSide(Number(btn.dataset.side));
+$('retry-model').onclick=startComputer;
 for(const btn of document.querySelectorAll('[data-game]'))btn.onclick=()=>{
   preferredGame=btn.dataset.game;
   try{localStorage.setItem('topology.practice.game',preferredGame);}catch{}
@@ -2630,18 +3645,20 @@ board.onkeydown=e=>{
 };
 const initialBoard=()=>{
   const hash=location.hash.slice(1);
-  if(Object.hasOwn(boards,hash))return hash;
+  if(Object.hasOwn(playBoards,hash))return hash;
   if(location.pathname.endsWith('/torus')||location.pathname.endsWith('/torus-go.html'))return 'torus';
   if(location.pathname.endsWith('/mobius'))return preferredBand;
   if(location.pathname.endsWith('/mobius-single'))return 'mobius-single';
   if(location.pathname.endsWith('/sphere'))return 'sphere';
   if(location.pathname.endsWith('/klein'))return 'klein';
   if(location.pathname.endsWith('/projective'))return 'projective';
-  try{const last=localStorage.getItem('topology.practice.active');if(Object.hasOwn(boards,last))return last;}catch{}
+  try{const last=localStorage.getItem('topology.practice.active');if(Object.hasOwn(playBoards,last))return last;}catch{}
   return 'mobius';
 };
 window.addEventListener('hashchange',()=>selectBoard(initialBoard()));
 try{
+  const side=localStorage.getItem('topology.practice.cube5.side');
+  if(['0','1','2'].includes(side))cubeSide=Number(side);
   const savedTime=Number(localStorage.getItem('topology.practice.go.time'));
   if([500,1500,4000].includes(savedTime))goTime=savedTime;
   for(const kind of ['go','gomoku']){

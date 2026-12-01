@@ -13,9 +13,7 @@ export function seeded(seed){
 // For an empty point, placing a stone is non-suicidal iff it touches an empty
 // point, connects to a chain with other liberties, or captures an enemy chain.
 // Verify the sole possible simple-ko recapture through the webpage referee.
-export function encodePosition(graph,history){
-  const state=history.at(-1), {board,turn,passes}=state;
-  if(passes===2)throw Error('Requesting a policy for a stopped game.');
+export function chainLiberties(graph,board){
   const seen=new Uint8Array(board.length),libs=new Uint16Array(board.length);
   for(let p=0;p<board.length;p++){
     if(!board[p]||seen[p])continue;
@@ -27,6 +25,13 @@ export function encodePosition(graph,history){
     }
     for(const stone of stones)libs[stone]=liberties.size;
   }
+  return libs;
+}
+
+export function encodePosition(graph,history){
+  const state=history.at(-1), {board,turn,passes}=state;
+  if(passes===2)throw Error('Requesting a policy for a stopped game.');
+  const libs=chainLiberties(graph,board);
   let ko=-1;
   if(state.taken===1&&history.length>=2){
     const p=history.at(-2).board.findIndex((v,j)=>v&&!board[j]);

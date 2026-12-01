@@ -1,0 +1,38 @@
+;; Matrix product for one float32 dense layer, computing 16 outputs per tile.
+;; Weights are packed in [output tile, input channel, 16] order.
+(module
+  (memory (export "memory") 64)
+  (func (export "linear") (param $x i32) (param $w i32) (param $b i32) (param $y i32)
+        (param $rows i32) (param $inputs i32) (param $outputs i32)
+    (local $row i32) (local $col i32) (local $k i32)
+    (local $xp i32) (local $wp i32) (local $bp i32) (local $yp i32)
+    (local $v v128) (local $a v128) (local $c v128) (local $d v128) (local $e v128)
+    (loop $rowLoop
+      (local.set $col (i32.const 0))
+      (local.set $wp (local.get $w))
+      (loop $tile
+        (local.set $bp (i32.add (local.get $b) (i32.shl (local.get $col) (i32.const 2))))
+        (local.set $a (v128.load (local.get $bp)))
+        (local.set $c (v128.load offset=16 (local.get $bp)))
+        (local.set $d (v128.load offset=32 (local.get $bp)))
+        (local.set $e (v128.load offset=48 (local.get $bp)))
+        (local.set $xp (local.get $x))
+        (local.set $k (i32.const 0))
+        (loop $dot
+          (local.set $v (v128.load32_splat (local.get $xp)))
+          (local.set $a (f32x4.add (local.get $a) (f32x4.mul (local.get $v) (v128.load (local.get $wp)))))
+          (local.set $c (f32x4.add (local.get $c) (f32x4.mul (local.get $v) (v128.load offset=16 (local.get $wp)))))
+          (local.set $d (f32x4.add (local.get $d) (f32x4.mul (local.get $v) (v128.load offset=32 (local.get $wp)))))
+          (local.set $e (f32x4.add (local.get $e) (f32x4.mul (local.get $v) (v128.load offset=48 (local.get $wp)))))
+          (local.set $wp (i32.add (local.get $wp) (i32.const 64)))
+          (local.set $xp (i32.add (local.get $xp) (i32.const 4)))
+          (br_if $dot (i32.lt_u (local.tee $k (i32.add (local.get $k) (i32.const 1))) (local.get $inputs))))
+        (local.set $yp (i32.add (local.get $y) (i32.shl (local.get $col) (i32.const 2))))
+        (v128.store (local.get $yp) (local.get $a))
+        (v128.store offset=16 (local.get $yp) (local.get $c))
+        (v128.store offset=32 (local.get $yp) (local.get $d))
+        (v128.store offset=48 (local.get $yp) (local.get $e))
+        (br_if $tile (i32.lt_u (local.tee $col (i32.add (local.get $col) (i32.const 16))) (local.get $outputs))))
+      (local.set $x (i32.add (local.get $x) (i32.shl (local.get $inputs) (i32.const 2))))
+      (local.set $y (i32.add (local.get $y) (i32.shl (local.get $outputs) (i32.const 2))))
+      (br_if $rowLoop (i32.lt_u (local.tee $row (i32.add (local.get $row) (i32.const 1))) (local.get $rows))))))

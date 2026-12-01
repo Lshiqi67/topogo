@@ -45,3 +45,13 @@ node training/audit.mjs training-runs/m2-pilot/round2-games 8
 python training/train.py --koala ../cube-room/outputs/koala-m1 --checkpoint training-runs/m2-pilot/koala.pt --data training-runs/m2-pilot/koala-games/samples.jsonl training-runs/m2-pilot/round2-games/samples.jsonl --out training-runs/m2-pilot/round2.pt --steps 160 --batch-size 32 --lr 0.00015 --device cuda
 node training/evaluate.mjs --koala ../cube-room/outputs/koala-m1 --baseline training-runs/m2-pilot/koala.pt --checkpoint training-runs/m2-pilot/round2.pt --visits 32 --device cuda --out training-runs/m2-pilot/round2-evaluation.json
 ```
+
+## 六面 5 × 5 的浏览器权重
+
+网页模型 **cube 4.2** 使用 M2 第四轮第二批的第 992 步检查点。导出器保留策略头、价值头和训练时的图位置编码，以 float32 保存参数。重新导出需要 PyTorch、NumPy 和 wasmtime。在仓库根目录运行以下命令。
+
+```sh
+python training/export-web.py training-runs/m2-round4/batch2.pt assets/cube-4.2.js --version "cube 4.2"
+node scripts/build.mjs
+node --test tests/cube-network.test.mjs
+```

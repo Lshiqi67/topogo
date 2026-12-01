@@ -9,25 +9,36 @@ export async function practicePage(training=false){
     ['rules','points,faces,neighbors,createCubeGrid,createGoRules,fresh,advance,group,countArea'],['torus-game','points,neighbors,pointId,columns,rows,letters,rules,coordinate'],
     ['sphere-game','sphere'],['projective-game','projective'],['gomoku','createGomokuRules'],['practice-boards','boards,cubeBoard'],['practice-geometry','mesh,boardShape'],['torus-model','makeModel'],['projective-map','makeProjectiveMap'],['torus-map','makeMap']
   ];
+  const workerModules=modules.slice(0,6);
   const entry=training?'training-ui':'torus';
   modules.push(['training-referee','newRecord,replay,readFight,adjudicate,validateSetup']);
   if(training)modules.push(['training-problems','problems']);
-  else modules.splice(1,0,['go-ai','chooseGoMove,rankGoMoves'],['go-search','searchGoMove'],['gomoku-ai','chooseGomokuMove'],['ai-worker','createComputerWorker']);
-  modules.push([entry,'']);
-  const scripts=[];
-  const symbol=name=>'module_'+name.replaceAll('-','_');
-  for(const [name,exports] of modules){
-    const source=(await read(name+'.mjs'))
-      .replace(/^import \* as (\w+) from '\.\/([\w-]+)\.mjs';/gm,(_,name,dep)=>'const '+name+'='+symbol(dep)+';')
-      .replace(/^import \{([^}]+)\} from '\.\/([\w-]+)\.mjs';/gm,(_,names,dep)=>'const {'+names+'}='+symbol(dep)+';')
-      .replace(/^export \{.*\};$/gm,'').replace(/^export (?=(?:function|const) )/gm,'');
-    scripts.push('const '+symbol(name)+'=(()=>{\n'+source+'\nreturn {'+exports+'};\n})();');
+  else{
+    modules.splice(1,0,['go-ai','chooseGoMove,rankGoMoves'],['go-search','searchGoMove'],['gomoku-ai','chooseGomokuMove'],['ai-worker','createComputerWorker']);
+    modules.push(['cube-model-version','cubeModel'],['cube-opponent','loadCubeWeights,cubeWorker']);
   }
+  modules.push([entry,'']);
+  const script=await bundle(modules);
+  const worker=training?'':await bundle([...workerModules,['training-referee','adjudicate'],['search','chainLiberties,searchPosition,pickMove'],
+    ['cube-model-version','cubeModel'],['cube-network','createCubeNetwork'],['cube-worker','']]);
   const css=await read('torus.css');
   const trainingCss=training?await read('training.css'):'';
   return (await read(training?'training.html':'torus.html')).replace('<link rel="stylesheet" href="./torus.css">',()=>'<style>'+css+'</style>')
     .replace('<link rel="stylesheet" href="./training.css">',()=>'<style>'+trainingCss+'</style>')
-    .replace('<script type="module" src="./'+entry+'.mjs"></script>',()=>'<script>\n(()=>{\n'+scripts.join('\n')+'\n})();\n</script>');
+    .replace('<!-- cube worker -->',()=>'<script type="text/plain" id="cube-worker-source">'+worker+'</script>')
+    .replace('<script type="module" src="./'+entry+'.mjs"></script>',()=>'<script>\n(()=>{\n'+script+'\n})();\n</script>');
+}
+async function bundle(modules){
+  const scripts=[];
+  const symbol=name=>'module_'+name.replaceAll('-','_');
+  for(const [name,exports] of modules){
+    const source=(await read((name==='search'?'../training/':'')+name+'.mjs'))
+      .replace(/^import \* as (\w+) from '\.\/([\w-]+)\.mjs';/gm,(_,name,dep)=>'const '+name+'='+symbol(dep)+';')
+      .replace(/^import \{([^}]+)\} from '(?:\.\/|\.\.\/(?:src|training)\/)([\w-]+)\.mjs';/gm,(_,names,dep)=>'const {'+names+'}='+symbol(dep)+';')
+      .replace(/^export \{.*\};$/gm,'').replace(/^export (?=(?:async function|function|const) )/gm,'');
+    scripts.push('const '+symbol(name)+'=(()=>{\n'+source+'\nreturn {'+exports+'};\n})();');
+  }
+  return scripts.join('\n');
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
   for(const file of ['index.html','training.html']){

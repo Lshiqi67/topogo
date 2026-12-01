@@ -2,6 +2,8 @@
 
 **[在线试玩](https://lshiqi67.github.io/topogo/)** · [莫比乌斯带](https://lshiqi67.github.io/topogo/#mobius) · [克莱因瓶](https://lshiqi67.github.io/topogo/#klein) · [实射影平面](https://lshiqi67.github.io/topogo/#projective)
 
+**[六面 5 × 5 · 与 cube 4.2 对弈](https://lshiqi67.github.io/topogo/#cube5)**。全盘 98 个交点，可选「我执黑」或「我执白」。模型版本 **cube 4.2** 对应第四轮第二批、第 992 步的权重。浏览器在后台运行 WebAssembly SIMD 和每手 96 次 PUCT 搜索，首次轮到电脑时读取约 4.1 MB 的权重文件。离线使用时将 `assets/cube-4.2.js` 和 `index.html` 一起保留在原有目录结构中。导出的人机棋谱记录模型版本、权重校验值和电脑执色。[训练与实战评测](experiments/m2-round4.md)
+
 **[六面训练棋盘](https://lshiqi67.github.io/topogo/training.html)** 提供每面 5、7、9 路的立体与分面视图。打开「围空取舍」，载入参考变化，分别回放先封口和先提子的结果。也可以导入自对弈棋谱，检查每一手和终局归属。[M1 裁判、题库和基线实测](experiments/m1.md)
 
 如果棋盘的两端扭转半圈后接在一起，一颗白子的最后一口气会在哪里？在浏览器里旋转棋盘、切换到展开视图，分别执黑白落子，就能看到答案。
