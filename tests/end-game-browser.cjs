@@ -22,18 +22,25 @@ async function checkEnded(page){
   assert.ok(!await page.isVisible('#end-game'));
   assert.ok(await page.isEnabled('#export'));
 }
+async function checkFresh(page){
+  assert.match(await page.textContent('#move'),/^已行 0 手/);
+  assert.ok(await page.isVisible('#end-game'));
+  assert.ok(await page.isDisabled('#export'));
+}
 
 (async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true});
   try{
     const page=await browser.newPage({offline:!process.env.TOPOGO_URL});
-    const errors=[];
+    const errors=[],downloads=[];
     page.on('pageerror',e=>errors.push(e.message));
+    page.on('download',d=>downloads.push(d));
 
     // Exercise the actual control on each topology and on each supported game.
     for(const key of ['cube5','cube','torus','mobius','mobius-single','klein','projective','sphere']){
       await page.goto(url+'#'+key);
       if(key==='cube5')await page.click('[data-side="0"]');
+      assert.equal(await page.isVisible('#training-link'),key==='cube'||key==='cube5');
       const games=await page.isVisible('#game-switch')?['go','gomoku']:['go'];
       for(const game of games){
         if(games.length>1)await page.click('[data-game="'+game+'"]');
@@ -46,13 +53,15 @@ async function checkEnded(page){
     await page.click('[data-game="go"]');
     await page.click('#new');
     await page.click('#pass');
+    await page.reload();
+    assert.match(await page.textContent('#move'),/^已行 1 手/);
     await answer(page,'#end-game',false);
     assert.ok(await page.isVisible('#end-game'));
     await page.click('#pass');
     assert.equal(await page.textContent('#turn'),'死活确认');
     await answer(page,'#end-game');
-    await page.reload();
     await checkEnded(page);
+    assert.equal(downloads.length,0);
     const stopped=await exported(page);
     assert.deepEqual(stopped.moves,['pass','pass']);
     assert.equal(stopped.endReason,'manual');
@@ -63,25 +72,45 @@ async function checkEnded(page){
     await page.locator('#board').press('Enter');
     assert.match(await page.textContent('#move'),/^已行 2 手/);
 
-    await answer(page,'#new');
+    await page.click('#flat');
+    await page.reload();await checkFresh(page);
+    await page.click('#pass');
+    await answer(page,'#new',false);
+    assert.match(await page.textContent('#move'),/^已行 1 手/);
+    await answer(page,'#new');await checkFresh(page);
+    await page.reload();await checkFresh(page);
+    assert.equal(downloads.length,1);
     await page.click('#pass');await page.click('#pass');await page.click('#finish');
-    await page.reload();
     const scored=await exported(page);
     assert.ok(scored.result);
     assert.equal(scored.confirmed,3);
     assert.equal(scored.endReason,undefined);
     assert.ok(!await page.isVisible('#end-game'));
+    await page.click('[data-board="cube"]');
+    assert.ok(await page.isVisible('#training-link'));
+    await page.click('[data-board="torus"]');
+    assert.ok(!await page.isVisible('#training-link'));
+    await checkFresh(page);
+    await page.reload();await checkFresh(page);
 
     // Restore a legacy finished Gomoku game; its winning line takes precedence.
     await page.click('[data-game="gomoku"]');
     await page.evaluate(()=>localStorage.setItem('torus.practice.24x10.v1.gomoku.v1',
-      JSON.stringify({moves:[0,24,1,48,2,72,3,96,4]})));
+      JSON.stringify({moves:[0,24,1,48,2,72,3,5,4]})));
     await page.reload();
     assert.ok(!await page.isVisible('#end-game'));
     const win=await exported(page);
     assert.equal(win.result,'黑方胜');
     assert.equal(win.winningPoints.length,5);
     assert.equal(win.endReason,undefined);
+    // Replay the actual winning move after undo, then verify restart on reload.
+    await page.click('#undo');
+    await page.click('#flat');
+    await page.locator('#board').press('ArrowLeft');
+    await page.locator('#board').press('Enter');
+    assert.equal(await page.textContent('#turn'),'黑方胜');
+    await page.reload();await checkFresh(page);
+    assert.equal(downloads.length,3);
     await page.selectOption('#opponent','2');
     await answer(page,'#end-game');
     const stoppedGomoku=await exported(page);
@@ -111,11 +140,11 @@ async function checkEnded(page){
     assert.equal(stoppedAi.computerColor,'black');
     assert.equal(stoppedAi.computerModel.version,'cube 4.2');
     assert.equal(stoppedAi.endReason,'manual');
-    await ai.reload();await checkEnded(ai);
+    await ai.reload();await checkFresh(ai);
     await ai.click('[data-side="2"]');
     assert.equal(await ai.textContent('#turn'),'轮到你执黑');
-    await ai.click('[data-side="1"]');await checkEnded(ai);
+    await ai.click('[data-side="1"]');await checkFresh(ai);
     assert.deepEqual(errors,[]);
-    console.log('Manual ending, cancellation, restore/export, new game, AI interruption and normal results passed.');
+    console.log('Passed: draft recovery, explicit export, finished-game cleanup, restart, AI cancellation and cube-only training link.');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -7,9 +7,9 @@
 </head>
 <body class="play-room">
 <header class="mast"><div class="shell mast-inner">
-  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</div>
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.1</small></div>
   <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
-  <a class="training-link" href="./training.html">六面训练棋盘 <span aria-hidden="true">→</span></a>
+  <a id="training-link" class="training-link" href="./training.html" hidden>六面训练棋盘 <span aria-hidden="true">→</span></a>
 </div></header>
 <main class="shell">
   <div class="heading">
@@ -62,7 +62,7 @@
       </section>
     </aside>
   </div>
-  <details><summary>练习规则与操作</summary><p id="board-rules"></p><p>点击交点落子，拖动旋转。滚轮或双指缩放，按住 Shift 拖动或用双指平移。交点遮挡时可切换平面视图，也可按方向键选点、回车落子。</p><div id="go-rules"><p>同色相邻的棋子连成一块。整块无气即被提走，禁止自杀和立即回提单劫。</p><p>双方连续停一手后开始数子。点击棋块标记或取消死子，再确认终局。中国数子法，黑贴 3.75 子，公空均分。</p></div><div id="gomoku-rules" hidden><p>自由五子棋，黑先白后。横、竖或斜向连续五颗及以上同色棋子即胜，满盘仍未连五则和棋。双方均无禁手，棋子落下后留在盘上。</p><p id="line-rule"></p></div><p>当前棋局自动保存在本机浏览器中。</p></details>
+  <details><summary>练习规则与操作</summary><p id="board-rules"></p><p>点击交点落子，拖动旋转。滚轮或双指缩放，按住 Shift 拖动或用双指平移。交点遮挡时可切换平面视图，也可按方向键选点、回车落子。</p><div id="go-rules"><p>同色相邻的棋子连成一块。整块无气即被提走，禁止自杀和立即回提单劫。</p><p>双方连续停一手后开始数子。点击棋块标记或取消死子，再确认终局。中国数子法，黑贴 3.75 子，公空均分。</p></div><div id="gomoku-rules" hidden><p>自由五子棋，黑先白后。横、竖或斜向连续五颗及以上同色棋子即胜，满盘仍未连五则和棋。双方均无禁手，棋子落下后留在盘上。</p><p id="line-rule"></p></div><p>进行中的棋局可在本机续下。结束后如需留存，请在刷新、切换对局或新开一局前点击「导出棋谱」。</p></details>
 </main>
 <!-- cube worker -->
 <script type="module" src="./torus.mjs"></script></body></html>

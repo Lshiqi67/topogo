@@ -175,9 +175,9 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 </head>
 <body class="play-room">
 <header class="mast"><div class="shell mast-inner">
-  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</div>
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.1</small></div>
   <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
-  <a class="training-link" href="./training.html">六面训练棋盘 <span aria-hidden="true">→</span></a>
+  <a id="training-link" class="training-link" href="./training.html" hidden>六面训练棋盘 <span aria-hidden="true">→</span></a>
 </div></header>
 <main class="shell">
   <div class="heading">
@@ -230,7 +230,7 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
       </section>
     </aside>
   </div>
-  <details><summary>练习规则与操作</summary><p id="board-rules"></p><p>点击交点落子，拖动旋转。滚轮或双指缩放，按住 Shift 拖动或用双指平移。交点遮挡时可切换平面视图，也可按方向键选点、回车落子。</p><div id="go-rules"><p>同色相邻的棋子连成一块。整块无气即被提走，禁止自杀和立即回提单劫。</p><p>双方连续停一手后开始数子。点击棋块标记或取消死子，再确认终局。中国数子法，黑贴 3.75 子，公空均分。</p></div><div id="gomoku-rules" hidden><p>自由五子棋，黑先白后。横、竖或斜向连续五颗及以上同色棋子即胜，满盘仍未连五则和棋。双方均无禁手，棋子落下后留在盘上。</p><p id="line-rule"></p></div><p>当前棋局自动保存在本机浏览器中。</p></details>
+  <details><summary>练习规则与操作</summary><p id="board-rules"></p><p>点击交点落子，拖动旋转。滚轮或双指缩放，按住 Shift 拖动或用双指平移。交点遮挡时可切换平面视图，也可按方向键选点、回车落子。</p><div id="go-rules"><p>同色相邻的棋子连成一块。整块无气即被提走，禁止自杀和立即回提单劫。</p><p>双方连续停一手后开始数子。点击棋块标记或取消死子，再确认终局。中国数子法，黑贴 3.75 子，公空均分。</p></div><div id="gomoku-rules" hidden><p>自由五子棋，黑先白后。横、竖或斜向连续五颗及以上同色棋子即胜，满盘仍未连五则和棋。双方均无禁手，棋子落下后留在盘上。</p><p id="line-rule"></p></div><p>进行中的棋局可在本机续下。结束后如需留存，请在刷新、切换对局或新开一局前点击「导出棋谱」。</p></details>
 </main>
 <script type="text/plain" id="cube-worker-source">const module_rules=(()=>{
 function createCubeGrid(size){
@@ -3468,12 +3468,15 @@ function undoIndex(){
 }
 
 function persist(){
-  const data={moves:history.slice(1).map(s=>s.last),mode,camera:{...model.camera}};
-  if(ending==='manual')data.manualEnd=true;
-  if(game==='go'){
-    const finished=ending==='scored';
-    Object.assign(data,{dead:[...dead],finished});
-    if(topology.id==='cube')Object.assign(data,{confirmed:finished?3:0,yaw:model.camera.yaw,tilt:model.camera.tilt});
+  const data={mode,camera:{...model.camera}};
+  // Replace the previous draft on completion or restart. The live history is
+  // still available to export until the player leaves the game.
+  if(!gameOver()&&history.length>1){
+    data.moves=history.slice(1).map(s=>s.last);
+    if(game==='go'){
+      data.dead=[...dead];
+      if(topology.id==='cube')Object.assign(data,{yaw:model.camera.yaw,tilt:model.camera.tilt});
+    }
   }
   sessions.set(storageKey,data);
   try{localStorage.setItem(storageKey,JSON.stringify(data));saveFailed=false;}
@@ -3490,9 +3493,11 @@ function restore(){
       }
     }catch{return;}
   }
-  if(!Array.isArray(data?.moves))return;
+  if(!data)return;
+  const moves=data.moves??[];
+  if(!Array.isArray(moves))return;
   const states=[rules.fresh()];
-  for(const move of data.moves){
+  for(const move of moves){
     if(!Number.isInteger(move)||move< -2||move>=points.length)return;
     const next=rules.advance(states,move);
     if(typeof next==='string')return;
@@ -3543,6 +3548,7 @@ function selectBoard(id){
   $('title').textContent=gomoku?topology.title.replace('围棋','五子棋'):topology.title;
   $('symbol').textContent=topology.symbol;
   $('cube-controls').hidden=topology.id!=='cube';
+  $('training-link').hidden=topology.id!=='cube';
   $('cube-version').textContent=cubeModel.version;
   $('cube-promo-version').textContent=cubeModel.version;
   $('cube-sides').hidden=!smallCube;$('cube-challenge').hidden=smallCube;
@@ -3695,13 +3701,13 @@ $('finish').onclick=()=>{
   ending='scored';message='';hover=-1;persist();render();
 };
 $('end-game').onclick=()=>{
-  if(gameOver()||!confirm('结束本局并保留棋谱？本局将记为手动结束，不判胜负。'))return;
+  if(gameOver()||!confirm('确定结束本局？本局不判胜负，结束后仍可在当前页面导出棋谱。'))return;
   cancelComputer();
   ending='manual';dead.clear();cubeError='';message='';hover=-1;
   persist();render();
 };
 $('new').onclick=()=>{
-  if(history.length>1&&!confirm('重新开局会替换本机保存的这盘棋，确定继续？'))return;
+  if(history.length>1&&!confirm('确定新开一局？如需保留这盘棋，请先取消并选择「导出棋谱」。'))return;
   cancelComputer();history=[rules.fresh()];dead.clear();ending=null;cubeError='';model.reset();changeView('solid');startComputer();
 };
 $('export').onclick=()=>{
