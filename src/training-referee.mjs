@@ -1,6 +1,7 @@
 import {cubeBoard} from './practice-boards.mjs';
 
 export const recordFormat='topogo-cube/1';
+export const refereeVersion=2;
 
 function components(graph,board){
   const at=new Int16Array(board.length).fill(-1), groups=[];
@@ -18,7 +19,7 @@ function components(graph,board){
 }
 
 // Benson's pass-alive test, restricted to entirely empty eye regions.
-function safety(graph,board){
+function legacySafety(graph,board){
   const {at,groups}=components(graph,board), safe=new Set(), vital=new Set();
   for(const color of [1,2]){
     let chains=groups.filter(g=>g.color===color);
@@ -37,6 +38,59 @@ function safety(graph,board){
     }
   }
   return {at,groups,safe,vital};
+}
+
+// Benson regions for one colour include both liberties and opposing stones.
+// A chain can use a region as an eye only if it touches EVERY empty point.
+// Edges are taken from the surface graph, including at seams and corners.
+function eyeRegions(graph,board,color,at){
+  const seen=new Uint8Array(board.length),regions=[];
+  for(let start=0;start<board.length;start++){
+    if(seen[start]||board[start]===color)continue;
+    const cells=[start],border=new Set();
+    let vitalFor=null,interior=0;
+    seen[start]=1;
+    for(const p of cells){
+      const adjacent=new Set();
+      for(const q of graph.neighbors[p]){
+        if(board[q]===color){
+          adjacent.add(at[q]);border.add(at[q]);
+        }else if(!seen[q]){
+          cells.push(q);seen[q]=1;
+        }
+      }
+      if(!adjacent.size)interior++;
+      if(!board[p]){
+        if(vitalFor===null)vitalFor=adjacent;
+        else for(const id of vitalFor)if(!adjacent.has(id))vitalFor.delete(id);
+      }
+    }
+    if(border.size&&vitalFor!==null)regions.push({cells,border,vitalFor,interior});
+  }
+  return regions;
+}
+
+function passAlive(graph,board){
+  const {at,groups}=components(graph,board);
+  const alive=new Uint8Array(board.length),territory=new Uint8Array(board.length);
+  for(const color of [1,2]){
+    const chains=new Set(groups.filter(g=>g.color===color).map(g=>g.id));
+    if(!chains.size)continue;
+    let regions=eyeRegions(graph,board,color,at);
+    for(;;){
+      const eyes=new Uint16Array(groups.length);
+      for(const r of regions)for(const id of r.vitalFor)eyes[id]++;
+      const removed=[...chains].filter(id=>eyes[id]<2);
+      if(!removed.length)break;
+      for(const id of removed)chains.delete(id);
+      regions=regions.filter(r=>[...r.border].every(id=>chains.has(id)));
+    }
+    for(const id of chains)for(const p of groups[id].cells)alive[p]=color;
+    // At most one point cut off from the living boundary leaves no room for
+    // two eyes. Count interior stones as well as interior empty points here.
+    for(const r of regions)if(r.interior<=1)for(const p of r.cells)territory[p]=color;
+  }
+  return {alive,territory,groups};
 }
 
 // A deliberately narrow seki certificate: two whole-board chains with exactly
@@ -68,14 +122,19 @@ function koBlocked(graph,history){
 export function readFight(graph,history,target,{depth=6,nodes=3200}={}){
   const root=history.at(-1),color=root.board[target];
   if(!color)return {status:'unknown',line:[]};
+  if(root.passes===2?terminalKo(graph,history):koBlocked(graph,history))return {status:'ko',line:[]};
+  const proof=passAlive(graph,root.board);
+  if(proof.alive[target])return {status:'alive',line:[]};
+  if(proof.territory[target]===3-color)return {status:'dead',line:[]};
+  if(root.passes===2)history=[...history,graph.rules.advance(history,-2)];
   let remaining=nodes;
-  function solve(stack,left){
+  function solve(stack,left,analysis){
     const s=stack.at(-1);
     if(koBlocked(graph,stack))return {status:'ko',line:[]};
     if(s.board[target]!==color)return {status:'captured',line:[]};
     if(--remaining<0)return {status:'unknown',line:[]};
-    const {safe,groups}=safety(graph,s.board);
-    if(safe.has(target))return {status:'alive',line:[]};
+    const {alive,groups}=analysis??passAlive(graph,s.board);
+    if(alive[target])return {status:'alive',line:[]};
     if(mutualLife(graph,s,groups))return {status:'seki',line:[]};
     if(!left||s.passes===2)return {status:'unknown',line:[]};
     const goal=s.turn===color?'alive':'captured', other=goal==='alive'?'captured':'alive';
@@ -97,30 +156,48 @@ export function readFight(graph,history,target,{depth=6,nodes=3200}={}){
     if(uncertain||ko||!best)return {status:ko?'ko':'unknown',line:[]};
     return {status:other,line:best};
   }
-  return solve(history,depth);
+  return solve(history,depth,proof);
 }
 
-export function adjudicate(graph,history){
-  const last=history.at(-1);
-  if(last.passes!==2)return {status:'playing',labels:null};
+function terminalKo(graph,history){
   let end=history.length-1;
   while(end>0&&history[end].last===-1)end--;
-  if(koBlocked(graph,history.slice(0,end+1)))return {status:'ko',labels:null};
-  const {groups,safe,vital}=safety(graph,last.board);
-  const seki=mutualLife(graph,last,groups);
-  if(!seki&&!groups.every(g=>g.color?safe.has(g.cells[0]):vital.has(g.id))){
-    return {status:'unsettled',labels:null};
+  return koBlocked(graph,history.slice(0,end+1));
+}
+
+export function adjudicate(graph,history,version=refereeVersion){
+  if(version!==1&&version!==refereeVersion)throw Error('未知的训练裁判版本。');
+  const last=history.at(-1);
+  if(last.passes!==2)return {status:'playing',labels:null};
+  if(terminalKo(graph,history))return {status:'ko',labels:null};
+  const dead=[];
+  let seki;
+  if(version===1){
+    const {groups,safe,vital}=legacySafety(graph,last.board);
+    seki=mutualLife(graph,last,groups);
+    if(!seki&&!groups.every(g=>g.color?safe.has(g.cells[0]):vital.has(g.id)))
+      return {status:'unsettled',labels:null};
+  }else{
+    const {alive,territory,groups}=passAlive(graph,last.board);
+    seki=mutualLife(graph,last,groups);
+    if(!seki)for(let p=0;p<last.board.length;p++){
+      if(alive[p])continue;
+      if(!territory[p])return {status:'unsettled',labels:null};
+      if(last.board[p])dead.push(p);
+    }
   }
-  const score=graph.rules.countArea(last.board,[]);
+  const score=graph.rules.countArea(last.board,dead);
   const ownership=Array.from(last.board,(v,i)=>v||score.territory[i]);
+  for(const p of dead)ownership[p]=score.territory[p];
   const marginPoints=ownership.reduce((a,v)=>a+(v===1?1:v===2?-1:0),-7.5);
   if(marginPoints!==score.black-score.white)throw Error('逐点归属与数子不一致。');
   const winner=marginPoints>0?1:marginPoints<0?2:0;
-  return {status:seki?'seki':'settled',labels:{ownership,winner,marginPoints,blackCountingMargin:marginPoints/2}};
+  return {status:seki?'seki':'settled',labels:{ownership,winner,marginPoints,blackCountingMargin:marginPoints/2},
+    ...(dead.length?{dead}: {})};
 }
 
 export function newRecord(size){
-  return {format:recordFormat,size,turn:1,setup:[],moves:[]};
+  return {format:recordFormat,refereeVersion,size,turn:1,setup:[],moves:[]};
 }
 
 export function validateSetup(graph,state){

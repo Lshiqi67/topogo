@@ -34,6 +34,8 @@ python training/pilot.py --koala ../cube-room/outputs/koala-m1 --out training-ru
 
 ## 接续一轮训练
 
+新的自对弈和 MCTS 搜索按裁判 v2 处理双停与已证死子。棋谱中的 `refereeVersion` 指定归档时的裁判，审计旧数据时按其原始版本核对。原始末局可另用 v2 复判。[死活判据、实测和复判命令](../experiments/referee-v2.md)
+
 下面以本机的首轮候选为例，生成新起点，用已保存的模型继续自对弈，再混入上一轮样本训练。新一轮使用独立的工作目录。要保留更多历史，按从旧到新的顺序把各轮的 `samples.jsonl` 传给 `--data`。默认使用最近三轮，同时留出 20% 的抽样概率给更早的轮次。
 
 ```powershell

@@ -10,7 +10,8 @@ export async function practicePage(training=false){
     ['sphere-game','sphere'],['projective-game','projective'],['gomoku','createGomokuRules'],['practice-boards','boards,cubeBoard'],['practice-geometry','mesh,boardShape'],['torus-model','makeModel'],['projective-map','makeProjectiveMap'],['torus-map','makeMap']
   ];
   const entry=training?'training-ui':'torus';
-  if(training)modules.push(['training-referee','newRecord,replay,readFight,adjudicate,validateSetup'],['training-problems','problems']);
+  modules.push(['training-referee','newRecord,replay,readFight,adjudicate,validateSetup']);
+  if(training)modules.push(['training-problems','problems']);
   else modules.splice(1,0,['go-ai','chooseGoMove,rankGoMoves'],['go-search','searchGoMove'],['gomoku-ai','chooseGomokuMove'],['ai-worker','createComputerWorker']);
   modules.push([entry,'']);
   const scripts=[];

@@ -41,7 +41,7 @@ const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.C
       await page.click('[data-size="'+size+'"]');
       const g=cubeBoard(size), examples=problems(g);
       assert.match(await page.textContent('#summary'),new RegExp(g.points.length+' 个交点'));
-      for(const id of ['eye-6-2','ko','snap','seki','fence']){
+      for(const id of ['eye-6-2','ko','snap','seki','prisoner','fence']){
         const p=examples.find(p=>p.id===id);
         await page.selectOption('#problem',id);await page.click('#reference');
         const {history}=replay({...p.record,moves:p.line});
@@ -51,6 +51,10 @@ const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.C
           const exported=await page.evaluate(()=>window.exported);
           assert.deepEqual(exported.frame,{ply,turn:s.turn,passes:s.passes,last:s.last,taken:s.taken,board:[...s.board]});
           assert.deepEqual(exported.end,adjudicate(g,history));
+          if(id==='prisoner'&&s.passes===2){
+            assert.deepEqual(exported.end.dead,[p.target]);
+            assert.match(await page.textContent('#count-text'),/1 颗已证死子/);
+          }
           frames++;
         }
       }
@@ -99,10 +103,33 @@ const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.C
       assert.deepEqual(actual.moves,record.moves);
       assert.deepEqual(actual.frame,{ply,turn:last.turn,last:last.last,passes:last.passes,taken:last.taken,board:[...last.board]});
       assert.deepEqual(actual.end,adjudicate(graph,history));
-      assert.deepEqual(actual.end.labels,record.end.labels);
+      assert.deepEqual(record.end.labels,adjudicate(graph,history,record.refereeVersion??1).labels);
       const digest=createHash('sha256').update(Buffer.from(actual.frame.board)).digest('hex');
       console.log(record.gameId,record.source,'ply',ply,'boardBytes',last.board.length,'sha256',digest,actual.end.status);
     }
+    // Reach the same cross-seam fixture through the ordinary practice page's
+    // legal-move save format. Verify its editable marks survive a reload.
+    const cube=cubeBoard(9),prisoner=problems(cube).find(p=>p.id==='prisoner');
+    const moves=[],practiceHistory=[cube.rules.fresh()];
+    function playSetup(move){
+      const next=cube.rules.advance(practiceHistory,move);
+      assert.equal(typeof next,'object');
+      practiceHistory.push(next);moves.push(move);
+    }
+    for(const [point,color] of prisoner.record.setup){
+      if(practiceHistory.at(-1).turn!==color)playSetup(-1);
+      playSetup(point);
+    }
+    await page.goto(pathToFileURL(resolve(__dirname,'../index.html')).href+'#cube');
+    await page.evaluate(([key,moves])=>localStorage.setItem(key,JSON.stringify({moves})),[cube.storageKey,moves]);
+    await page.reload();
+    await page.click('#pass');await page.click('#pass');
+    assert.match(await page.textContent('#score'),/已标死子 1 颗/);
+    await page.reload();assert.match(await page.textContent('#score'),/已标死子 1 颗/);
+    await page.click('#finish');
+    const game=await download();
+    assert.deepEqual(game.dead,[cube.points[prisoner.target]]);
+    assert.equal(game.result,cube.rules.countArea(practiceHistory.at(-1).board,[prisoner.target]).result);
     assert.deepEqual(errors,[]);
     console.log(frames+' browser/Node frames match; offline navigation, editing, scoring, import, export and restoration passed.');
   }finally{await browser.close();}

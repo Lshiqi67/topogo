@@ -4,6 +4,7 @@ import {makeMap} from './torus-map.mjs';
 import {searchGoMove} from './go-search.mjs';
 import {chooseGomokuMove} from './gomoku-ai.mjs';
 import {createComputerWorker} from './ai-worker.mjs';
+import {adjudicate} from './training-referee.mjs';
 
 const $=id=>document.getElementById(id);
 const board=$('board'), sessions=new Map(), shapes=new Map();
@@ -222,6 +223,7 @@ function changeView(view){
 function play(j,byComputer=false){
   const s=current();
   if(finished||computerTurn()!==byComputer)return;
+  message='';
   if(s.passes===2 && j>=0){
     if(!s.board[j])return;
     const remove=dead.has(j);
@@ -230,8 +232,13 @@ function play(j,byComputer=false){
     const next=rules.advance(history,j);
     if(typeof next==='string'){message=next;render();return;}
     history.push(next);
+    if(game==='go'&&topology.id==='cube'&&next.passes===2){
+      const result=adjudicate(topology,history);
+      for(const p of result.dead??[])dead.add(p);
+      message=result.labels?'裁判已核实终局。可复核死子后确认结果。':'裁判还有未定之处。可恢复行棋，或手动确认死活。';
+    }
   }
-  message='';hover=-1;persist();render();startComputer();
+  hover=-1;persist();render();startComputer();
 }
 function pick(e){
   const rect=board.getBoundingClientRect();
@@ -253,7 +260,7 @@ $('undo').onclick=()=>{
 };
 $('pass').onclick=()=>play(-1);
 $('resume').onclick=()=>{dead.clear();play(-2);};
-$('finish').onclick=()=>{finished=true;hover=-1;persist();render();};
+$('finish').onclick=()=>{finished=true;message='';hover=-1;persist();render();};
 $('new').onclick=()=>{
   if(history.length>1&&!confirm('重新开局会替换本机保存的这盘棋，确定继续？'))return;
   cancelComputer();history=[rules.fresh()];dead.clear();finished=false;model.reset();changeView('solid');startComputer();

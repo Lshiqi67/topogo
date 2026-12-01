@@ -4,19 +4,19 @@ import {makeMap} from './torus-map.mjs';
 import {newRecord,replay,readFight,adjudicate,validateSetup} from './training-referee.mjs';
 import {problems} from './training-problems.mjs';
 
-const $=id=>document.getElementById(id), canvas=$('board'), none=new Set();
+const $=id=>document.getElementById(id), canvas=$('board'), dead=new Set();
 let graph,model,map,bank,puzzle,record,history,cursor,hover=-1,view='solid',frame=0,score=null;
 let message='',drag=null,manual=false;
 const current=()=>history[cursor];
 const setupMode=()=>['0','1','2'].includes($('tool').value);
 const key=size=>'topogo.training.v1.'+size;
-const names={alive:'已证活',captured:'可强制提走',ko:'涉及劫争',seki:'双活',unknown:'预算内未定'};
+const names={alive:'已证活',dead:'已证死，在对方已活棋块围住的空内',captured:'可强制提走',ko:'涉及劫争',seki:'双活',unknown:'预算内未定'};
 const advice={unsettled:'有未定棋块或尚可争夺的空点。请恢复行棋，把争议下清。',ko:'单劫尚未解决。请恢复行棋。'};
 
 function paint(){
   frame=0;
-  if(view==='flat')map.draw(current(),none,score,hover,false);
-  else model.draw(current(),none,hover,false,score);
+  if(view==='flat')map.draw(current(),dead,score,hover,false);
+  else model.draw(current(),dead,hover,false,score);
   const j=hover>=0?hover:current().last;
   $('point').textContent=j>=0?'交点 '+j+' · '+graph.coordinate(j)+' · '+(['空','黑','白'][current().board[j]]):view==='flat'?'棱与角在相邻面共用':'拖动旋转 · 点击交点';
 }
@@ -44,12 +44,14 @@ function render(){
   $('pass').hidden=end;$('pass').disabled=setupMode();$('resume').hidden=!end;
   $('side').value=String(record.turn);$('turn-row').hidden=!setupMode();
   $('count').hidden=!end;
-  score=null;
+  score=null;dead.clear();
   if(end){
     const result=adjudicate(graph,history.slice(0,cursor+1));
     if(result.labels){
-      score=graph.rules.countArea(s.board,[]);
-      $('count-text').textContent=(result.status==='seki'?'双活。':'')+score.result+'。面积差（黑减白，含贴点）'+result.labels.marginPoints+' 点。空点小方块表示黑空或白空，公空 '+score.space[0]+' 点。';
+      for(const p of result.dead??[])dead.add(p);
+      score=graph.rules.countArea(s.board,dead);
+      const prisoners=dead.size?'叉号标出 '+dead.size+' 颗已证死子，已从数子中移除。':'';
+      $('count-text').textContent=(result.status==='seki'?'双活。':'')+score.result+'。'+prisoners+'面积差（黑减白，含贴点）'+result.labels.marginPoints+' 点。空点小方块表示黑空或白空，公空 '+score.space[0]+' 点。';
     }else $('count-text').textContent=advice[result.status]+' 本局暂不生成终局标签。';
   }
   $('notice').textContent=message||'方向键在分面图选点，回车执行当前操作。';
@@ -99,7 +101,6 @@ function move(point){
     try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
     if(!current().board[point]){message='请选择一颗已有棋子。';render();return;}
     const stack=history.slice(0,cursor+1);
-    if(current().passes===2)stack.push(graph.rules.advance(stack,-2));
     const r=readFight(graph,stack,point,{depth:7,nodes:800});
     message='交点 '+point+' 的棋块：'+names[r.status]+(r.line.length?'。参考着点 '+r.line.map(i=>i<0?'停':i).join(' → '):'')+'。';
     render();return;

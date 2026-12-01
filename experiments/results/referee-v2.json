@@ -1,0 +1,403 @@
+{
+  "versions": [
+    1,
+    2
+  ],
+  "batches": [
+    {
+      "dir": "batch1/records",
+      "games": 100,
+      "previouslyRated": 71,
+      "newlyRated": 1,
+      "stillDisputed": 4,
+      "moveLimit": 24,
+      "changed": [
+        {
+          "file": "game-0077.json",
+          "dead": [
+            35,
+            40,
+            45,
+            65,
+            85,
+            87,
+            88
+          ],
+          "winner": 1,
+          "marginPoints": 90.5,
+          "cleanup": [
+            -2,
+            -1,
+            66,
+            -1,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "batch2/records",
+      "games": 100,
+      "previouslyRated": 66,
+      "newlyRated": 6,
+      "stillDisputed": 2,
+      "moveLimit": 26,
+      "changed": [
+        {
+          "file": "game-0014.json",
+          "dead": [
+            8,
+            9,
+            13,
+            14,
+            19,
+            38,
+            43,
+            48,
+            76,
+            77
+          ],
+          "winner": 1,
+          "marginPoints": 90.5,
+          "cleanup": [
+            -2,
+            -1,
+            24,
+            -1,
+            75,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "game-0033.json",
+          "dead": [
+            6,
+            30,
+            86
+          ],
+          "winner": 1,
+          "marginPoints": 90.5,
+          "cleanup": [
+            -2,
+            1,
+            -1,
+            87,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "game-0044.json",
+          "dead": [
+            28,
+            37,
+            64
+          ],
+          "winner": 1,
+          "marginPoints": 90.5,
+          "cleanup": [
+            -2,
+            -1,
+            29,
+            -1,
+            42,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "game-0063.json",
+          "dead": [
+            0,
+            5,
+            6,
+            7,
+            10,
+            12,
+            13,
+            14,
+            18,
+            50,
+            53,
+            86
+          ],
+          "winner": 1,
+          "marginPoints": 90.5,
+          "cleanup": [
+            -2,
+            -1,
+            11,
+            -1,
+            83,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "game-0068.json",
+          "dead": [
+            16,
+            40,
+            45,
+            80,
+            85,
+            88
+          ],
+          "winner": 1,
+          "marginPoints": 90.5,
+          "cleanup": [
+            -2,
+            -1,
+            15,
+            -1,
+            50,
+            -1,
+            66,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "game-0090.json",
+          "dead": [
+            66,
+            68,
+            81,
+            83,
+            84,
+            85,
+            93
+          ],
+          "winner": 2,
+          "marginPoints": -105.5,
+          "cleanup": [
+            -2,
+            -1,
+            69,
+            -1,
+            80,
+            -1,
+            90,
+            -1,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "batch1-arena",
+      "games": 60,
+      "previouslyRated": 55,
+      "newlyRated": 3,
+      "stillDisputed": 2,
+      "moveLimit": 0,
+      "changed": [
+        {
+          "file": "pair-17-2.json",
+          "dead": [
+            4,
+            23,
+            35,
+            48,
+            65,
+            66,
+            67,
+            70,
+            76,
+            90,
+            93,
+            96
+          ],
+          "winner": 2,
+          "marginPoints": -59.5,
+          "cleanup": [
+            -2,
+            24,
+            3,
+            40,
+            -1,
+            47,
+            -1,
+            82,
+            -1,
+            94,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-20-2.json",
+          "dead": [
+            2
+          ],
+          "winner": 2,
+          "marginPoints": -17.5,
+          "cleanup": [
+            -2,
+            -1,
+            7,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-26-2.json",
+          "dead": [
+            19
+          ],
+          "winner": 2,
+          "marginPoints": -11.5,
+          "cleanup": [
+            -2,
+            91,
+            -1,
+            24,
+            -1,
+            -1
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "batch2-arena",
+      "games": 60,
+      "previouslyRated": 51,
+      "newlyRated": 8,
+      "stillDisputed": 0,
+      "moveLimit": 1,
+      "changed": [
+        {
+          "file": "pair-1-1.json",
+          "dead": [
+            82,
+            85
+          ],
+          "winner": 2,
+          "marginPoints": -27.5,
+          "cleanup": [
+            -2,
+            15,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-11-2.json",
+          "dead": [
+            22
+          ],
+          "winner": 2,
+          "marginPoints": -29.5,
+          "cleanup": [
+            -2,
+            71,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-13-1.json",
+          "dead": [
+            25,
+            26,
+            93
+          ],
+          "winner": 2,
+          "marginPoints": -33.5,
+          "cleanup": [
+            -2,
+            30,
+            -1,
+            94,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-14-2.json",
+          "dead": [
+            34
+          ],
+          "winner": 2,
+          "marginPoints": -13.5,
+          "cleanup": [
+            -2,
+            29,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-19-1.json",
+          "dead": [
+            43,
+            68,
+            70,
+            72,
+            73
+          ],
+          "winner": 2,
+          "marginPoints": -31.5,
+          "cleanup": [
+            -2,
+            -1,
+            48,
+            -1,
+            65,
+            -1,
+            75,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-24-2.json",
+          "dead": [
+            60
+          ],
+          "winner": 2,
+          "marginPoints": -19.5,
+          "cleanup": [
+            -2,
+            61,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-3-1.json",
+          "dead": [
+            88
+          ],
+          "winner": 2,
+          "marginPoints": -19.5,
+          "cleanup": [
+            -2,
+            67,
+            -1,
+            -1
+          ]
+        },
+        {
+          "file": "pair-4-1.json",
+          "dead": [
+            5,
+            91
+          ],
+          "winner": 1,
+          "marginPoints": 2.5,
+          "cleanup": [
+            -2,
+            -1,
+            10,
+            -1,
+            77,
+            -1,
+            -1
+          ]
+        }
+      ]
+    }
+  ]
+}

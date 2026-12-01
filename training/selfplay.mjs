@@ -3,7 +3,7 @@ import {resolve,join,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 import {cubeBoard} from '../src/practice-boards.mjs';
-import {adjudicate,newRecord,replay} from '../src/training-referee.mjs';
+import {adjudicate,newRecord,refereeVersion,replay} from '../src/training-referee.mjs';
 import {InferenceClient} from './inference.mjs';
 import {pickMove,searchPosition,seeded} from './search.mjs';
 
@@ -91,7 +91,7 @@ async function runRound(o){
   const client=new InferenceClient(o),started=Date.now();
   try{
     const startInfo=await client.info();
-    const summary={games:0,certified:0,samples:0,certifiedSamples:0,resumes:0,reasons:{},bySource:{},
+    const summary={refereeVersion,games:0,certified:0,samples:0,certifiedSamples:0,resumes:0,reasons:{},bySource:{},
       config:{size:o.size,visits:o.visits,maxPlies:o.maxPlies,maxResumes:o.maxResumes,seed:o.seed,parallel:o.parallel,init:o.init},
       model:startInfo};
     let first=0,saved=Promise.resolve();

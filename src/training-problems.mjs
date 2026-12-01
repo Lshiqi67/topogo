@@ -64,6 +64,15 @@ export function problems(graph){
   result.at(-1).alternative=[take,gate,inside,-1,-1];
   result.at(-1).lineNames=['先封口','先提子'];
 
+  const pocket=halves(),prisoner=at(-r,0,r),liberty=at(-r+1,0,r);
+  pocket[prisoner]=2;
+  for(const p of [liberty,at(-r,-1,0),at(r,-1,0),at(r,1,0)])pocket[p]=0;
+  add('prisoner','invaded-eye','diagnostic','跨棱死子 · 双停数子',
+    '棱上的白子只剩一气。比较双方直接停手和黑棋先提再停手，两条变化数出相同的面积差。',
+    pocket,1,[-1,-1],prisoner);
+  result.at(-1).alternative=[liberty,-1,-1];
+  result.at(-1).lineNames=['双停，自动标死','先提净再数子'];
+
   // Local single-stone sacrifice. Away from the setup both players can play elsewhere.
   const ko=blank(), center=at(0,0,r), north=at(0,1,r);
   ko[center]=2;

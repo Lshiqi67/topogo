@@ -16,9 +16,11 @@ export async function auditRound(dir,budget){
   for(const file of files){
     const rec=JSON.parse(await readFile(join(dir,'records',file),'utf8'));
     assert.ok(typeof rec.gameId==='string'&&!games.has(rec.gameId),'duplicate or missing game ID');
-    const {graph,history}=replay(rec),end=adjudicate(graph,history);
+    // Existing M1/M2 archives predate refereeVersion and used the first referee.
+    const {graph,history}=replay(rec),end=adjudicate(graph,history,rec.refereeVersion??1);
     const cert=end.labels!==null;
     assert.deepEqual(rec.end.labels,end.labels,'stored terminal labels disagree with replay');
+    assert.deepEqual(rec.end.dead??[],end.dead??[],'stored dead stones disagree with replay');
     assert.equal(rec.end.status,end.status==='playing'?'move-limit':end.status);
     const stored=graphData[String(rec.size)];
     assert.deepEqual(stored.neighbors,graph.neighbors);
