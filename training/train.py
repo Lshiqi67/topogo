@@ -167,7 +167,7 @@ def loss_terms(net, batch, rows):
     return losses, len(valid)
 
 
-def run(args):
+def run(args, transform_sample=None):
     if args.steps <= 0 or args.batch_size <= 0 or args.lr <= 0 or args.recent_rounds < 1:
         raise ValueError("steps, batch size, learning rate and recent-round count must be positive")
     if not 0 < args.old_fraction < 1:
@@ -220,7 +220,10 @@ def run(args):
                     draws[index] += 1
                     pool = [datasets[index]]
                 row = sample_round(pool, rng, rng.random() < args.certified_fraction)
-                rows.append(rotate(row, rotations[row["size"]][int(rng.integers(24))]))
+                rotation = int(rng.integers(24))
+                if transform_sample is not None:
+                    row = transform_sample(row, rotation)
+                rows.append(rotate(row, rotations[row["size"]][rotation]))
             batch = engine.encode([r["size"] for r in rows], rows)
             losses, certified = loss_terms(engine.net, batch, rows)
             weights = {"policy": 1., "value": 1., "score": .5, "ownership": .5}

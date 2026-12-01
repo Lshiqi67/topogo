@@ -4,6 +4,7 @@
 
 | 轮次 | 实验 | 报告与数据 |
 | --- | --- | --- |
+| M2 第六轮 | 98 点六面盘，比较深搜根 3% 配额与自然抽样。自然抽样组对第五轮 B **67 胜、50 负、3 盘未裁定**，棋力优势尚待确认。另测小幅分差搜索 | [完整报告](round-6/report.md) · [逐局赛果](round-6/results.json) · [训练权重与原始记录](https://github.com/Lshiqi67/topogo/releases/tag/m2-round6) |
 | M2 第五轮 | 从 cube 4.2 续训，比较纯空盘与混合训练。混合组在 60 个独立开局上换色挑战 cube 4.2，取得 **80 胜、36 负、4 盘未裁定** | [实验报告与逐局结果](round-5/report.md) · [完整训练记录、两组候选权重及评测棋谱](https://github.com/Lshiqi67/topogo/releases/download/m2-round5/m2-round5.zip) |
 | M2 第四轮 | 两批各 100 盘空盘自对弈。第二批第 992 步模型以 41 胜、18 负、1 盘未裁定胜过第三轮第一批，网页模型命名为 **cube 4.2** | [报告](../m2-round4.md) · [逐局结果](../results/m2-round4.json) · [两批权重](https://github.com/Lshiqi67/topogo/releases/tag/m2-round4) · [200 盘训练与 140 盘评测记录补档](https://github.com/Lshiqi67/topogo/releases/download/m2-round5/m2-round4-records.zip) |
 | M2 第三轮 | 全部从空盘开始，两批各 100 盘。两份候选与第二轮常规组共下 120 盘换色实战 | [报告](../m2-round3.md) · [逐局结果](../results/m2-round3.json) · [权重、棋谱、训练数据](https://github.com/Lshiqi67/topogo/releases/download/m2-round3/m2-round3.zip) |

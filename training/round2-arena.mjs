@@ -20,7 +20,7 @@ export function arenaStarts(seeds=firstSeeds){
     return r;
   });
 }
-async function play(start,index,side,models){
+export async function playArenaGame(start,index,side,models){
   const rec={...start,moves:[...start.moves]}, {graph,history}=replay(rec);
   let resumes=0,end={status:'move-limit',labels:null};
   for(let ply=0;ply<294;ply++){
@@ -60,7 +60,7 @@ async function main(){
   try{
     const [baseInfo,candInfo]=await Promise.all(Object.values(models).map(m=>m.info()));
     await Promise.all(starts.flatMap((start,i)=>[1,2].map(async side=>{
-      const game=await play(start,offset+i,side,models);games.push(game);
+      const game=await playArenaGame(start,offset+i,side,models);games.push(game);
       await writeFile(join(out,'pair-'+game.opening+'-'+side+'.json'),JSON.stringify(game));
       console.log('Completed',game.opening,side,game.end.status,game.end.labels?.winner??'?');
     })));

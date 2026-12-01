@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {replay,adjudicate} from '../src/training-referee.mjs';
 import {cubeBoard} from '../src/practice-boards.mjs';
 import {arenaStarts} from './round2-arena.mjs';
@@ -23,7 +23,7 @@ const moves=seeds=>arenaStarts(seeds).map(r=>r.moves);
 const seedFile=block=>join(arena,block+'-seeds.json');
 const keys=starts=>starts.map(x=>x.join(','));
 
-function priorOpenings(){
+export function priorOpenings(){
   const r2=read(join(results,'m2-round2.json')),r3=read(join(results,'m2-round3.json')),r4=read(join(results,'m2-round4.json'));
   return [...r2.settings.arenaStarts,...moves(r3.settings.arenaSeeds),...moves(r4.selectionSeeds),...moves(r4.confirmationSeeds)];
 }
@@ -69,9 +69,15 @@ function signP(won,lost){
 function checkMatch(folder,arm,block){
   const protocol=read(join(arena,'protocol.json')),dir=join(arena,folder),r=read(join(dir,'result.json'));
   assert.equal(hash(join(arena,'protocol.json')),protocolSha256);
-  assert.equal(r.base,base);assert.equal(r.candidate,hash(join(run,arm+'.pt')));assert.equal(r.visits,96);
   assert.equal(hash(seedFile(block)),protocol.sets[block].seedFileSha256);
   assert.deepEqual(r.starts,moves(read(seedFile(block))));assert.deepEqual(r.starts,protocol.sets[block].starts);
+  return auditColourPairs({dir,arm,base,challenger:hash(join(run,arm+'.pt')),starts:r.starts});
+}
+
+export function auditColourPairs({dir,arm,base,challenger,starts}){
+  const r=read(join(dir,'result.json'));
+  assert.deepEqual(r.starts,starts);
+  assert.equal(r.base,base);assert.equal(r.candidate,challenger);assert.equal(r.visits,96);
   assert.equal(r.results.length,2*r.starts.length);
   const pairs={swept:0,split:0,lostBoth:0,incomplete:0},reasons={};
   for(const [index,start] of r.starts.entries()){
@@ -114,7 +120,7 @@ function selection(){
 
 // Rotating a cube can reproduce an opening used by augmentation. Include
 // reflections as a stronger secondary check; keep the chronological move order.
-function canonicalOpenings(){
+export function canonicalOpenings(){
   const {points}=cubeBoard(5),ids=new Map(points.map((p,i)=>[p.join(),i])),maps=[];
   for(const a of [0,1,2])for(const b of [0,1,2]){
     if(a===b)continue;
@@ -170,7 +176,7 @@ function audit(){
     replayedGames:choice.ranking.reduce((n,r)=>n+r.gameCount,confirmation.gameCount),...auditOpenings()});
 }
 
-switch(process.argv[2]){
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)switch(process.argv[2]){
   case 'prepare': prepare();break;
   case 'select': {const choice=selection();write('selection',choice);console.log(choice.selected);break;}
   case 'openings': console.log(JSON.stringify(auditOpenings(),null,2));break;

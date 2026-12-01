@@ -163,16 +163,33 @@ class Engine:
         if not positions:
             return []
         batch = self.encode([size] * len(positions), positions)
-        out = self.net(batch)
+        if auxiliary == "score":
+            # The arena needs only one more scalar per leaf. Skip both nodewise
+            # auxiliary heads and transfer only the policy, value and score.
+            from tilinggo.nn.model import _masked_global
+            net = self.net
+            h = net.input(batch.x)
+            for block in net.blocks:
+                h = block(h, batch.nbr_index, batch.nbr_mask, batch.node_mask)
+            h = net.final_norm(h)
+            g = _masked_global(h, batch.node_mask)
+            out = {"policy_logits": torch.cat([net.policy_node(h).squeeze(-1), net.pass_head(g)], dim=1),
+                   "value": torch.tanh(net.value_head(g)).squeeze(-1),
+                   "score": net.score_head(g).squeeze(-1)}
+        else:
+            out = self.net(batch)
         policy = out["policy_logits"].masked_fill(~batch.legal, -torch.inf).softmax(-1).cpu().tolist()
         values = out["value"].cpu().tolist()
         rows = [{"policy": pi, "value": v} for pi, v in zip(policy, values)]
         if auxiliary:
             scores = (out["score"] * self.boards[size].n).cpu().tolist()
+            for row, score in zip(rows, scores):
+                row["score"] = score
+        if auxiliary is True:
             # Send probabilities in TopoGo order: neutral, black, white.
             owners = out["ownership"][:, :, [2, 0, 1]].softmax(-1).cpu().tolist()
-            for row, score, ownership in zip(rows, scores, owners):
-                row.update(score=score, ownership=ownership)
+            for row, ownership in zip(rows, owners):
+                row["ownership"] = ownership
         return rows
 
 

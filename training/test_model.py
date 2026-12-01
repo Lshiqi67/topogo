@@ -92,6 +92,10 @@ const sizes=[5,7]; console.log(JSON.stringify(Object.fromEntries(sizes.map(n=>{
         for head in ("policy_logits", "score", "value", "ownership"):
             torch.testing.assert_close(adapted[head], baseline[head])
         answer = engine.infer(5, [row], auxiliary=True)[0]
+        score_only = engine.infer(5, [row], auxiliary="score")[0]
+        self.assertEqual(set(score_only), {"policy", "value", "score"})
+        for name in score_only:
+            np.testing.assert_allclose(score_only[name], answer[name], atol=1e-6)
         self.assertEqual(answer["policy"][:2], [0., 0.])
         self.assertAlmostEqual(sum(answer["policy"]), 1., places=5)
         self.assertEqual(np.asarray(answer["ownership"]).shape, (98, 3))

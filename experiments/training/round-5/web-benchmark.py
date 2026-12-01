@@ -16,7 +16,6 @@ from playwright.sync_api import sync_playwright
 
 
 REPO = Path(__file__).resolve().parents[3]
-MODELS = ("cube42", "control", "candidate")
 TURNS = (("black", 0), ("white", 16), ("black", 36), ("white", 56), ("black", 80), ("white", 98))
 RUN_MOVE = """async ({name, moves}) => {
   const {workerSource,asset} = window.models[name];
@@ -60,17 +59,17 @@ def read_positions():
     return positions
 
 
-def stage_models(page, run, temp):
+def stage_models(page, checkpoints, temp):
     html = (REPO / "index.html").read_text(encoding="utf-8")
     worker = re.search(r'<script type="text/plain" id="cube-worker-source">(.*?)</script>', html, re.S)[1]
     registry = (REPO / "src/cube-model-version.mjs").read_text(encoding="utf-8").strip().removeprefix("export ")
     assert worker.count(registry) == 1 and "history,evaluate,visits:96" in worker
     release = asset_json(REPO / "assets/cube-4.2.js")
     metadata = {}
-    for name in MODELS:
-        base = name == "cube42"
-        version = "cube 4.2" if base else f"M2 R5 {name}"
-        ck = run.parent / "m2-round4/batch2.pt" if base else run / f"{name}.pt"
+    for name, ck in checkpoints.items():
+        base = sha(ck.read_bytes()) == release["checkpointSha256"]
+        round_label = ck.parent.name.replace("m2-round", "M2 R")
+        version = "cube 4.2" if base else f"{round_label} {name}"
         export = temp / (name + ".js")
         subprocess.run([sys.executable, str(REPO / "training/export-web.py"), str(ck), str(export),
                         "--version", version], check=True)
@@ -101,19 +100,26 @@ def main():
     parser.add_argument("--run", type=Path, default=REPO / "training-runs/m2-round5")
     parser.add_argument("--channel", default="msedge", help="Playwright desktop Chromium channel")
     parser.add_argument("--background", default="unspecified", help="other work running on this machine")
+    parser.add_argument("--parent-checkpoint", type=Path, help="override the baseline weights")
+    parser.add_argument("--parent-name", default="cube42", help="baseline label in the results")
     args = parser.parse_args()
     run = args.run.resolve()
+    if args.parent_name in ("control", "candidate"):
+        parser.error("choose a baseline name distinct from the two candidates")
+    names = (args.parent_name, "control", "candidate")
+    checkpoints = {args.parent_name: args.parent_checkpoint or run.parent/"m2-round4/batch2.pt",
+                   "control": run/"control.pt", "candidate": run/"candidate.pt"}
     positions = read_positions()
     with tempfile.TemporaryDirectory(dir=run.parent) as temp, sync_playwright() as pw:
         browser = pw.chromium.launch(channel=args.channel, headless=True)
         try:
             page = browser.new_page(offline=True)
             page.evaluate("window.models={}")
-            models = stage_models(page, run, Path(temp))
+            models = stage_models(page, checkpoints, Path(temp))
             warmups, timed = [], []
             for i, position in enumerate([positions[0], *positions]):
-                names = MODELS if i == 0 else MODELS[(i-1)%3:] + MODELS[:(i-1)%3]
-                for name in names:
+                order = names if i == 0 else names[(i-1)%3:] + names[:(i-1)%3]
+                for name in order:
                     trial = page.evaluate(RUN_MOVE, {"name": name, "moves": position["moves"]})
                     if not isinstance(trial["move"], int) or not -1 <= trial["move"] < 98:
                         raise ValueError(f"{name}: invalid worker reply {trial}")
@@ -131,7 +137,7 @@ def main():
                                  "excludes": "asset download, page loading, UI rendering",
                                  "schedule": "one warm-up per model, then rotate arm order across six matched positions"},
                       "models": models, "positions": positions, "warmups": warmups, "timed": timed,
-                      "medianMs": {m: median(row["elapsedMs"] for row in timed if row["model"] == m) for m in MODELS}}
+                      "medianMs": {m: median(row["elapsedMs"] for row in timed if row["model"] == m) for m in names}}
         finally:
             browser.close()
     (run / "web-benchmark.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
