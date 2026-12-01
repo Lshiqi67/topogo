@@ -5,26 +5,39 @@
   <meta name="theme-color" content="#f4f5f0"><title>拓扑棋室 · 单人练习</title>
   <link rel="stylesheet" href="./torus.css">
 </head>
-<body>
+<body class="play-room">
 <header class="mast"><div class="shell mast-inner">
-  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.0</small> <a class="training-link" href="./training.html">六面训练棋盘</a></div>
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</div>
   <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
+  <a class="training-link" href="./training.html">六面训练棋盘 <span aria-hidden="true">→</span></a>
 </div></header>
 <main class="shell">
-  <div class="heading"><div><div class="mode"><i></i><span id="mode-name">单人练习</span></div><h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
-  <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div></div>
-  <div class="game-controls"><div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
-  <button id="new" class="new-game"><b aria-hidden="true">＋</b> 新开一局</button></div></div>
-  <section id="cube-controls" aria-label="六面棋盘设置" hidden>
-    <div class="cube-size"><span>每面交点</span><div class="switch" role="group" aria-label="六面棋盘大小"><button data-size="cube5">5 × 5</button><button data-size="cube">9 × 9</button></div></div>
-    <div class="cube-match"><div><strong>人机对弈</strong> <span id="cube-version"></span></div>
-      <button id="cube-challenge" class="primary">在 5 × 5 棋盘对弈</button>
-      <div id="cube-sides" class="switch" role="group" aria-label="对手与执色"><button data-side="2">我执黑</button><button data-side="1">我执白</button><button data-side="0">自由练习</button></div>
+  <div class="heading">
+    <div class="board-heading">
+      <h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
+      <div id="cube-controls" aria-label="六面棋盘设置" hidden>
+        <div class="switch" role="group" aria-label="每面交点"><button data-size="cube5">5 × 5</button><button data-size="cube">9 × 9</button></div>
+        <button id="cube-challenge">挑战 <span id="cube-promo-version"></span> · 5 × 5 <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div>
     </div>
+    <div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
+  </div>
+  <section class="match-settings" aria-labelledby="match-title">
+    <h2 id="match-title">对弈模式</h2>
+    <div id="opponent-control">
+      <select id="opponent" aria-labelledby="match-title"><option value="0">自由练习 · 自执黑白</option><option value="2">人机对弈 · 我执黑</option><option value="1">人机对弈 · 我执白</option></select>
+      <button class="primary" id="quick-ai" hidden>人机对弈</button>
+    </div>
+    <div id="cube-sides" role="group" aria-label="对手与执色" hidden>
+      <div class="model-name"><span>人机对弈</span> <strong id="cube-version"></strong></div>
+      <div class="switch"><button data-side="2">我执黑</button><button data-side="1">我执白</button><button data-side="0">自由练习</button></div>
+    </div>
+    <label id="go-time-control" for="go-time" hidden>每手思考<select id="go-time"><option value="500">快棋 · 0.5 秒</option><option value="1500" selected>标准 · 1.5 秒</option><option value="4000">慢棋 · 4 秒</option></select></label>
   </section>
   <div class="layout">
     <section class="board-card">
-      <div class="board-bar"><h2><i class="small-ring" aria-hidden="true"></i>棋盘</h2>
+      <div class="board-bar"><span id="board-turn">黑方行棋</span>
       <div class="view-controls"><button id="focus" aria-pressed="false">放大棋盘</button><div class="switch" aria-label="棋盘视图"><button id="solid" aria-pressed="true">立体视图</button><button id="flat" aria-pressed="false">展开视图</button></div></div></div>
       <div class="scene" id="scene">
         <div id="cursor-label" class="cursor-label" aria-hidden="true"></div>
@@ -35,14 +48,13 @@
       <div class="board-foot"><span id="gestures">拖动旋转 · 滚轮缩放 · 轻点落子</span><span id="dimensions">32 × 9</span></div>
     </section>
     <aside>
-      <section class="panel game"><div class="panel-head"><h2>对局</h2><button id="export">导出棋谱</button></div>
-        <label id="opponent-control" for="opponent">对弈模式<select id="opponent"><option value="0">自由练习 · 自执黑白</option><option value="2">人机对弈 · 我执黑</option><option value="1">人机对弈 · 我执白</option></select></label>
-        <label id="go-time-control" for="go-time" hidden>每手思考时间<select id="go-time"><option value="500">快棋 · 0.5 秒</option><option value="1500" selected>标准 · 1.5 秒</option><option value="4000">慢棋 · 4 秒</option></select></label>
+      <section class="panel game"><div class="panel-head"><h2>当前对局</h2><span id="mode-name">自由练习</span></div>
         <div class="turn" aria-live="polite"><i id="turn-stone" class="stone black"></i><div><strong id="turn">黑方行棋</strong><small id="move">已行 0 手</small></div></div>
         <div class="captures" id="captures"><div><span><i class="pip black"></i>黑方提子</span><b id="black-captures">0</b></div><div><span><i class="pip white"></i>白方提子</span><b id="white-captures">0</b></div></div>
         <div class="actions"><button id="undo" disabled>悔棋</button><button id="pass" class="primary">停一手</button><button id="resume" hidden>恢复行棋</button><button id="finish" class="primary" hidden>确认终局</button></div>
         <div id="score" class="score" hidden></div>
         <p id="message" role="status">一人分执黑白，黑先行。</p><button id="retry-model" hidden>重试模型</button>
+        <div class="record-actions"><button id="new">新开一局</button><button id="export">导出棋谱</button></div>
       </section>
       <section class="panel map-panel"><div class="panel-head"><h2>全盘棋形</h2><span id="mini-coord">240 点</span></div>
         <button id="open-map" title="打开可落子的展开视图" aria-label="打开展开视图"><canvas id="map"></canvas></button>

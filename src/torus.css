@@ -47,8 +47,121 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 #map.projective-map{height:clamp(140px,18vh,180px)}
 @media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
 @media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
-#cube-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin-bottom:14px;background:#eef4ef;border:1px solid #b6cabe;border-radius:12px}
-.cube-size,.cube-match{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.cube-size>span,#cube-version{font-size:13px;color:var(--muted)}
-.cube-match strong{color:var(--accent)}.cube-match .primary{padding:8px 12px}.cube-match .switch button[aria-pressed=true]{background:var(--accent);color:#fff}
-#cube-controls[hidden],#cube-sides[hidden]{display:none}
-@media(max-width:560px){#cube-controls{align-items:stretch}.cube-match{justify-content:space-between;flex:1 1 100%;border-top:1px solid var(--line);padding-top:9px}}
+
+/* The playing room and its model selector. The training board shares the canvas styles above. */
+.play-room {
+  --ink:#203a32; --muted:#52695e; --accent:#24634e; --line:#d6dfd5; --paper:#fffefa;
+  min-height:100vh; background:#f4f5ef; color:var(--ink);
+}
+.play-room .shell {width:min(1320px,94%);}
+.play-room .mast {background:var(--paper);}
+.play-room .mast-inner {height:auto; min-height:64px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:24px;}
+.play-room .brand {padding:0; font-size:20px; white-space:nowrap;}
+.play-room nav {height:auto; display:flex; justify-content:center; align-items:center; gap:4px;}
+.play-room nav button {min-height:36px; border:none; border-radius:7px; padding:6px 13px; white-space:nowrap;}
+.play-room nav button[aria-pressed=true] {background:#e4eee5; color:#174a38;}
+.play-room .training-link {white-space:nowrap; text-decoration:none;}
+.play-room .training-link:hover {text-decoration:underline;}
+.play-room .heading {margin:26px 0 16px; gap:10px 20px;}
+.play-room .board-heading,.play-room #cube-controls {display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px;}
+.play-room h1 {margin:0; font-size:clamp(28px,3vw,42px); line-height:1.2; color:#193b2e;}
+.play-room h1 em {color:#6b8070;}
+.play-room #band-mode {margin:0;}
+.play-room #cube-controls {gap:8px;}
+.play-room #cube-challenge {padding:7px 10px; color:var(--accent); background:#edf3e9; border-color:#bacdbb; font-size:14px; font-weight:600;}
+.play-room #cube-challenge:hover {background:#dfebdf;}
+.play-room .match-settings {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; padding:12px 20px;
+  margin-bottom:16px; background:#214a3e; border:1px solid #1b4035; border-radius:12px; color:#fffef6;
+}
+.play-room .match-settings h2 {padding-right:18px; border-right:1px solid #6a8777; font-size:16px; white-space:nowrap;}
+.play-room #opponent-control,.play-room #go-time-control,.play-room #cube-sides {display:flex; align-items:center; gap:9px; margin:0; color:#ebf1e9;}
+.play-room #go-time-control {margin-left:auto; font-size:14px;}
+.play-room #opponent,.play-room #go-time {
+  font-size:14px; min-height:36px; max-width:none; border:1px solid #759585; padding:5px 9px;
+  border-radius:6px; color:#fffefa; background:#335c4f; color-scheme:dark; cursor:pointer;
+}
+.play-room #quick-ai {color:#214b36; background:#f1e4c1; border:1px solid #f1e4c1; border-radius:6px; min-height:36px; padding:5px 14px; font-weight:650;}
+.play-room #quick-ai:hover {background:#f9eecf;}
+.play-room #cube-sides {justify-content:space-between; flex:1 1 auto; gap:12px;}
+.play-room .model-name {display:flex; align-items:baseline; gap:8px; font-size:14px;}
+.play-room #cube-version {font:600 15px/1.3 "IBM Plex Mono",Consolas,monospace; color:#f3e1ac; white-space:nowrap;}
+.play-room #cube-sides .switch {background:#193d33; border-color:#587969;}
+.play-room #cube-sides button {color:#ecf3eb; white-space:nowrap;}
+.play-room #cube-sides button[aria-pressed=true] {background:#f1e4c1; color:#203b2b;}
+.play-room #cube-sides button:hover:not([aria-pressed=true]) {background:#345a4b;}
+.play-room .layout {grid-template-columns:minmax(0,1fr) clamp(260px,23vw,320px); gap:18px;}
+.play-room .board-card,.play-room .panel {border-radius:12px; box-shadow:0 2px 8px #21372b08;}
+.play-room .board-bar {min-height:52px; padding:8px 14px;}
+.play-room #board-turn {display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:650; line-height:1.25;}
+.play-room #board-turn:before {content:""; flex:none; width:12px; height:12px; background:#27342c; border:1px solid #1e3026; border-radius:50%;}
+.play-room #board-turn[data-state=white]:before {background:#fbfbf4; border-color:#889584;}
+.play-room #board-turn[data-state=waiting]:before {background:#bb903d; border-color:#936b21;}
+.play-room #board-turn[data-state=scoring]:before {background:#648770; border-color:#45674f;}
+.play-room .board-foot {gap:10px; padding:9px 15px; line-height:1.4;}
+.play-room .board-foot #dimensions {white-space:nowrap;}
+.play-room .panel-head {gap:8px;}
+.play-room .panel-head h2 {font-size:17px;}
+.play-room #mode-name {color:var(--accent); font-family:inherit; font-size:13px; font-weight:600; line-height:1.4;}
+.play-room .turn {margin:19px 0;}
+.play-room .turn strong {font-size:20px;}
+.play-room .captures {gap:10px; padding:12px 0;}
+.play-room .captures>div {flex-direction:row; justify-content:space-between; align-items:center; gap:6px;}
+.play-room .captures span {white-space:nowrap;}
+.play-room .captures b {font:500 20px/1 "IBM Plex Mono",Consolas,monospace;}
+.play-room .actions {margin-top:13px;}
+.play-room .record-actions {display:flex; justify-content:space-between; margin-top:14px; padding-top:9px; border-top:1px solid var(--line);}
+.play-room .record-actions button {min-height:34px; padding:4px 6px; border:0; color:var(--accent); background:transparent; font-size:14px;}
+.play-room .record-actions button:hover:enabled {background:#e9efe6;}
+.play-room details {background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:12px 17px;}
+.play-room details summary {width:100%; font-weight:600;}
+.play-room #retry-model {padding:6px 10px; margin-top:8px;}
+.play-room.focused .board-card {border-radius:0;}
+
+@media(max-width:960px) {
+  .play-room .mast-inner {gap:12px;}
+  .play-room nav button {padding-inline:8px;}
+}
+@media(max-width:850px) {
+  .play-room .layout {grid-template-columns:1fr;}
+  .play-room aside {grid-template-columns:1fr 1fr;}
+  .play-room .mast-inner {grid-template-columns:1fr auto; padding-top:10px; gap:4px; min-height:0;}
+  .play-room nav {grid-row:2; grid-column:1/-1; justify-content:space-between; margin:0 0 5px;}
+  .play-room .training-link {grid-column:2; grid-row:1;}
+  .play-room .heading {margin:16px 0 12px;}
+}
+@media(max-width:600px) {
+  .play-room .mast-inner {padding-top:9px;}
+  .play-room .brand {font-size:17px;}
+  .play-room .training-link {font-size:13px;}
+  .play-room nav {gap:0; flex-wrap:wrap;}
+  .play-room nav button {min-height:36px; font-size:14px; padding:5px;}
+  .play-room .heading {gap:8px; margin:13px 0 10px;}
+  .play-room .board-heading {gap:6px 9px;}
+  .play-room h1 {font-size:clamp(23px,5.6vw,30px);}
+  .play-room .switch button,.play-room #cube-challenge {font-size:13px; padding:5px 8px; min-height:35px;}
+  .play-room .match-settings {padding:9px 10px; gap:8px; border-radius:9px; margin-bottom:10px;}
+  .play-room .match-settings h2 {padding-right:8px; font-size:14px;}
+  .play-room #opponent,.play-room #go-time {font-size:13px; padding:4px;}
+  .play-room #quick-ai {font-size:13px; padding-inline:9px;}
+  .play-room #go-time-control {margin-left:0;}
+  .play-room #cube-sides {gap:5px;}
+  .play-room .model-name {flex-direction:column; gap:0; line-height:1.2; font-size:12px;}
+  .play-room #cube-version {font-size:13px;}
+  .play-room #cube-sides .switch button {padding-inline:6px;}
+  .play-room .board-bar {padding:7px 9px; min-height:46px; gap:5px;}
+  .play-room #board-turn {font-size:13px; gap:5px;}
+  .play-room .view-controls {gap:4px;}
+  .play-room .view-controls button {font-size:12px;}
+  .play-room .board-foot {padding:8px 10px; font-size:12px;}
+  .play-room .map-panel {display:none;}
+  .play-room aside {display:block;}
+}
+@media(max-width:365px) {
+  .play-room nav button {padding-inline:3px; font-size:13px;}
+  .play-room .match-settings {column-gap:6px;}
+  .play-room #cube-sides .switch button {padding-inline:4px;}
+  .play-room .board-bar {align-items:flex-start; flex-direction:column; gap:4px;}
+  .play-room .board-bar .view-controls {align-self:flex-end;}
+  .play-room #board-turn,.play-room .board-bar button {white-space:nowrap;}
+}

@@ -50,51 +50,201 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 #map.projective-map{height:clamp(140px,18vh,180px)}
 @media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
 @media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
-#cube-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin-bottom:14px;background:#eef4ef;border:1px solid #b6cabe;border-radius:12px}
-.cube-size,.cube-match{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.cube-size>span,#cube-version{font-size:13px;color:var(--muted)}
-.cube-match strong{color:var(--accent)}.cube-match .primary{padding:8px 12px}.cube-match .switch button[aria-pressed=true]{background:var(--accent);color:#fff}
-#cube-controls[hidden],#cube-sides[hidden]{display:none}
-@media(max-width:560px){#cube-controls{align-items:stretch}.cube-match{justify-content:space-between;flex:1 1 100%;border-top:1px solid var(--line);padding-top:9px}}
-</style><style>.training a,.training-link{color:var(--accent);font-weight:600;text-underline-offset:4px}
-.training-link{font-size:14px;white-space:nowrap}
-.training .mast-inner{height:60px;flex-direction:row;align-items:center}
-.training .heading{flex-wrap:wrap;gap:12px}.training .heading p{margin:8px 0 0;color:var(--muted)}
-.training .board-bar h2{font-size:17px}
-.training aside{align-content:start}
-.training label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}
-.training select{max-width:72%;min-height:36px;padding:4px 7px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;font:inherit}
-.timeline{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:14px}
-.timeline input{flex:1;min-width:0;accent-color:var(--accent)}.timeline button{padding:7px 12px}
-.training .board-foot{flex-wrap:wrap}.training .board-foot span{white-space:normal}
+
+/* The playing room and its model selector. The training board shares the canvas styles above. */
+.play-room {
+  --ink:#203a32; --muted:#52695e; --accent:#24634e; --line:#d6dfd5; --paper:#fffefa;
+  min-height:100vh; background:#f4f5ef; color:var(--ink);
+}
+.play-room .shell {width:min(1320px,94%);}
+.play-room .mast {background:var(--paper);}
+.play-room .mast-inner {height:auto; min-height:64px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:24px;}
+.play-room .brand {padding:0; font-size:20px; white-space:nowrap;}
+.play-room nav {height:auto; display:flex; justify-content:center; align-items:center; gap:4px;}
+.play-room nav button {min-height:36px; border:none; border-radius:7px; padding:6px 13px; white-space:nowrap;}
+.play-room nav button[aria-pressed=true] {background:#e4eee5; color:#174a38;}
+.play-room .training-link {white-space:nowrap; text-decoration:none;}
+.play-room .training-link:hover {text-decoration:underline;}
+.play-room .heading {margin:26px 0 16px; gap:10px 20px;}
+.play-room .board-heading,.play-room #cube-controls {display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px;}
+.play-room h1 {margin:0; font-size:clamp(28px,3vw,42px); line-height:1.2; color:#193b2e;}
+.play-room h1 em {color:#6b8070;}
+.play-room #band-mode {margin:0;}
+.play-room #cube-controls {gap:8px;}
+.play-room #cube-challenge {padding:7px 10px; color:var(--accent); background:#edf3e9; border-color:#bacdbb; font-size:14px; font-weight:600;}
+.play-room #cube-challenge:hover {background:#dfebdf;}
+.play-room .match-settings {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; padding:12px 20px;
+  margin-bottom:16px; background:#214a3e; border:1px solid #1b4035; border-radius:12px; color:#fffef6;
+}
+.play-room .match-settings h2 {padding-right:18px; border-right:1px solid #6a8777; font-size:16px; white-space:nowrap;}
+.play-room #opponent-control,.play-room #go-time-control,.play-room #cube-sides {display:flex; align-items:center; gap:9px; margin:0; color:#ebf1e9;}
+.play-room #go-time-control {margin-left:auto; font-size:14px;}
+.play-room #opponent,.play-room #go-time {
+  font-size:14px; min-height:36px; max-width:none; border:1px solid #759585; padding:5px 9px;
+  border-radius:6px; color:#fffefa; background:#335c4f; color-scheme:dark; cursor:pointer;
+}
+.play-room #quick-ai {color:#214b36; background:#f1e4c1; border:1px solid #f1e4c1; border-radius:6px; min-height:36px; padding:5px 14px; font-weight:650;}
+.play-room #quick-ai:hover {background:#f9eecf;}
+.play-room #cube-sides {justify-content:space-between; flex:1 1 auto; gap:12px;}
+.play-room .model-name {display:flex; align-items:baseline; gap:8px; font-size:14px;}
+.play-room #cube-version {font:600 15px/1.3 "IBM Plex Mono",Consolas,monospace; color:#f3e1ac; white-space:nowrap;}
+.play-room #cube-sides .switch {background:#193d33; border-color:#587969;}
+.play-room #cube-sides button {color:#ecf3eb; white-space:nowrap;}
+.play-room #cube-sides button[aria-pressed=true] {background:#f1e4c1; color:#203b2b;}
+.play-room #cube-sides button:hover:not([aria-pressed=true]) {background:#345a4b;}
+.play-room .layout {grid-template-columns:minmax(0,1fr) clamp(260px,23vw,320px); gap:18px;}
+.play-room .board-card,.play-room .panel {border-radius:12px; box-shadow:0 2px 8px #21372b08;}
+.play-room .board-bar {min-height:52px; padding:8px 14px;}
+.play-room #board-turn {display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:650; line-height:1.25;}
+.play-room #board-turn:before {content:""; flex:none; width:12px; height:12px; background:#27342c; border:1px solid #1e3026; border-radius:50%;}
+.play-room #board-turn[data-state=white]:before {background:#fbfbf4; border-color:#889584;}
+.play-room #board-turn[data-state=waiting]:before {background:#bb903d; border-color:#936b21;}
+.play-room #board-turn[data-state=scoring]:before {background:#648770; border-color:#45674f;}
+.play-room .board-foot {gap:10px; padding:9px 15px; line-height:1.4;}
+.play-room .board-foot #dimensions {white-space:nowrap;}
+.play-room .panel-head {gap:8px;}
+.play-room .panel-head h2 {font-size:17px;}
+.play-room #mode-name {color:var(--accent); font-family:inherit; font-size:13px; font-weight:600; line-height:1.4;}
+.play-room .turn {margin:19px 0;}
+.play-room .turn strong {font-size:20px;}
+.play-room .captures {gap:10px; padding:12px 0;}
+.play-room .captures>div {flex-direction:row; justify-content:space-between; align-items:center; gap:6px;}
+.play-room .captures span {white-space:nowrap;}
+.play-room .captures b {font:500 20px/1 "IBM Plex Mono",Consolas,monospace;}
+.play-room .actions {margin-top:13px;}
+.play-room .record-actions {display:flex; justify-content:space-between; margin-top:14px; padding-top:9px; border-top:1px solid var(--line);}
+.play-room .record-actions button {min-height:34px; padding:4px 6px; border:0; color:var(--accent); background:transparent; font-size:14px;}
+.play-room .record-actions button:hover:enabled {background:#e9efe6;}
+.play-room details {background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:12px 17px;}
+.play-room details summary {width:100%; font-weight:600;}
+.play-room #retry-model {padding:6px 10px; margin-top:8px;}
+.play-room.focused .board-card {border-radius:0;}
+
+@media(max-width:960px) {
+  .play-room .mast-inner {gap:12px;}
+  .play-room nav button {padding-inline:8px;}
+}
+@media(max-width:850px) {
+  .play-room .layout {grid-template-columns:1fr;}
+  .play-room aside {grid-template-columns:1fr 1fr;}
+  .play-room .mast-inner {grid-template-columns:1fr auto; padding-top:10px; gap:4px; min-height:0;}
+  .play-room nav {grid-row:2; grid-column:1/-1; justify-content:space-between; margin:0 0 5px;}
+  .play-room .training-link {grid-column:2; grid-row:1;}
+  .play-room .heading {margin:16px 0 12px;}
+}
+@media(max-width:600px) {
+  .play-room .mast-inner {padding-top:9px;}
+  .play-room .brand {font-size:17px;}
+  .play-room .training-link {font-size:13px;}
+  .play-room nav {gap:0; flex-wrap:wrap;}
+  .play-room nav button {min-height:36px; font-size:14px; padding:5px;}
+  .play-room .heading {gap:8px; margin:13px 0 10px;}
+  .play-room .board-heading {gap:6px 9px;}
+  .play-room h1 {font-size:clamp(23px,5.6vw,30px);}
+  .play-room .switch button,.play-room #cube-challenge {font-size:13px; padding:5px 8px; min-height:35px;}
+  .play-room .match-settings {padding:9px 10px; gap:8px; border-radius:9px; margin-bottom:10px;}
+  .play-room .match-settings h2 {padding-right:8px; font-size:14px;}
+  .play-room #opponent,.play-room #go-time {font-size:13px; padding:4px;}
+  .play-room #quick-ai {font-size:13px; padding-inline:9px;}
+  .play-room #go-time-control {margin-left:0;}
+  .play-room #cube-sides {gap:5px;}
+  .play-room .model-name {flex-direction:column; gap:0; line-height:1.2; font-size:12px;}
+  .play-room #cube-version {font-size:13px;}
+  .play-room #cube-sides .switch button {padding-inline:6px;}
+  .play-room .board-bar {padding:7px 9px; min-height:46px; gap:5px;}
+  .play-room #board-turn {font-size:13px; gap:5px;}
+  .play-room .view-controls {gap:4px;}
+  .play-room .view-controls button {font-size:12px;}
+  .play-room .board-foot {padding:8px 10px; font-size:12px;}
+  .play-room .map-panel {display:none;}
+  .play-room aside {display:block;}
+}
+@media(max-width:365px) {
+  .play-room nav button {padding-inline:3px; font-size:13px;}
+  .play-room .match-settings {column-gap:6px;}
+  .play-room #cube-sides .switch button {padding-inline:4px;}
+  .play-room .board-bar {align-items:flex-start; flex-direction:column; gap:4px;}
+  .play-room .board-bar .view-controls {align-self:flex-end;}
+  .play-room #board-turn,.play-room .board-bar button {white-space:nowrap;}
+}
+</style><style>.training .mast-inner{height:60px;flex-direction:row;align-items:center}
+.training .brand,.training .match-link{color:var(--accent);text-decoration:none}
+.training .match-link{font-size:14px;font-weight:600;padding:8px 0}
+.training .match-link:hover{text-decoration:underline;text-underline-offset:4px}
+.training main{padding-bottom:32px}
+.training .heading{flex-wrap:wrap;gap:12px}
+.training .heading p{margin:8px 0 0;color:var(--muted);font-size:14px}
+.training .record-actions,.training .size-control,.training .puzzle-controls,.training #line-row{display:flex;align-items:center;gap:9px}
+.training .record-actions button,.training #reference{padding:8px 14px;min-height:40px;font:inherit;font-size:14px;font-weight:600}
+.training #export{background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.training .training-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:12px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.training .training-toolbar label,.training #size-label,.training .training-tools label{font-size:14px;color:var(--muted)}
+.training .size-control{padding-right:20px;border-right:1px solid var(--line)}
+.training .puzzle-controls{flex-wrap:wrap;min-width:0}
+.training select{max-width:100%;min-width:0;min-height:40px;padding:5px 8px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px}
+.training .board-bar h2{display:block;min-width:0;overflow-wrap:anywhere;font-size:17px}
+.training .board-bar .switch{flex-shrink:0}
+.training .board-foot{flex-wrap:wrap;gap:5px 12px}
+.training .board-foot span{white-space:normal}
 .training #point,.training #step{font-variant-numeric:tabular-nums}
-@media(max-width:560px){.training aside{display:grid;grid-template-columns:1fr}.training .mast-inner{height:48px}.training .brand{padding:0}}
+.training .timeline{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:12px 16px}
+.training .timeline input{flex:1;min-width:0;height:32px;accent-color:var(--accent)}
+.training .timeline button{min-height:38px;padding:7px 12px}
+.training aside{align-content:start}
+.training .training-tools label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.training .training-tools select{flex:1;max-width:72%}
+.training #note{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:14px}
+.training #count{border-left:3px solid var(--accent)}
+.training #notice{margin:0 0 12px;padding:9px 12px;border-left:3px solid var(--accent);background:#e7efe9;color:var(--accent);font-size:14px;line-height:1.5}
+.training #notice:empty{display:none}
+@media(max-width:850px){
+  .training aside{grid-template-columns:1fr 1fr}
+}
+@media(max-width:650px){
+  .training .mast-inner{height:52px}
+  .training .brand{padding:0}
+  .training .heading{align-items:flex-start;gap:12px}
+  .training .training-toolbar{gap:10px;margin-bottom:12px;padding:12px}
+  .training .size-control{border-right:0;padding:0}
+  .training .puzzle-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;flex-basis:100%;gap:7px;border-top:1px solid var(--line);padding-top:10px}
+  .training #reference{padding:7px 9px}
+  .training .puzzle-controls select{width:100%}
+  .training .timeline{padding:9px 12px}
+  .training aside{display:grid;grid-template-columns:1fr}
+}
 </style></head>
 <body class="training">
-<header class="mast"><div class="shell mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.0</small></div><a href="./index.html#cube">返回六面对弈</a></div></header>
+<header class="mast"><div class="shell mast-inner"><a class="brand" href="./index.html"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</a><a class="match-link" href="./index.html#cube5">六面人机对弈 <span aria-hidden="true">→</span></a></div></header>
 <main class="shell">
   <div class="heading"><div><h1>六面训练棋盘</h1><p id="summary"></p></div>
-    <div class="switch" role="group" aria-label="每面路数"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div>
+    <div class="record-actions" role="group" aria-label="棋谱文件">
+      <button id="import" class="primary">导入棋谱</button><button id="export">导出棋谱</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
   </div>
+  <section class="training-toolbar" aria-label="选择棋盘与训练题">
+    <div class="size-control"><span id="size-label">每面路数</span><div class="switch" role="group" aria-labelledby="size-label"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div></div>
+    <div class="puzzle-controls">
+      <label for="problem">训练题</label><select id="problem" aria-label="训练题"></select>
+      <button id="reference">载入参考变化</button>
+    </div>
+    <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
+  </section>
+  <p id="notice" role="status" aria-live="polite"></p>
   <div class="layout">
     <section class="board-card">
-      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
+      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" role="group" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
       <div class="scene" id="scene"><canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas></div>
       <div class="board-foot"><strong id="step"></strong><span id="point"></span></div>
       <div class="timeline"><button id="prev" aria-label="上一手">上一手</button><input id="scrub" type="range" min="0" value="0" aria-label="回放手数"><button id="next" aria-label="下一手">下一手</button></div>
     </section>
-    <aside>
-      <section class="panel"><h2>局面与变化</h2>
-        <label>基准题<select id="problem" aria-label="基准题"></select></label>
-        <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
+    <aside aria-label="训练操作">
+      <section class="panel training-tools"><h2>试下与摆子</h2>
         <p id="note"></p>
-        <div class="actions"><button id="reference">载入参考变化</button><button id="blank">空盘摆棋</button></div>
-      </section>
-      <section class="panel"><h2>试下与摆子</h2>
-        <label>操作<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
+        <label>操作方式<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
         <label id="turn-row" hidden>起始行棋方<select id="side"><option value="1">黑先</option><option value="2">白先</option></select></label>
-        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="import">导入棋谱</button><button id="export">导出棋谱</button></div>
-        <input id="file" type="file" accept=".json,application/json" hidden>
-        <p id="notice" role="status" aria-live="polite"></p>
+        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="blank">空盘摆棋</button></div>
       </section>
       <section class="panel" id="count" hidden><h2>终局归属</h2><p id="count-text"></p></section>
     </aside>
@@ -777,6 +927,7 @@ function makeModel(canvas, board=boards.torus) {
   const pointIds=shape.pointIds;
   let paired=-1;
   const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
+  const smallCube=isCube&&board.faceSize===5;
   const mid=(board.faceSize-1)/2;
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
@@ -840,6 +991,9 @@ function makeModel(canvas, board=boards.torus) {
     const stride=6, data=geometry.projected, indices=geometry.indices, width=image.width, height=image.height;
     const pixels=new Uint32Array(image.data.buffer);
     const wire=camera.cutaway&&chart?.belly;
+    // On the small cube the coarse cells can be strongly skewed on screen.
+    // Remember the visible face; pick its nearest *projected* crossing on demand.
+    const faceHit=smallCube&&material===0?centers.length+surfaces.indexOf(chart):-1;
     for(let k=0;k<indices.length;k+=3){
       const a=indices[k]*stride,b=indices[k+1]*stride,c=indices[k+2]*stride;
       const ax=data[a],ay=data[a+1],bx=data[b],by=data[b+1],cx=data[c],cy=data[c+1];
@@ -870,7 +1024,9 @@ function makeModel(canvas, board=boards.torus) {
           }
           const off=y*width+x, z=w*data[a+2]+wb*data[b+2]+wc*data[c+2];
           if(z<=depths[off])continue;
-          if(!wire)depths[off]=z;
+          // A translucent hover stone is an overlay. It must not occlude the
+          // underlying crossing when the next mouse event tests the same pixel.
+          if(!wire&&marker!==3)depths[off]=z;
           const light=w*la+wb*lb+wc*lc;
           const u=w*data[a+4]+wb*data[b+4]+wc*data[c+4], row=w*data[a+5]+wb*data[b+5]+wc*data[c+5];
           let r,g,blue;
@@ -910,7 +1066,7 @@ function makeModel(canvas, board=boards.torus) {
             if((isSphere||pointIds) && gapU*gapU+gapV*gapV<.0225 && board.neighbors[logical].length===3){
               r=169*light;g=91*light;blue=44*light;
             }
-            hits[off]=gapU*gapU+gapV*gapV<.56**2 ? point : -1;
+            hits[off]=faceHit>=0?faceHit:gapU*gapU+gapV*gapV<.56**2?point:-1;
             if(territory && gapU<.14 && gapV<.14 && territory[logical]){
               const shade=territory[logical]===1?43:238;
               r=shade*light;g=(shade+3)*light;blue=(shade-4)*light;
@@ -1051,6 +1207,23 @@ function makeModel(canvas, board=boards.torus) {
     const box=canvas.getBoundingClientRect(), px=Math.floor(x*image.width/box.width),py=Math.floor(y*image.height/box.height);
     if(px<0||py<0||px>=image.width||py>=image.height)return -1;
     const j=hits[py*image.width+px];
+    if(smallCube){
+      if(j>=0&&j<centers.length)return j; // Clicked the stone itself.
+      // Off the board allow a small margin around visible edge and corner points.
+      let nearest=-1,distance=j<0?(9*pixelRatio)**2:Infinity;
+      for(const [i,face] of board.faces.entries()){
+        if(j<0?matrix[6+face.axis]*face.side<=1e-6:j!==centers.length+i)continue;
+        for(const id of surfaces[i].ids){
+          const [cx,cy]=centers[id],ix=Math.floor(cx),iy=Math.floor(cy);
+          if(ix<0||iy<0||ix>=image.width||iy>=image.height)continue;
+          const covering=hits[iy*image.width+ix];
+          if(covering>=0&&covering<centers.length&&covering!==id)continue;
+          const d=(px+.5-cx)**2+(py+.5-cy)**2;
+          if(d<distance){distance=d;nearest=id;}
+        }
+      }
+      return nearest;
+    }
     if(j<0)return -1;
     const [cx,cy,cz]=centers[j], ix=Math.round(cx),iy=Math.round(cy);
     if(ix<0||iy<0||ix>=image.width||iy>=image.height)return -1;
@@ -1650,7 +1823,7 @@ const {problems}=module_training_problems;
 
 const $=id=>document.getElementById(id), canvas=$('board'), dead=new Set();
 let graph,model,map,bank,puzzle,record,history,cursor,hover=-1,view='solid',frame=0,score=null;
-let message='',drag=null,manual=false;
+let message='',drag=null,manual=false,recordName='';
 const current=()=>history[cursor];
 const setupMode=()=>['0','1','2'].includes($('tool').value);
 const key=size=>'topogo.training.v1.'+size;
@@ -1666,7 +1839,7 @@ function paint(){
 }
 function repaint(){if(!frame)frame=requestAnimationFrame(paint);}
 function save(){
-  try{localStorage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,puzzle:puzzle?.id,line:$('line').value}));}
+  try{localStorage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,recordName,puzzle:puzzle?.id,line:$('line').value}));}
   catch{message='浏览器无法保存，导出棋谱可保留这次变化。';}
 }
 function render(){
@@ -1675,8 +1848,8 @@ function render(){
   for(const mode of ['flat','solid'])$(mode).setAttribute('aria-pressed',String(view===mode));
   for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(+btn.dataset.size===record.size));
   $('summary').textContent='每面 '+record.size+' × '+record.size+' · 全盘 '+graph.points.length+' 个交点 · 黑贴 3.75 子';
-  $('position-title').textContent=puzzle?.title??'自由摆棋';
-  $('note').textContent=puzzle?.note??'点交点试下，或摆好起始局面再切回交替行棋。导入训练棋谱后可逐手回放。';
+  $('position-title').textContent=puzzle?.title||recordName||'自由摆棋';
+  $('note').textContent=puzzle?.note||(recordName?'拖动棋盘下方的进度条复盘，也可从当前手数继续试下。':'点击交点试下，或选择摆子工具设置起始局面。');
   $('problem').value=puzzle?.id??'';
   $('reference').disabled=!puzzle;
   $('line-row').hidden=!puzzle?.alternative;
@@ -1698,7 +1871,7 @@ function render(){
       $('count-text').textContent=(result.status==='seki'?'双活。':'')+score.result+'。'+prisoners+'面积差（黑减白，含贴点）'+result.labels.marginPoints+' 点。空点小方块表示黑空或白空，公空 '+score.space[0]+' 点。';
     }else $('count-text').textContent=advice[result.status]+' 本局暂不生成终局标签。';
   }
-  $('notice').textContent=message||'方向键在分面图选点，回车执行当前操作。';
+  $('notice').textContent=message;
   repaint();
 }
 function install(raw,position=0){
@@ -1709,12 +1882,13 @@ function install(raw,position=0){
 function boardSize(size){
   graph=cubeBoard(size);model=makeModel(canvas,graph);map=makeMap(canvas,false,graph);bank=problems(graph);
   $('problem').replaceChildren(new Option('自由摆棋',''),...bank.map(p=>new Option(p.title,p.id)));
-  puzzle=null;manual=false;view='solid';message='';$('tool').value='play';$('line').value='main';
+  puzzle=null;manual=false;recordName='';view='solid';message='';$('tool').value='play';$('line').value='main';
   install(newRecord(size));
   try{
     const data=JSON.parse(localStorage.getItem(key(size)));
     if(data?.record?.size===size){
       install(data.record,data.cursor);puzzle=bank.find(p=>p.id===data.puzzle)??null;manual=Boolean(data.manual);
+      recordName=typeof data.recordName==='string'?data.recordName:'';
       view=data.view==='flat'?'flat':'solid';$('line').value=data.line==='alt'?'alt':'main';
     }
   }catch{message='本机棋谱无法读取，已打开空盘。';}
@@ -1725,7 +1899,7 @@ function loadProblem(id){
   if(!replaceOK()){render();return;}
   puzzle=bank.find(p=>p.id===id)??null;
   install(puzzle?.record??newRecord(graph.faceSize));
-  manual=false;message='';$('tool').value='play';$('line').value='main';
+  manual=false;recordName='';message='';$('tool').value='play';$('line').value='main';
   if(puzzle)view='flat';
   save();render();
 }
@@ -1739,7 +1913,7 @@ function move(point){
     const board=s.board.slice();board[point]=Number($('tool').value);
     const raw=newRecord(record.size);raw.setup=Array.from(board.entries()).filter(([,v])=>v);
     raw.turn=record.moves.length?s.turn:record.turn;
-    install(raw);puzzle=null;manual=true;message='';save();render();return;
+    install(raw);puzzle=null;recordName='';manual=true;message='';save();render();return;
   }
   if($('tool').value==='read'&&point>=0){
     try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
@@ -1779,7 +1953,7 @@ $('tool').onchange=()=>{message='';render();};
 $('side').onchange=()=>{
   if(record.moves.length&&!confirm('将当前局面设为新起点并指定先后手？')){render();return;}
   const raw=newRecord(record.size);raw.turn=Number($('side').value);raw.setup=Array.from(current().board.entries()).filter(([,v])=>v);
-  install(raw);puzzle=null;manual=true;save();render();
+  install(raw);puzzle=null;recordName='';manual=true;save();render();
 };
 $('pass').onclick=()=>move(-1);$('resume').onclick=()=>move(-2);
 $('import').onclick=()=>$('file').click();
@@ -1793,7 +1967,7 @@ $('file').onchange=async()=>{
       const original=record.size;save();boardSize(raw.size);
       if(!replaceOK()){boardSize(original);return;}
     }
-    install(raw);manual=true;puzzle=null;$('tool').value='play';view='flat';
+    install(raw);manual=true;puzzle=null;recordName=file.name.replace(/\.json$/i,'')||'导入棋谱';$('tool').value='play';view='flat';
     window.history.replaceState(null,'','#'+record.size);
     message='已导入 '+record.moves.length+' 手，终局标签将按实际着手重新计算。';save();
   }catch(e){message='导入失败。'+e.message;}

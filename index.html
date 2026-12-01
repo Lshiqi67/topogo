@@ -52,33 +52,159 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
 #map.projective-map{height:clamp(140px,18vh,180px)}
 @media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
 @media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
-#cube-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 16px;margin-bottom:14px;background:#eef4ef;border:1px solid #b6cabe;border-radius:12px}
-.cube-size,.cube-match{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.cube-size>span,#cube-version{font-size:13px;color:var(--muted)}
-.cube-match strong{color:var(--accent)}.cube-match .primary{padding:8px 12px}.cube-match .switch button[aria-pressed=true]{background:var(--accent);color:#fff}
-#cube-controls[hidden],#cube-sides[hidden]{display:none}
-@media(max-width:560px){#cube-controls{align-items:stretch}.cube-match{justify-content:space-between;flex:1 1 100%;border-top:1px solid var(--line);padding-top:9px}}
+
+/* The playing room and its model selector. The training board shares the canvas styles above. */
+.play-room {
+  --ink:#203a32; --muted:#52695e; --accent:#24634e; --line:#d6dfd5; --paper:#fffefa;
+  min-height:100vh; background:#f4f5ef; color:var(--ink);
+}
+.play-room .shell {width:min(1320px,94%);}
+.play-room .mast {background:var(--paper);}
+.play-room .mast-inner {height:auto; min-height:64px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:24px;}
+.play-room .brand {padding:0; font-size:20px; white-space:nowrap;}
+.play-room nav {height:auto; display:flex; justify-content:center; align-items:center; gap:4px;}
+.play-room nav button {min-height:36px; border:none; border-radius:7px; padding:6px 13px; white-space:nowrap;}
+.play-room nav button[aria-pressed=true] {background:#e4eee5; color:#174a38;}
+.play-room .training-link {white-space:nowrap; text-decoration:none;}
+.play-room .training-link:hover {text-decoration:underline;}
+.play-room .heading {margin:26px 0 16px; gap:10px 20px;}
+.play-room .board-heading,.play-room #cube-controls {display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px;}
+.play-room h1 {margin:0; font-size:clamp(28px,3vw,42px); line-height:1.2; color:#193b2e;}
+.play-room h1 em {color:#6b8070;}
+.play-room #band-mode {margin:0;}
+.play-room #cube-controls {gap:8px;}
+.play-room #cube-challenge {padding:7px 10px; color:var(--accent); background:#edf3e9; border-color:#bacdbb; font-size:14px; font-weight:600;}
+.play-room #cube-challenge:hover {background:#dfebdf;}
+.play-room .match-settings {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; padding:12px 20px;
+  margin-bottom:16px; background:#214a3e; border:1px solid #1b4035; border-radius:12px; color:#fffef6;
+}
+.play-room .match-settings h2 {padding-right:18px; border-right:1px solid #6a8777; font-size:16px; white-space:nowrap;}
+.play-room #opponent-control,.play-room #go-time-control,.play-room #cube-sides {display:flex; align-items:center; gap:9px; margin:0; color:#ebf1e9;}
+.play-room #go-time-control {margin-left:auto; font-size:14px;}
+.play-room #opponent,.play-room #go-time {
+  font-size:14px; min-height:36px; max-width:none; border:1px solid #759585; padding:5px 9px;
+  border-radius:6px; color:#fffefa; background:#335c4f; color-scheme:dark; cursor:pointer;
+}
+.play-room #quick-ai {color:#214b36; background:#f1e4c1; border:1px solid #f1e4c1; border-radius:6px; min-height:36px; padding:5px 14px; font-weight:650;}
+.play-room #quick-ai:hover {background:#f9eecf;}
+.play-room #cube-sides {justify-content:space-between; flex:1 1 auto; gap:12px;}
+.play-room .model-name {display:flex; align-items:baseline; gap:8px; font-size:14px;}
+.play-room #cube-version {font:600 15px/1.3 "IBM Plex Mono",Consolas,monospace; color:#f3e1ac; white-space:nowrap;}
+.play-room #cube-sides .switch {background:#193d33; border-color:#587969;}
+.play-room #cube-sides button {color:#ecf3eb; white-space:nowrap;}
+.play-room #cube-sides button[aria-pressed=true] {background:#f1e4c1; color:#203b2b;}
+.play-room #cube-sides button:hover:not([aria-pressed=true]) {background:#345a4b;}
+.play-room .layout {grid-template-columns:minmax(0,1fr) clamp(260px,23vw,320px); gap:18px;}
+.play-room .board-card,.play-room .panel {border-radius:12px; box-shadow:0 2px 8px #21372b08;}
+.play-room .board-bar {min-height:52px; padding:8px 14px;}
+.play-room #board-turn {display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:650; line-height:1.25;}
+.play-room #board-turn:before {content:""; flex:none; width:12px; height:12px; background:#27342c; border:1px solid #1e3026; border-radius:50%;}
+.play-room #board-turn[data-state=white]:before {background:#fbfbf4; border-color:#889584;}
+.play-room #board-turn[data-state=waiting]:before {background:#bb903d; border-color:#936b21;}
+.play-room #board-turn[data-state=scoring]:before {background:#648770; border-color:#45674f;}
+.play-room .board-foot {gap:10px; padding:9px 15px; line-height:1.4;}
+.play-room .board-foot #dimensions {white-space:nowrap;}
+.play-room .panel-head {gap:8px;}
+.play-room .panel-head h2 {font-size:17px;}
+.play-room #mode-name {color:var(--accent); font-family:inherit; font-size:13px; font-weight:600; line-height:1.4;}
+.play-room .turn {margin:19px 0;}
+.play-room .turn strong {font-size:20px;}
+.play-room .captures {gap:10px; padding:12px 0;}
+.play-room .captures>div {flex-direction:row; justify-content:space-between; align-items:center; gap:6px;}
+.play-room .captures span {white-space:nowrap;}
+.play-room .captures b {font:500 20px/1 "IBM Plex Mono",Consolas,monospace;}
+.play-room .actions {margin-top:13px;}
+.play-room .record-actions {display:flex; justify-content:space-between; margin-top:14px; padding-top:9px; border-top:1px solid var(--line);}
+.play-room .record-actions button {min-height:34px; padding:4px 6px; border:0; color:var(--accent); background:transparent; font-size:14px;}
+.play-room .record-actions button:hover:enabled {background:#e9efe6;}
+.play-room details {background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:12px 17px;}
+.play-room details summary {width:100%; font-weight:600;}
+.play-room #retry-model {padding:6px 10px; margin-top:8px;}
+.play-room.focused .board-card {border-radius:0;}
+
+@media(max-width:960px) {
+  .play-room .mast-inner {gap:12px;}
+  .play-room nav button {padding-inline:8px;}
+}
+@media(max-width:850px) {
+  .play-room .layout {grid-template-columns:1fr;}
+  .play-room aside {grid-template-columns:1fr 1fr;}
+  .play-room .mast-inner {grid-template-columns:1fr auto; padding-top:10px; gap:4px; min-height:0;}
+  .play-room nav {grid-row:2; grid-column:1/-1; justify-content:space-between; margin:0 0 5px;}
+  .play-room .training-link {grid-column:2; grid-row:1;}
+  .play-room .heading {margin:16px 0 12px;}
+}
+@media(max-width:600px) {
+  .play-room .mast-inner {padding-top:9px;}
+  .play-room .brand {font-size:17px;}
+  .play-room .training-link {font-size:13px;}
+  .play-room nav {gap:0; flex-wrap:wrap;}
+  .play-room nav button {min-height:36px; font-size:14px; padding:5px;}
+  .play-room .heading {gap:8px; margin:13px 0 10px;}
+  .play-room .board-heading {gap:6px 9px;}
+  .play-room h1 {font-size:clamp(23px,5.6vw,30px);}
+  .play-room .switch button,.play-room #cube-challenge {font-size:13px; padding:5px 8px; min-height:35px;}
+  .play-room .match-settings {padding:9px 10px; gap:8px; border-radius:9px; margin-bottom:10px;}
+  .play-room .match-settings h2 {padding-right:8px; font-size:14px;}
+  .play-room #opponent,.play-room #go-time {font-size:13px; padding:4px;}
+  .play-room #quick-ai {font-size:13px; padding-inline:9px;}
+  .play-room #go-time-control {margin-left:0;}
+  .play-room #cube-sides {gap:5px;}
+  .play-room .model-name {flex-direction:column; gap:0; line-height:1.2; font-size:12px;}
+  .play-room #cube-version {font-size:13px;}
+  .play-room #cube-sides .switch button {padding-inline:6px;}
+  .play-room .board-bar {padding:7px 9px; min-height:46px; gap:5px;}
+  .play-room #board-turn {font-size:13px; gap:5px;}
+  .play-room .view-controls {gap:4px;}
+  .play-room .view-controls button {font-size:12px;}
+  .play-room .board-foot {padding:8px 10px; font-size:12px;}
+  .play-room .map-panel {display:none;}
+  .play-room aside {display:block;}
+}
+@media(max-width:365px) {
+  .play-room nav button {padding-inline:3px; font-size:13px;}
+  .play-room .match-settings {column-gap:6px;}
+  .play-room #cube-sides .switch button {padding-inline:4px;}
+  .play-room .board-bar {align-items:flex-start; flex-direction:column; gap:4px;}
+  .play-room .board-bar .view-controls {align-self:flex-end;}
+  .play-room #board-turn,.play-room .board-bar button {white-space:nowrap;}
+}
 </style>
 </head>
-<body>
+<body class="play-room">
 <header class="mast"><div class="shell mast-inner">
-  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.0</small> <a class="training-link" href="./training.html">六面训练棋盘</a></div>
+  <div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</div>
   <nav aria-label="选择棋盘"><button data-board="cube">六面</button><button data-board="torus">环面</button><button data-board="mobius">莫比乌斯带</button><button data-board="sphere">球面</button><button data-board="klein">克莱因瓶</button><button data-board="projective">实射影平面</button></nav>
+  <a class="training-link" href="./training.html">六面训练棋盘 <span aria-hidden="true">→</span></a>
 </div></header>
 <main class="shell">
-  <div class="heading"><div><div class="mode"><i></i><span id="mode-name">单人练习</span></div><h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
-  <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div></div>
-  <div class="game-controls"><div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
-  <button id="new" class="new-game"><b aria-hidden="true">＋</b> 新开一局</button></div></div>
-  <section id="cube-controls" aria-label="六面棋盘设置" hidden>
-    <div class="cube-size"><span>每面交点</span><div class="switch" role="group" aria-label="六面棋盘大小"><button data-size="cube5">5 × 5</button><button data-size="cube">9 × 9</button></div></div>
-    <div class="cube-match"><div><strong>人机对弈</strong> <span id="cube-version"></span></div>
-      <button id="cube-challenge" class="primary">在 5 × 5 棋盘对弈</button>
-      <div id="cube-sides" class="switch" role="group" aria-label="对手与执色"><button data-side="2">我执黑</button><button data-side="1">我执白</button><button data-side="0">自由练习</button></div>
+  <div class="heading">
+    <div class="board-heading">
+      <h1><span id="title">莫比乌斯带围棋</span> <em id="symbol">Möbius</em></h1>
+      <div id="cube-controls" aria-label="六面棋盘设置" hidden>
+        <div class="switch" role="group" aria-label="每面交点"><button data-size="cube5">5 × 5</button><button data-size="cube">9 × 9</button></div>
+        <button id="cube-challenge">挑战 <span id="cube-promo-version"></span> · 5 × 5 <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="switch" id="band-mode" role="group" aria-label="莫比乌斯带落子模式" hidden><button data-band-mode="mobius">两面共用</button><button data-band-mode="mobius-single">两面独立</button></div>
     </div>
+    <div class="switch" id="game-switch" role="group" aria-label="棋类"><button data-game="go" aria-pressed="true">围棋</button><button data-game="gomoku" aria-pressed="false">五子棋</button></div>
+  </div>
+  <section class="match-settings" aria-labelledby="match-title">
+    <h2 id="match-title">对弈模式</h2>
+    <div id="opponent-control">
+      <select id="opponent" aria-labelledby="match-title"><option value="0">自由练习 · 自执黑白</option><option value="2">人机对弈 · 我执黑</option><option value="1">人机对弈 · 我执白</option></select>
+      <button class="primary" id="quick-ai" hidden>人机对弈</button>
+    </div>
+    <div id="cube-sides" role="group" aria-label="对手与执色" hidden>
+      <div class="model-name"><span>人机对弈</span> <strong id="cube-version"></strong></div>
+      <div class="switch"><button data-side="2">我执黑</button><button data-side="1">我执白</button><button data-side="0">自由练习</button></div>
+    </div>
+    <label id="go-time-control" for="go-time" hidden>每手思考<select id="go-time"><option value="500">快棋 · 0.5 秒</option><option value="1500" selected>标准 · 1.5 秒</option><option value="4000">慢棋 · 4 秒</option></select></label>
   </section>
   <div class="layout">
     <section class="board-card">
-      <div class="board-bar"><h2><i class="small-ring" aria-hidden="true"></i>棋盘</h2>
+      <div class="board-bar"><span id="board-turn">黑方行棋</span>
       <div class="view-controls"><button id="focus" aria-pressed="false">放大棋盘</button><div class="switch" aria-label="棋盘视图"><button id="solid" aria-pressed="true">立体视图</button><button id="flat" aria-pressed="false">展开视图</button></div></div></div>
       <div class="scene" id="scene">
         <div id="cursor-label" class="cursor-label" aria-hidden="true"></div>
@@ -89,14 +215,13 @@ body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index
       <div class="board-foot"><span id="gestures">拖动旋转 · 滚轮缩放 · 轻点落子</span><span id="dimensions">32 × 9</span></div>
     </section>
     <aside>
-      <section class="panel game"><div class="panel-head"><h2>对局</h2><button id="export">导出棋谱</button></div>
-        <label id="opponent-control" for="opponent">对弈模式<select id="opponent"><option value="0">自由练习 · 自执黑白</option><option value="2">人机对弈 · 我执黑</option><option value="1">人机对弈 · 我执白</option></select></label>
-        <label id="go-time-control" for="go-time" hidden>每手思考时间<select id="go-time"><option value="500">快棋 · 0.5 秒</option><option value="1500" selected>标准 · 1.5 秒</option><option value="4000">慢棋 · 4 秒</option></select></label>
+      <section class="panel game"><div class="panel-head"><h2>当前对局</h2><span id="mode-name">自由练习</span></div>
         <div class="turn" aria-live="polite"><i id="turn-stone" class="stone black"></i><div><strong id="turn">黑方行棋</strong><small id="move">已行 0 手</small></div></div>
         <div class="captures" id="captures"><div><span><i class="pip black"></i>黑方提子</span><b id="black-captures">0</b></div><div><span><i class="pip white"></i>白方提子</span><b id="white-captures">0</b></div></div>
         <div class="actions"><button id="undo" disabled>悔棋</button><button id="pass" class="primary">停一手</button><button id="resume" hidden>恢复行棋</button><button id="finish" class="primary" hidden>确认终局</button></div>
         <div id="score" class="score" hidden></div>
         <p id="message" role="status">一人分执黑白，黑先行。</p><button id="retry-model" hidden>重试模型</button>
+        <div class="record-actions"><button id="new">新开一局</button><button id="export">导出棋谱</button></div>
       </section>
       <section class="panel map-panel"><div class="panel-head"><h2>全盘棋形</h2><span id="mini-coord">240 点</span></div>
         <button id="open-map" title="打开可落子的展开视图" aria-label="打开展开视图"><canvas id="map"></canvas></button>
@@ -2430,6 +2555,7 @@ function makeModel(canvas, board=boards.torus) {
   const pointIds=shape.pointIds;
   let paired=-1;
   const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
+  const smallCube=isCube&&board.faceSize===5;
   const mid=(board.faceSize-1)/2;
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
@@ -2493,6 +2619,9 @@ function makeModel(canvas, board=boards.torus) {
     const stride=6, data=geometry.projected, indices=geometry.indices, width=image.width, height=image.height;
     const pixels=new Uint32Array(image.data.buffer);
     const wire=camera.cutaway&&chart?.belly;
+    // On the small cube the coarse cells can be strongly skewed on screen.
+    // Remember the visible face; pick its nearest *projected* crossing on demand.
+    const faceHit=smallCube&&material===0?centers.length+surfaces.indexOf(chart):-1;
     for(let k=0;k<indices.length;k+=3){
       const a=indices[k]*stride,b=indices[k+1]*stride,c=indices[k+2]*stride;
       const ax=data[a],ay=data[a+1],bx=data[b],by=data[b+1],cx=data[c],cy=data[c+1];
@@ -2523,7 +2652,9 @@ function makeModel(canvas, board=boards.torus) {
           }
           const off=y*width+x, z=w*data[a+2]+wb*data[b+2]+wc*data[c+2];
           if(z<=depths[off])continue;
-          if(!wire)depths[off]=z;
+          // A translucent hover stone is an overlay. It must not occlude the
+          // underlying crossing when the next mouse event tests the same pixel.
+          if(!wire&&marker!==3)depths[off]=z;
           const light=w*la+wb*lb+wc*lc;
           const u=w*data[a+4]+wb*data[b+4]+wc*data[c+4], row=w*data[a+5]+wb*data[b+5]+wc*data[c+5];
           let r,g,blue;
@@ -2563,7 +2694,7 @@ function makeModel(canvas, board=boards.torus) {
             if((isSphere||pointIds) && gapU*gapU+gapV*gapV<.0225 && board.neighbors[logical].length===3){
               r=169*light;g=91*light;blue=44*light;
             }
-            hits[off]=gapU*gapU+gapV*gapV<.56**2 ? point : -1;
+            hits[off]=faceHit>=0?faceHit:gapU*gapU+gapV*gapV<.56**2?point:-1;
             if(territory && gapU<.14 && gapV<.14 && territory[logical]){
               const shade=territory[logical]===1?43:238;
               r=shade*light;g=(shade+3)*light;blue=(shade-4)*light;
@@ -2704,6 +2835,23 @@ function makeModel(canvas, board=boards.torus) {
     const box=canvas.getBoundingClientRect(), px=Math.floor(x*image.width/box.width),py=Math.floor(y*image.height/box.height);
     if(px<0||py<0||px>=image.width||py>=image.height)return -1;
     const j=hits[py*image.width+px];
+    if(smallCube){
+      if(j>=0&&j<centers.length)return j; // Clicked the stone itself.
+      // Off the board allow a small margin around visible edge and corner points.
+      let nearest=-1,distance=j<0?(9*pixelRatio)**2:Infinity;
+      for(const [i,face] of board.faces.entries()){
+        if(j<0?matrix[6+face.axis]*face.side<=1e-6:j!==centers.length+i)continue;
+        for(const id of surfaces[i].ids){
+          const [cx,cy]=centers[id],ix=Math.floor(cx),iy=Math.floor(cy);
+          if(ix<0||iy<0||ix>=image.width||iy>=image.height)continue;
+          const covering=hits[iy*image.width+ix];
+          if(covering>=0&&covering<centers.length&&covering!==id)continue;
+          const d=(px+.5-cx)**2+(py+.5-cy)**2;
+          if(d<distance){distance=d;nearest=id;}
+        }
+      }
+      return nearest;
+    }
     if(j<0)return -1;
     const [cx,cy,cz]=centers[j], ix=Math.round(cx),iy=Math.round(cy);
     if(ix<0||iy<0||ix>=image.width||iy>=image.height)return -1;
@@ -3391,10 +3539,12 @@ function selectBoard(id){
   $('symbol').textContent=topology.symbol;
   $('cube-controls').hidden=topology.id!=='cube';
   $('cube-version').textContent=cubeModel.version;
+  $('cube-promo-version').textContent=cubeModel.version;
   $('cube-sides').hidden=!smallCube;$('cube-challenge').hidden=smallCube;
   for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(btn.dataset.size===id));
   for(const btn of document.querySelectorAll('[data-side]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.side)===computer));
   $('opponent-control').hidden=smallCube;
+  $('quick-ai').hidden=smallCube||Boolean(computer);
   document.title=$('title').textContent+' · 拓扑棋室';
   const isBand=id==='mobius'||Boolean(topology.paperFaces);
   $('band-mode').hidden=!isBand;
@@ -3456,6 +3606,9 @@ function render(){
   const color=s.turn===1?'黑':'白';
   $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
   if(cubeError&&computerTurn())$('turn').textContent='等待重试';
+  const onBoard=$('board-turn');
+  onBoard.textContent=$('turn').textContent;
+  onBoard.dataset.state=finished||counting?'scoring':computerTurn()?'waiting':s.turn===1?'black':'white';
   $('retry-model').hidden=!cubeError||!computerTurn();
   const stoneSide=gomoku&&finished?3-s.turn:s.turn;
   $('turn-stone').className='stone '+(stoneSide===1?'black':'white');
@@ -3549,7 +3702,7 @@ $('export').onclick=()=>{
 function focusBoard(on){
   document.body.classList.toggle('focused',on);
   $('focus').textContent=on?'退出放大':'放大棋盘';$('focus').setAttribute('aria-pressed',String(on));
-  for(const node of document.querySelectorAll('.mast,.heading,aside,details'))node.inert=on;
+  for(const node of document.querySelectorAll('.mast,.heading,.match-settings,#cube-controls,aside,details'))node.inert=on;
   hover=-1;render();
 }
 $('focus').onclick=()=>focusBoard(!document.body.classList.contains('focused'));
@@ -3574,11 +3727,13 @@ for(const btn of document.querySelectorAll('[data-game]'))btn.onclick=()=>{
   try{localStorage.setItem('topology.practice.game',preferredGame);}catch{}
   selectBoard(topology.id);
 };
-$('opponent').onchange=()=>{
-  preferredComputer[game]=Number($('opponent').value);
-  try{localStorage.setItem(computerPreferenceKey(game),String(preferredComputer[game]));}catch{}
-  selectBoard(topology.id);
-};
+function selectOpponent(side){
+  preferredComputer[game]=side;
+  try{localStorage.setItem(computerPreferenceKey(game),String(side));}catch{}
+  selectBoard(boardKey);
+}
+$('opponent').onchange=()=>selectOpponent(Number($('opponent').value));
+$('quick-ai').onclick=()=>selectOpponent(2);
 $('go-time').onchange=()=>{
   goTime=Number($('go-time').value);
   try{localStorage.setItem('topology.practice.go.time',String(goTime));}catch{}

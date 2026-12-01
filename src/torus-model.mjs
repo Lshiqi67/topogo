@@ -53,6 +53,7 @@ export function makeModel(canvas, board=boards.torus) {
   const pointIds=shape.pointIds;
   let paired=-1;
   const isBand=board.id==='mobius'||board.paperFaces, isCube=board.id==='cube', isSphere=board.id==='sphere';
+  const smallCube=isCube&&board.faceSize===5;
   const mid=(board.faceSize-1)/2;
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
@@ -116,6 +117,9 @@ export function makeModel(canvas, board=boards.torus) {
     const stride=6, data=geometry.projected, indices=geometry.indices, width=image.width, height=image.height;
     const pixels=new Uint32Array(image.data.buffer);
     const wire=camera.cutaway&&chart?.belly;
+    // On the small cube the coarse cells can be strongly skewed on screen.
+    // Remember the visible face; pick its nearest *projected* crossing on demand.
+    const faceHit=smallCube&&material===0?centers.length+surfaces.indexOf(chart):-1;
     for(let k=0;k<indices.length;k+=3){
       const a=indices[k]*stride,b=indices[k+1]*stride,c=indices[k+2]*stride;
       const ax=data[a],ay=data[a+1],bx=data[b],by=data[b+1],cx=data[c],cy=data[c+1];
@@ -146,7 +150,9 @@ export function makeModel(canvas, board=boards.torus) {
           }
           const off=y*width+x, z=w*data[a+2]+wb*data[b+2]+wc*data[c+2];
           if(z<=depths[off])continue;
-          if(!wire)depths[off]=z;
+          // A translucent hover stone is an overlay. It must not occlude the
+          // underlying crossing when the next mouse event tests the same pixel.
+          if(!wire&&marker!==3)depths[off]=z;
           const light=w*la+wb*lb+wc*lc;
           const u=w*data[a+4]+wb*data[b+4]+wc*data[c+4], row=w*data[a+5]+wb*data[b+5]+wc*data[c+5];
           let r,g,blue;
@@ -186,7 +192,7 @@ export function makeModel(canvas, board=boards.torus) {
             if((isSphere||pointIds) && gapU*gapU+gapV*gapV<.0225 && board.neighbors[logical].length===3){
               r=169*light;g=91*light;blue=44*light;
             }
-            hits[off]=gapU*gapU+gapV*gapV<.56**2 ? point : -1;
+            hits[off]=faceHit>=0?faceHit:gapU*gapU+gapV*gapV<.56**2?point:-1;
             if(territory && gapU<.14 && gapV<.14 && territory[logical]){
               const shade=territory[logical]===1?43:238;
               r=shade*light;g=(shade+3)*light;blue=(shade-4)*light;
@@ -327,6 +333,23 @@ export function makeModel(canvas, board=boards.torus) {
     const box=canvas.getBoundingClientRect(), px=Math.floor(x*image.width/box.width),py=Math.floor(y*image.height/box.height);
     if(px<0||py<0||px>=image.width||py>=image.height)return -1;
     const j=hits[py*image.width+px];
+    if(smallCube){
+      if(j>=0&&j<centers.length)return j; // Clicked the stone itself.
+      // Off the board allow a small margin around visible edge and corner points.
+      let nearest=-1,distance=j<0?(9*pixelRatio)**2:Infinity;
+      for(const [i,face] of board.faces.entries()){
+        if(j<0?matrix[6+face.axis]*face.side<=1e-6:j!==centers.length+i)continue;
+        for(const id of surfaces[i].ids){
+          const [cx,cy]=centers[id],ix=Math.floor(cx),iy=Math.floor(cy);
+          if(ix<0||iy<0||ix>=image.width||iy>=image.height)continue;
+          const covering=hits[iy*image.width+ix];
+          if(covering>=0&&covering<centers.length&&covering!==id)continue;
+          const d=(px+.5-cx)**2+(py+.5-cy)**2;
+          if(d<distance){distance=d;nearest=id;}
+        }
+      }
+      return nearest;
+    }
     if(j<0)return -1;
     const [cx,cy,cz]=centers[j], ix=Math.round(cx),iy=Math.round(cy);
     if(ix<0||iy<0||ix>=image.width||iy>=image.height)return -1;

@@ -154,10 +154,12 @@ function selectBoard(id){
   $('symbol').textContent=topology.symbol;
   $('cube-controls').hidden=topology.id!=='cube';
   $('cube-version').textContent=cubeModel.version;
+  $('cube-promo-version').textContent=cubeModel.version;
   $('cube-sides').hidden=!smallCube;$('cube-challenge').hidden=smallCube;
   for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(btn.dataset.size===id));
   for(const btn of document.querySelectorAll('[data-side]'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.side)===computer));
   $('opponent-control').hidden=smallCube;
+  $('quick-ai').hidden=smallCube||Boolean(computer);
   document.title=$('title').textContent+' · 拓扑棋室';
   const isBand=id==='mobius'||Boolean(topology.paperFaces);
   $('band-mode').hidden=!isBand;
@@ -219,6 +221,9 @@ function render(){
   const color=s.turn===1?'黑':'白';
   $('turn').textContent=finished?(s.result??score.result):counting?'死活确认':computerTurn()?'电脑执'+color+' · 思考中':computer?'轮到你执'+color:color+'方行棋';
   if(cubeError&&computerTurn())$('turn').textContent='等待重试';
+  const onBoard=$('board-turn');
+  onBoard.textContent=$('turn').textContent;
+  onBoard.dataset.state=finished||counting?'scoring':computerTurn()?'waiting':s.turn===1?'black':'white';
   $('retry-model').hidden=!cubeError||!computerTurn();
   const stoneSide=gomoku&&finished?3-s.turn:s.turn;
   $('turn-stone').className='stone '+(stoneSide===1?'black':'white');
@@ -312,7 +317,7 @@ $('export').onclick=()=>{
 function focusBoard(on){
   document.body.classList.toggle('focused',on);
   $('focus').textContent=on?'退出放大':'放大棋盘';$('focus').setAttribute('aria-pressed',String(on));
-  for(const node of document.querySelectorAll('.mast,.heading,aside,details'))node.inert=on;
+  for(const node of document.querySelectorAll('.mast,.heading,.match-settings,#cube-controls,aside,details'))node.inert=on;
   hover=-1;render();
 }
 $('focus').onclick=()=>focusBoard(!document.body.classList.contains('focused'));
@@ -337,11 +342,13 @@ for(const btn of document.querySelectorAll('[data-game]'))btn.onclick=()=>{
   try{localStorage.setItem('topology.practice.game',preferredGame);}catch{}
   selectBoard(topology.id);
 };
-$('opponent').onchange=()=>{
-  preferredComputer[game]=Number($('opponent').value);
-  try{localStorage.setItem(computerPreferenceKey(game),String(preferredComputer[game]));}catch{}
-  selectBoard(topology.id);
-};
+function selectOpponent(side){
+  preferredComputer[game]=side;
+  try{localStorage.setItem(computerPreferenceKey(game),String(side));}catch{}
+  selectBoard(boardKey);
+}
+$('opponent').onchange=()=>selectOpponent(Number($('opponent').value));
+$('quick-ai').onclick=()=>selectOpponent(2);
 $('go-time').onchange=()=>{
   goTime=Number($('go-time').value);
   try{localStorage.setItem('topology.practice.go.time',String(goTime));}catch{}

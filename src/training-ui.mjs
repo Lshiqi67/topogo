@@ -6,7 +6,7 @@ import {problems} from './training-problems.mjs';
 
 const $=id=>document.getElementById(id), canvas=$('board'), dead=new Set();
 let graph,model,map,bank,puzzle,record,history,cursor,hover=-1,view='solid',frame=0,score=null;
-let message='',drag=null,manual=false;
+let message='',drag=null,manual=false,recordName='';
 const current=()=>history[cursor];
 const setupMode=()=>['0','1','2'].includes($('tool').value);
 const key=size=>'topogo.training.v1.'+size;
@@ -22,7 +22,7 @@ function paint(){
 }
 function repaint(){if(!frame)frame=requestAnimationFrame(paint);}
 function save(){
-  try{localStorage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,puzzle:puzzle?.id,line:$('line').value}));}
+  try{localStorage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,recordName,puzzle:puzzle?.id,line:$('line').value}));}
   catch{message='浏览器无法保存，导出棋谱可保留这次变化。';}
 }
 function render(){
@@ -31,8 +31,8 @@ function render(){
   for(const mode of ['flat','solid'])$(mode).setAttribute('aria-pressed',String(view===mode));
   for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(+btn.dataset.size===record.size));
   $('summary').textContent='每面 '+record.size+' × '+record.size+' · 全盘 '+graph.points.length+' 个交点 · 黑贴 3.75 子';
-  $('position-title').textContent=puzzle?.title??'自由摆棋';
-  $('note').textContent=puzzle?.note??'点交点试下，或摆好起始局面再切回交替行棋。导入训练棋谱后可逐手回放。';
+  $('position-title').textContent=puzzle?.title||recordName||'自由摆棋';
+  $('note').textContent=puzzle?.note||(recordName?'拖动棋盘下方的进度条复盘，也可从当前手数继续试下。':'点击交点试下，或选择摆子工具设置起始局面。');
   $('problem').value=puzzle?.id??'';
   $('reference').disabled=!puzzle;
   $('line-row').hidden=!puzzle?.alternative;
@@ -54,7 +54,7 @@ function render(){
       $('count-text').textContent=(result.status==='seki'?'双活。':'')+score.result+'。'+prisoners+'面积差（黑减白，含贴点）'+result.labels.marginPoints+' 点。空点小方块表示黑空或白空，公空 '+score.space[0]+' 点。';
     }else $('count-text').textContent=advice[result.status]+' 本局暂不生成终局标签。';
   }
-  $('notice').textContent=message||'方向键在分面图选点，回车执行当前操作。';
+  $('notice').textContent=message;
   repaint();
 }
 function install(raw,position=0){
@@ -65,12 +65,13 @@ function install(raw,position=0){
 function boardSize(size){
   graph=cubeBoard(size);model=makeModel(canvas,graph);map=makeMap(canvas,false,graph);bank=problems(graph);
   $('problem').replaceChildren(new Option('自由摆棋',''),...bank.map(p=>new Option(p.title,p.id)));
-  puzzle=null;manual=false;view='solid';message='';$('tool').value='play';$('line').value='main';
+  puzzle=null;manual=false;recordName='';view='solid';message='';$('tool').value='play';$('line').value='main';
   install(newRecord(size));
   try{
     const data=JSON.parse(localStorage.getItem(key(size)));
     if(data?.record?.size===size){
       install(data.record,data.cursor);puzzle=bank.find(p=>p.id===data.puzzle)??null;manual=Boolean(data.manual);
+      recordName=typeof data.recordName==='string'?data.recordName:'';
       view=data.view==='flat'?'flat':'solid';$('line').value=data.line==='alt'?'alt':'main';
     }
   }catch{message='本机棋谱无法读取，已打开空盘。';}
@@ -81,7 +82,7 @@ function loadProblem(id){
   if(!replaceOK()){render();return;}
   puzzle=bank.find(p=>p.id===id)??null;
   install(puzzle?.record??newRecord(graph.faceSize));
-  manual=false;message='';$('tool').value='play';$('line').value='main';
+  manual=false;recordName='';message='';$('tool').value='play';$('line').value='main';
   if(puzzle)view='flat';
   save();render();
 }
@@ -95,7 +96,7 @@ function move(point){
     const board=s.board.slice();board[point]=Number($('tool').value);
     const raw=newRecord(record.size);raw.setup=Array.from(board.entries()).filter(([,v])=>v);
     raw.turn=record.moves.length?s.turn:record.turn;
-    install(raw);puzzle=null;manual=true;message='';save();render();return;
+    install(raw);puzzle=null;recordName='';manual=true;message='';save();render();return;
   }
   if($('tool').value==='read'&&point>=0){
     try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
@@ -135,7 +136,7 @@ $('tool').onchange=()=>{message='';render();};
 $('side').onchange=()=>{
   if(record.moves.length&&!confirm('将当前局面设为新起点并指定先后手？')){render();return;}
   const raw=newRecord(record.size);raw.turn=Number($('side').value);raw.setup=Array.from(current().board.entries()).filter(([,v])=>v);
-  install(raw);puzzle=null;manual=true;save();render();
+  install(raw);puzzle=null;recordName='';manual=true;save();render();
 };
 $('pass').onclick=()=>move(-1);$('resume').onclick=()=>move(-2);
 $('import').onclick=()=>$('file').click();
@@ -149,7 +150,7 @@ $('file').onchange=async()=>{
       const original=record.size;save();boardSize(raw.size);
       if(!replaceOK()){boardSize(original);return;}
     }
-    install(raw);manual=true;puzzle=null;$('tool').value='play';view='flat';
+    install(raw);manual=true;puzzle=null;recordName=file.name.replace(/\.json$/i,'')||'导入棋谱';$('tool').value='play';view='flat';
     window.history.replaceState(null,'','#'+record.size);
     message='已导入 '+record.moves.length+' 手，终局标签将按实际着手重新计算。';save();
   }catch(e){message='导入失败。'+e.message;}

@@ -3,31 +3,36 @@
 <meta name="theme-color" content="#f2f4ee"><title>六面训练棋盘 · 拓扑棋室</title>
 <link rel="stylesheet" href="./torus.css"><link rel="stylesheet" href="./training.css"></head>
 <body class="training">
-<header class="mast"><div class="shell mast-inner"><div class="brand"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室 <small class="site-version">v1.1.0</small></div><a href="./index.html#cube">返回六面对弈</a></div></header>
+<header class="mast"><div class="shell mast-inner"><a class="brand" href="./index.html"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</a><a class="match-link" href="./index.html#cube5">六面人机对弈 <span aria-hidden="true">→</span></a></div></header>
 <main class="shell">
   <div class="heading"><div><h1>六面训练棋盘</h1><p id="summary"></p></div>
-    <div class="switch" role="group" aria-label="每面路数"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div>
+    <div class="record-actions" role="group" aria-label="棋谱文件">
+      <button id="import" class="primary">导入棋谱</button><button id="export">导出棋谱</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
   </div>
+  <section class="training-toolbar" aria-label="选择棋盘与训练题">
+    <div class="size-control"><span id="size-label">每面路数</span><div class="switch" role="group" aria-labelledby="size-label"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div></div>
+    <div class="puzzle-controls">
+      <label for="problem">训练题</label><select id="problem" aria-label="训练题"></select>
+      <button id="reference">载入参考变化</button>
+    </div>
+    <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
+  </section>
+  <p id="notice" role="status" aria-live="polite"></p>
   <div class="layout">
     <section class="board-card">
-      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
+      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" role="group" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
       <div class="scene" id="scene"><canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas></div>
       <div class="board-foot"><strong id="step"></strong><span id="point"></span></div>
       <div class="timeline"><button id="prev" aria-label="上一手">上一手</button><input id="scrub" type="range" min="0" value="0" aria-label="回放手数"><button id="next" aria-label="下一手">下一手</button></div>
     </section>
-    <aside>
-      <section class="panel"><h2>局面与变化</h2>
-        <label>基准题<select id="problem" aria-label="基准题"></select></label>
-        <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
+    <aside aria-label="训练操作">
+      <section class="panel training-tools"><h2>试下与摆子</h2>
         <p id="note"></p>
-        <div class="actions"><button id="reference">载入参考变化</button><button id="blank">空盘摆棋</button></div>
-      </section>
-      <section class="panel"><h2>试下与摆子</h2>
-        <label>操作<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
+        <label>操作方式<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
         <label id="turn-row" hidden>起始行棋方<select id="side"><option value="1">黑先</option><option value="2">白先</option></select></label>
-        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="import">导入棋谱</button><button id="export">导出棋谱</button></div>
-        <input id="file" type="file" accept=".json,application/json" hidden>
-        <p id="notice" role="status" aria-live="polite"></p>
+        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="blank">空盘摆棋</button></div>
       </section>
       <section class="panel" id="count" hidden><h2>终局归属</h2><p id="count-text"></p></section>
     </aside>
