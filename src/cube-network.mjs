@@ -1,10 +1,10 @@
-import {cubeModel} from './cube-model-version.mjs';
+import {cubeModel,cubeR5B,matchesCubeAsset} from './cube-models.mjs';
 import {chainLiberties} from '../training/search.mjs';
 
 // Match the 44 input features and saved Laplacian basis of training/model.py.
 // Only the policy and value heads are needed for PUCT.
 export async function createCubeNetwork(asset,graph){
-  if(asset.version!==cubeModel.version||asset.checkpointSha256!==cubeModel.checkpointSha256||asset.steps!==cubeModel.steps||graph.points.length!==98)
+  if(graph.points.length!==98||![cubeModel,cubeR5B].some(model=>matchesCubeAsset(asset,model)))
     throw Error('模型版本或棋盘不匹配');
   const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const {instance}=await WebAssembly.instantiate(decode(asset.kernel));

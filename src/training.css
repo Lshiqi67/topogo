@@ -1,45 +1,105 @@
-.training .mast-inner{height:60px;flex-direction:row;align-items:center}
-.training .brand,.training .match-link{color:var(--accent);text-decoration:none}
-.training .match-link{font-size:14px;font-weight:600;padding:8px 0}
-.training .match-link:hover{text-decoration:underline;text-underline-offset:4px}
-.training main{padding-bottom:32px}
-.training .heading{flex-wrap:wrap;gap:12px}
-.training .heading p{margin:8px 0 0;color:var(--muted);font-size:14px}
-.training .record-actions,.training .size-control,.training .puzzle-controls,.training #line-row{display:flex;align-items:center;gap:9px}
-.training .record-actions button,.training #reference{padding:8px 14px;min-height:40px;font:inherit;font-size:14px;font-weight:600}
-.training #export{background:var(--paper);border:1px solid var(--line);color:var(--ink)}
-.training .training-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:12px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
-.training .training-toolbar label,.training #size-label,.training .training-tools label{font-size:14px;color:var(--muted)}
-.training .size-control{padding-right:20px;border-right:1px solid var(--line)}
-.training .puzzle-controls{flex-wrap:wrap;min-width:0}
-.training select{max-width:100%;min-width:0;min-height:40px;padding:5px 8px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px}
-.training .board-bar h2{display:block;min-width:0;overflow-wrap:anywhere;font-size:17px}
-.training .board-bar .switch{flex-shrink:0}
-.training .board-foot{flex-wrap:wrap;gap:5px 12px}
-.training .board-foot span{white-space:normal}
-.training #point,.training #step{font-variant-numeric:tabular-nums}
-.training .timeline{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:12px 16px}
-.training .timeline input{flex:1;min-width:0;height:32px;accent-color:var(--accent)}
-.training .timeline button{min-height:38px;padding:7px 12px}
-.training aside{align-content:start}
-.training .training-tools label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
-.training .training-tools select{flex:1;max-width:72%}
-.training #note{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:14px}
-.training #count{border-left:3px solid var(--accent)}
-.training #notice{margin:0 0 12px;padding:9px 12px;border-left:3px solid var(--accent);background:#e7efe9;color:var(--accent);font-size:14px;line-height:1.5}
-.training #notice:empty{display:none}
-@media(max-width:850px){
-  .training aside{grid-template-columns:1fr 1fr}
+.training {
+  --heading-height: clamp(44px, 3.6vw, 60px);
+  --timeline-height: 62px;
 }
-@media(max-width:650px){
-  .training .mast-inner{height:52px}
-  .training .brand{padding:0}
-  .training .heading{align-items:flex-start;gap:12px}
-  .training .training-toolbar{gap:10px;margin-bottom:12px;padding:12px}
-  .training .size-control{border-right:0;padding:0}
-  .training .puzzle-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;flex-basis:100%;gap:7px;border-top:1px solid var(--line);padding-top:10px}
-  .training #reference{padding:7px 9px}
-  .training .puzzle-controls select{width:100%}
-  .training .timeline{padding:9px 12px}
-  .training aside{display:grid;grid-template-columns:1fr}
+.match-link { gap: 7px; font-size: 14px; }
+.training .heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  margin-top: var(--air);
+  min-height: var(--heading-height);
+}
+.training .heading .switch { background: #e9e9e4; }
+.training .heading .switch button { min-width: 68px; }
+.training .record-actions { display: flex; gap: 10px; margin-left: auto; }
+.training .layout { padding-top: var(--gap); }
+.training aside { min-height: 0; }
+@media (min-width: 901px) {
+  .training .stage {
+    height: calc(var(--room) - var(--heading-height) - var(--gap) - var(--timeline-height));
+  }
+}
+.training .board-bar .switch { flex-shrink: 0; }
+.training .board-foot { justify-content: center; }
+.training #point, #step {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.training #point { margin-left: auto; text-align: right; color: var(--muted); }
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--timeline-height);
+  padding: 8px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+}
+.timeline input { flex: 1; min-width: 0; height: 36px; accent-color: var(--accent); cursor: pointer; }
+.timeline input:disabled { cursor: default; }
+.timeline button { border-color: transparent; }
+.training .panel h2 { font: 700 18px/1.4 var(--serif); }
+.training .panel h2 .icon { color: var(--accent); }
+#position-title {
+  display: block;
+  font: bold 23px/1.4 var(--serif);
+  overflow-wrap: anywhere;
+}
+#summary { margin-top: 4px; }
+.training label, .puzzle-controls {
+  color: var(--muted);
+  font-size: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.puzzle-controls { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.puzzle-controls label { flex-shrink: 0; margin: 0; }
+.training select { flex: 1; max-width: 68%; color: var(--ink); }
+.training .actions { margin: 16px 0 0; }
+#reference { width: 100%; margin-top: 14px; color: var(--accent); }
+#reference:disabled { display: none; }
+#note, #count-text, #record-info, #notice { margin-top: 12px; font-size: 14px; }
+#notice, #record-info { padding: 10px 14px; background: var(--wash); color: var(--accent-hover); border-radius: 9px; }
+#record-info { overflow-wrap: anywhere; }
+#notice { margin: 0; }
+#notice:empty, #note:empty { display: none; }
+@media (max-width: 900px) {
+  .training aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  #notice, #count { grid-column: 1/-1; }
+  .training .switch button { padding-inline: 10px; }
+  .training .heading .switch button { min-width: 60px; }
+}
+@media (max-width: 740px) {
+  .training { --timeline-height: 50px; }
+  .match-link { font-size: 13px; gap: 4px; }
+  .training .heading { justify-content: space-between; flex-wrap: wrap; gap: 12px 6px; }
+  .training .record-actions { width: 100%; gap: 8px; }
+  .training .record-actions button { flex: 1; min-height: 38px; padding-block: 5px; }
+  .training .board-bar, .training .board-foot { gap: 8px; min-height: 44px; }
+  .training #reset { width: 40px; min-height: 40px; }
+  .training #point, #step { font-size: 12px; }
+  #return-record { padding: 4px 9px; min-height: 36px; font-size: 13px; }
+  .timeline { padding: 4px; gap: 6px; }
+  .timeline button { padding: 6px 8px; font-size: 13px; gap: 5px; }
+  .timeline .icon { width: 15px; }
+  .training aside { grid-template-columns: minmax(0,1fr); }
+  #notice, #count { order: -1; }
+  #position-title { font-size: 20px; }
+  .training .heading h1 { font-size: 21px; letter-spacing: .015em; }
+  .training .heading .switch button { min-width: 51px; font-size: 13px; padding-inline: 6px; }
+}
+@media (max-width: 375px) {
+  .training .heading h1 { font-size: 18px; }
+  .training .heading .switch button { min-width: 46px; padding-inline: 4px; }
+  .training .mast-inner { gap: 4px; }
+  .training .match-link .icon { display: none; }
+  .training .board-bar .switch .icon { display: none; }
 }

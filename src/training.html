@@ -1,40 +1,107 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2f4ee"><title>六面训练棋盘 · 拓扑棋室</title>
-<link rel="stylesheet" href="./torus.css"><link rel="stylesheet" href="./training.css"></head>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta name="application-version" content="1.2.0">
+  <title>六面训练棋盘 · 拓扑棋室</title>
+  <link rel="stylesheet" href="./torus.css">
+  <link rel="stylesheet" href="./training.css">
+</head>
 <body class="training">
-<header class="mast"><div class="shell mast-inner"><a class="brand" href="./index.html"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</a><a class="match-link" href="./index.html#cube5">六面人机对弈 <span aria-hidden="true">→</span></a></div></header>
+<header class="mast">
+  <div class="shell mast-inner">
+    <a href="./index.html"><div class="brand">
+      <svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true">
+        <path fill="currentColor" d="M42 7C27-2 5 10 3 29 2 45 17 47 27 35L39 21C46 14 52 19 49 28 47 40 35 50 23 50l6 1-5 1C41 54 55 38 54 23 53 11 42 7 33 15L19 30C13 36 7 36 8 28 9 17 22 5 35 6l-8 1c5 0 11 0 15 2z"/>
+        <path fill="currentColor" d="M13 42c8 12 28 6 32-9-7 9-17 12-23 6-2 2-6 3-9 3M4 21Q11 3 31 3 12 5 4 21"/>
+        <circle cx="21" cy="18" r="6.5" fill="#607d6d"/>
+      </svg>
+      <span>拓扑棋室<small>TOPOGO</small></span>
+    </div></a>
+    <div class="utilities"><button id="sound" aria-pressed="false" aria-label="落子音效" title="开启落子音效">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m-5 0 5-5"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+      </button>
+    <a class="match-link" href="./index.html#cube5"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg>六面人机对弈</a>
+    </div>
+  </div>
+</header>
 <main class="shell">
-  <div class="heading"><div><h1>六面训练棋盘</h1><p id="summary"></p></div>
+  <div class="heading">
+    <h1>六面训练棋盘</h1>
+    <div class="switch" role="group" aria-label="每面路数">
+      <button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button>
+    </div>
     <div class="record-actions" role="group" aria-label="棋谱文件">
-      <button id="import" class="primary">导入棋谱</button><button id="export">导出棋谱</button>
+      <button id="import" class="primary"><svg aria-hidden="true" class="icon import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>导入棋谱</button>
+      <button id="export"><svg aria-hidden="true" class="icon export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出棋谱</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
     </div>
   </div>
-  <section class="training-toolbar" aria-label="选择棋盘与训练题">
-    <div class="size-control"><span id="size-label">每面路数</span><div class="switch" role="group" aria-labelledby="size-label"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div></div>
-    <div class="puzzle-controls">
-      <label for="problem">训练题</label><select id="problem" aria-label="训练题"></select>
-      <button id="reference">载入参考变化</button>
-    </div>
-    <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
-  </section>
-  <p id="notice" role="status" aria-live="polite"></p>
   <div class="layout">
-    <section class="board-card">
-      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" role="group" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
-      <div class="scene" id="scene"><canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas></div>
-      <div class="board-foot"><strong id="step"></strong><span id="point"></span></div>
-      <div class="timeline"><button id="prev" aria-label="上一手">上一手</button><input id="scrub" type="range" min="0" value="0" aria-label="回放手数"><button id="next" aria-label="下一手">下一手</button></div>
+    <section class="board-card" aria-label="棋盘与回放">
+      <div class="stage">
+        <div class="board-bar">
+          <div class="switch" role="group" aria-label="棋盘视图">
+            <button id="solid"><svg aria-hidden="true" class="icon cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v10M3 12l9 5 9-5"/></svg>立体</button><button id="flat"><svg aria-hidden="true" class="icon grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>分面</button>
+          </div>
+          <span id="point"></span>
+          <button id="reset" title="复位视角" aria-label="复位视角"><svg aria-hidden="true" class="icon reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 1 8"/></svg></button>
+        </div>
+        <div class="scene" id="scene">
+          <canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas>
+        </div>
+        <div class="board-foot">
+          <strong id="step"></strong>
+          <button id="return-record" hidden><svg aria-hidden="true" class="icon review" viewBox="0 0 24 24"><path d="M3 5v5h5m-5 0a9 9 0 1 1 2 8m6-10v8l6-4z"/></svg>回到原谱</button>
+        </div>
+      </div>
+      <div class="timeline">
+        <button id="prev" aria-label="上一手"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg>上一手</button>
+        <input id="scrub" type="range" min="0" value="0" aria-label="回放手数">
+        <button id="next" aria-label="下一手">下一手<svg aria-hidden="true" class="icon next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </div>
     </section>
     <aside aria-label="训练操作">
-      <section class="panel training-tools"><h2>试下与摆子</h2>
+      <section class="panel training-toolbar">
+        <h2 id="position-title">自由摆棋</h2>
+        <p id="summary"></p>
+        <p id="record-info" hidden></p>
+        <div class="puzzle-controls">
+          <label for="problem">训练题</label>
+          <select id="problem" aria-label="训练题"></select>
+        </div>
         <p id="note"></p>
-        <label>操作方式<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
-        <label id="turn-row" hidden>起始行棋方<select id="side"><option value="1">黑先</option><option value="2">白先</option></select></label>
-        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="blank">空盘摆棋</button></div>
+        <label id="line-row" hidden>参考变化
+          <select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select>
+        </label>
+        <button id="reference"><svg aria-hidden="true" class="icon review" viewBox="0 0 24 24"><path d="M3 5v5h5m-5 0a9 9 0 1 1 2 8m6-10v8l6-4z"/></svg>载入参考变化</button>
       </section>
-      <section class="panel" id="count" hidden><h2>终局归属</h2><p id="count-text"></p></section>
+      <section class="panel training-tools">
+        <h2><svg aria-hidden="true" class="icon tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>试下与摆子</h2>
+        <label>操作方式
+          <select id="tool">
+            <option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option>
+            <option value="0">擦除棋子</option><option value="read">选择棋块读棋</option>
+          </select>
+        </label>
+        <label id="turn-row" hidden>起始行棋方
+          <select id="side"><option value="1">黑先</option><option value="2">白先</option></select>
+        </label>
+        <div class="actions">
+          <button id="blank">空盘摆棋</button>
+          <button id="pass" class="primary"><svg aria-hidden="true" class="icon pass" viewBox="0 0 24 24"><path d="m6 5 10 7-10 7zM19 5v14"/></svg>停一手</button>
+          <button id="resume" class="primary" hidden>恢复行棋</button>
+        </div>
+      </section>
+      <section class="panel" id="count" hidden>
+        <h2><svg aria-hidden="true" class="icon grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>终局归属</h2><p id="count-text"></p>
+      </section>
+      <p id="notice" role="status" aria-live="polite"></p>
     </aside>
   </div>
-</main><script type="module" src="./training-ui.mjs"></script></body></html>
+</main>
+<script type="module" src="./training-ui.mjs"></script>
+</body>
+</html>

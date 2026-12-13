@@ -4,7 +4,7 @@ const {resolve}=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {parseArgs}=require('node:util');
 const {createHash}=require('node:crypto');
-const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.CODEX_MCP_NODE_PATH||process.cwd()]}));
+const {chromium}=require(process.env.PLAYWRIGHT_CORE||require.resolve('playwright-core',{paths:[process.env.CODEX_MCP_NODE_PATH||process.cwd()]}));
 
 (async()=>{
   const {values}=parseArgs({options:{screenshot:{type:'boolean'},record:{type:'string',multiple:true,default:[]}}});
@@ -130,6 +130,42 @@ const {chromium}=require(require.resolve('playwright-core',{paths:[process.env.C
     const game=await download();
     assert.deepEqual(game.dead,[cube.points[prisoner.target]]);
     assert.equal(game.result,cube.rules.countArea(practiceHistory.at(-1).board,[prisoner.target]).result);
+
+    // Open the actual room record offline, try a different first move, and
+    // restore both the original game and the separate training draft.
+    const [review]=await Promise.all([ctx.waitForEvent('page'),page.click('#review')]);
+    review.on('pageerror',e=>errors.push(e.message));
+    await review.waitForURL('**/training.html#review-9');
+    const total=game.moves.length;
+    assert.match(await review.textContent('#step'),new RegExp(total+' / '+total));
+    assert.ok((await review.textContent('#record-info')).includes(game.result));
+    const draft=()=>review.evaluate(()=>localStorage.getItem('topogo.training.v1.9'));
+    const previous=await draft();
+    assert.ok(previous);
+    await review.locator('#scrub').press('Home');
+    assert.notEqual(game.moves[0],'pass');
+    await review.click('#pass');
+    assert.equal(await review.textContent('#return-record'),'回到原谱');
+    await review.reload();
+    assert.match(await review.textContent('#step'),/1 \/ 1/);
+    assert.ok(await review.isHidden('#record-info'));
+    await review.click('#return-record');
+    assert.match(await review.textContent('#step'),new RegExp('0 / '+total));
+    await review.click('#return-record');
+    assert.equal(await draft(),previous);
+    const position=JSON.parse(previous);
+    assert.match(await review.textContent('#step'),new RegExp(position.cursor+' / '+position.record.moves.length));
+    review.on('dialog',d=>d.accept());
+    await review.locator('#file').setInputFiles({name:'game.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(game))});
+    await review.waitForFunction(()=>document.querySelector('#notice').textContent.startsWith('已导入'));
+    await review.locator('#scrub').press('End');
+    const [file]=await Promise.all([review.waitForEvent('download'),review.click('#export')]);
+    const exported=JSON.parse(await readFile(await file.path(),'utf8'));
+    assert.deepEqual(exported.moves,[...moves,-1,-1]);
+    assert.deepEqual(exported.originalGame.dead,[prisoner.target]);
+    assert.equal(exported.originalGame.result,game.result);
+    assert.equal(exported.originalGame.scoreSource,game.scoreSource);
+    assert.equal(exported.originalGame.scoreSource,'referee');
     assert.deepEqual(errors,[]);
     console.log(frames+' browser/Node frames match; offline navigation, editing, scoring, import, export and restoration passed.');
   }finally{await browser.close();}

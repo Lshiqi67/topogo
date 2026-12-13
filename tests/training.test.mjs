@@ -86,3 +86,28 @@ test('同一棋形的尺寸、先后手和旋转归同组；拒绝越界、无�
   const g=cubeBoard(5);
   assert.throws(()=>replay({...r,setup:[[0,1],...g.neighbors[0].map(n=>[n,2])]}),/无气/);
 });
+
+test('六面实战棋谱按坐标导入，停手、恢复、原局标记与训练裁判分别保留',()=>{
+  for(const size of [5,9]){
+    const {points}=cubeBoard(size);
+    const game={
+      format:'cube-go/1',size,initial:'empty',blackKomiStones:3.75,
+      moves:[points[0],'pass','pass','resume',points[12],'pass','pass'],
+      dead:[points[0]],confirmed:3,result:'白胜 '+(points.length/2+3.75)+' 子',
+      scoreSource:'manual',computerColor:'white',computerModel:{version:'cube 4.2',visits:96}
+    };
+    const {graph,history,record}=replay(game);
+    assert.deepEqual(record.moves,[0,-1,-1,-2,12,-1,-1]);
+    assert.deepEqual(history,replay({...newRecord(size),moves:record.moves}).history);
+    assert.deepEqual(record.originalGame,{dead:[0],confirmed:3,result:game.result,scoreSource:'manual',
+      computerColor:'white',computerModel:game.computerModel});
+    assert.equal(adjudicate(graph,history).labels,null);
+    assert.deepEqual(replay(JSON.parse(JSON.stringify(record))).history,history);
+    const manual={format:game.format,size,initial:'empty',moves:[points[0]],endReason:'manual',result:null};
+    assert.equal(replay(manual).record.originalGame.endReason,'manual');
+    for(const patch of [{moves:[[0,0,0]]},{moves:[[...points[0],0]]},{moves:[points[0],points[0]]},
+      {moves:['resume']},{dead:[points[1]]},{blackKomiStones:0},{format:'cube-gomoku/1'}]){
+      assert.throws(()=>replay({...game,...patch}));
+    }
+  }
+});

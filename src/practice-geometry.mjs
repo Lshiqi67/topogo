@@ -18,11 +18,14 @@ function torusFrame(u,v){
   return {p:[ring*cu,.94*sv,ring*su],n:[cv*cu,sv,cv*su],a:[-su,0,cu],b:[-sv*cu,cv,-sv*su],
     radius:Math.min(.238,ring*tau/24*.43)};
 }
-const bandRadius=2.92, spacing=.42, halfThickness=.051;
+const bandRadius=2.92, spacing=.42, halfThickness=.062;
 export function bandFrame(u,row){
-  const cu=Math.cos(u),su=Math.sin(u),cv=Math.cos(u/2),sv=Math.sin(u/2);
+  // Let the ribbon turn a little faster along the open side. Both the twist
+  // and its derivative must still match at the reflected seam.
+  const cu=Math.cos(u),su=Math.sin(u),twist=u*.5+.06*su,rate=.5+.06*cu;
+  const cv=Math.cos(twist),sv=Math.sin(twist);
   const w=(row-4)*spacing,ring=bandRadius+w*cv;
-  const along=[-ring*su-.5*w*sv*cu,.5*w*cv,ring*cu-.5*w*sv*su];
+  const along=[-ring*su-rate*w*sv*cu,rate*w*cv,ring*cu-rate*w*sv*su];
   const a=unit(along),b=[cv*cu,sv,cv*su];
   return {p:[ring*cu,w*sv,ring*su],a,b,n:cross(b,a),radius:.43*Math.min(spacing,Math.hypot(...along)*tau/32)};
 }
@@ -45,14 +48,17 @@ function bandShape(board){
   const min=-.42,max=rows-1+.42;
   // The two skins meet with reversed transverse coordinates and opposite normals after one circuit.
   for(const side of [1,-1]){
-    const sheet=mesh(160,28,(s,t)=>{
+    const sheet=mesh(224,20,(s,t)=>{
       const row=min+(max-min)*t,{p,n}=bandFrame(tau*s,row);
       return [...p.map((c,k)=>c+side*halfThickness*n[k]),...n.map(c=>c*side),columns*s,row];
     },side<0);
-    surfaces.push(chart(sheet,columns,rows-1,(u,v)=>pointId(u,v,side<0?1:0)));
+    const skin=chart(sheet,columns,rows-1,(u,v)=>pointId(u,v,side<0?1:0));
+    // Carry the fibres through one circuit onto the reversed underside.
+    skin.woodUV=sheet.vertices.map(v=>[v[6]*32,(side>0?v[7]:rows-1-v[7])*54]);
+    surfaces.push(skin);
   }
   for(const edge of [-1,1]){
-    const rim=mesh(160,6,(s,t)=>{
+    const rim=mesh(224,8,(s,t)=>{
       const row=edge===1?max:min,{p,n,b}=bandFrame(tau*s,row);
       const angle=(t-.5)*Math.PI,normal=n.map((c,k)=>Math.sin(angle)*c+edge*Math.cos(angle)*b[k]);
       return [...p.map((c,k)=>c+halfThickness*normal[k]),...normal,s*columns,t];
@@ -69,7 +75,7 @@ function bandShape(board){
     return f;
   });
   return {surfaces,frames,doubleSidedStones:!board.paperFaces,
-    home:{yaw:-.74,tilt:.62,zoom:1}};
+    home:{yaw:-.76,tilt:.59,roll:.015,zoom:1}};
 }
 // Successive circular sections run up the belly, around the handle and back
 // through the wall. The last circle meets the first with its row order reversed.
@@ -145,7 +151,9 @@ function cubeShape(board){
       const n=[0,0,0];n[face.axis]=face.side;
       return [...face.position(span*s,span*t).map(c=>c*spacing),...n,span*s,span*t];
     });
-    return chart(geometry,span,span,face.id);
+    // Grain follows the same layer of the wooden block around all four sides.
+    const woodUV=geometry.vertices.map(([x,y,z])=>face.axis===1?[x*104,z*112]:[(x-z)*104,y*112]);
+    return {...chart(geometry,span,span,face.id),woodUV};
   });
   return {surfaces,frames,home:{yaw:.64,tilt:.42,zoom:1}};
 }
@@ -203,7 +211,8 @@ function sphereShape(board){
       const u=span*s,v=span*t,n=unit(face.position(u,v));
       return [...n.map(c=>radius*c),...n,u,v];
     });
-    return chart(geometry,span,span,face.id);
+    const woodUV=geometry.vertices.map(([x,y,z])=>[x*115+z*82,y*102]);
+    return {...chart(geometry,span,span,face.id),woodUV};
   });
   return {surfaces,frames,home:{yaw:.32,tilt:.35,zoom:1}};
 }

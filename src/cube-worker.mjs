@@ -11,7 +11,9 @@ self.onmessage=async({data})=>{
       history.push(next);
     }
     const evaluate=await createCubeNetwork(data.asset,graph);
-    const result=await searchPosition({graph,history,evaluate,visits:96});
+    const options={graph,history,evaluate,visits:96};
+    if(data.visits===24)options.visits=24;
+    const result=await searchPosition(options);
     self.postMessage({move:pickMove(result.visits,Math.random,0)});
   }catch(error){self.postMessage({error:error.message});}
 };

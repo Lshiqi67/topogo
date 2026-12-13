@@ -209,9 +209,38 @@ export function validateSetup(graph,state){
   }
 }
 
-export function replay(record,{draft=false}={}){
-  if(record?.format!==recordFormat||![5,7,9].includes(record.size))throw Error('需要六面训练棋谱 topogo-cube/1。');
-  const graph=cubeBoard(record.size), state=graph.rules.fresh();
+// The playing room uses 3D coordinates, while training records use point IDs.
+// Preserve the original scoring separately from the training referee's verdict.
+function fromPlayingRoom(game,graph){
+  if(game.initial!=='empty'||(game.blackKomiStones!==undefined&&game.blackKomiStones!==3.75))
+    throw Error('只支持从空盘开始、黑贴 3.75 子的六面围棋棋谱。');
+  if(!Array.isArray(game.moves)||game.moves.length>10000)throw Error('着手记录缺失或过长。');
+  const ids=new Map(graph.points.map((point,id)=>[point.join(),id]));
+  function pointId(point){
+    if(Array.isArray(point)&&point.length===3&&point.every(Number.isInteger))return ids.get(point.join());
+  }
+  const record=newRecord(game.size);
+  record.moves=game.moves.map((move,i)=>{
+    if(move==='pass')return -1;
+    if(move==='resume')return -2;
+    const id=pointId(move);
+    if(id===undefined)throw Error('第 '+(i+1)+' 手的坐标不在棋盘上。');
+    return id;
+  });
+  const dead=game.dead??[];
+  if(!Array.isArray(dead)||dead.length>graph.points.length)throw Error('死子标记有误。');
+  record.originalGame={dead:dead.map(pointId)};
+  for(const field of ['computerColor','computerModel','endReason','confirmed','result','scoreSource']){
+    if(Object.hasOwn(game,field))record.originalGame[field]=game[field];
+  }
+  return record;
+}
+
+export function replay(raw,{draft=false}={}){
+  if(![recordFormat,'cube-go/1'].includes(raw?.format)||![5,7,9].includes(raw.size))
+    throw Error('请使用六面围棋或六面训练棋谱。');
+  const graph=cubeBoard(raw.size), state=graph.rules.fresh();
+  const record=raw.format==='cube-go/1'?fromPlayingRoom(raw,graph):raw;
   if(![1,2].includes(record.turn)||!Array.isArray(record.setup)||!Array.isArray(record.moves))throw Error('棋谱缺少初始局面或行棋记录。');
   if(record.moves.length>10000||record.setup.length>graph.points.length)throw Error('棋谱长度超出范围。');
   state.turn=record.turn;
@@ -229,7 +258,13 @@ export function replay(record,{draft=false}={}){
     if(typeof next==='string')throw Error('第 '+(i+1)+' 手：'+next);
     history.push(next);
   }
-  return {graph,history};
+  if(record.originalGame){
+    const {dead,confirmed}=record.originalGame, last=history.at(-1);
+    if(!Array.isArray(dead)||dead.some(id=>!Number.isInteger(id)||!last.board[id])||
+       new Set(dead).size!==dead.length||((dead.length||confirmed)&&last.passes!==2))
+      throw Error('原局死子标记或终局状态与着手不符。');
+  }
+  return {graph,history,record};
 }
 
 export function reportRound(records){

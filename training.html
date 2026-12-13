@@ -1,256 +1,772 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f2f4ee"><title>六面训练棋盘 · 拓扑棋室</title>
-<style>*{box-sizing:border-box}
-.training-link{color:var(--accent);font-size:14px;font-weight:600;letter-spacing:0;text-underline-offset:4px}
-#opponent-control,#go-time-control{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;color:var(--muted);font-size:13px}
-#opponent,#go-time{max-width:70%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--paper);color:var(--ink);font:inherit}
-:root{color-scheme:light;--ink:#233731;--muted:#587067;--line:#d5ddd4;--paper:#fbfcf8;--accent:#22584b;font-family:"Source Sans 3","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:#f2f4ee}
-body{margin:0} .shell{width:min(1360px,94%);margin:auto}button,a,summary{-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:default}button:focus-visible,a:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #cc924c;outline-offset:2px}button[hidden],[hidden]{display:none!important}
-button{border:1px solid var(--line);border-radius:7px;background:var(--paper);transition:background .15s}button:hover:enabled{background:#eaf0e8}
-.mast{background:#fafbf7;border-bottom:1px solid var(--line)}.mast-inner{height:64px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:.09em}.brand-mark,.small-ring{display:inline-block;width:32px;height:19px;border:2px solid #326354;border-radius:50%;transform:rotate(-30deg);position:relative}.brand-mark:after,.small-ring:after{content:"";position:absolute;inset:3px 4px;border:1.5px solid currentColor;border-radius:50%}.brand-mark{box-shadow:0 3px 0 #326354}
-nav{display:flex;align-items:stretch;gap:26px;height:100%;font-size:14px}
-.site-version{color:var(--muted);font:500 13px/1.2 "IBM Plex Mono",Consolas,monospace;letter-spacing:0;white-space:nowrap}
-.heading{display:flex;align-items:center;justify-content:space-between;margin:clamp(20px,3.5vh,42px) 0 20px}.mode{color:#527165;font-size:13px;letter-spacing:.12em;display:flex;align-items:center;gap:8px}.mode i{width:7px;height:7px;background:#538675;border-radius:50%}h1{margin:5px 0 0;font-family:"STSong","SimSun",serif;font-size:clamp(32px,3vw,47px);font-weight:600;letter-spacing:.06em;line-height:1.25}h1 em{font:italic 400 .56em Georgia,serif;color:#6c8276;margin-left:6px;letter-spacing:0;white-space:nowrap}
-.new-game{padding:9px 14px;font-size:14px}.new-game b{font-size:17px;font-weight:400}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,26%);gap:18px;align-items:start}.board-card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 10px #253c2e05}.board-card{overflow:hidden}.board-bar,.board-foot,.panel-head{display:flex;align-items:center;justify-content:space-between}.board-bar{padding:11px 16px 11px 20px;gap:8px}h2{margin:0;font-size:17px;font-weight:650;letter-spacing:.06em}.board-bar h2{display:flex;align-items:center;gap:10px}.small-ring{width:22px;height:13px;border-width:1.5px}.small-ring:after{inset:2px 3px;border-width:1px}
-.switch{display:flex;border:1px solid var(--line);border-radius:8px;padding:3px;background:#eff3ed}.switch button{padding:6px 13px;font-size:14px;border:0;background:transparent;color:var(--muted)}.switch button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #1b342322}
-.scene{position:relative;isolation:isolate;height:clamp(385px,56vh,660px);background:radial-gradient(ellipse at 48% 35%,#354b48,#1e322f 62%,#192a28);overflow:hidden}
-.scene:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#c8ded51c .7px,transparent .9px);background-size:18px 18px}
-.scene:after{content:"";position:absolute;z-index:-1;background:radial-gradient(ellipse,#080e0d8a,transparent 69%);width:72%;height:16%;left:14%;bottom:4%;filter:blur(9px)}
-.flat .cursor-label{top:auto;bottom:5px;right:10px}
-.scene.flat:after{display:none}#board{width:100%;height:100%;display:block;position:relative;touch-action:none;cursor:grab;outline-offset:-4px}#board.drag{cursor:grabbing}.flat #board{cursor:crosshair;touch-action:pan-y}
-.scene.wire-bottle{background:radial-gradient(ellipse at 48% 38%,#e4eae1,#c9d6ca 68%,#b4c5ba)}
-.wire-bottle:before{display:none}.wire-bottle:after{opacity:.24}.wire-bottle .cursor-label{color:#344e42}
-.cursor-label,.camera output,.board-foot span:last-child,.panel-head span{font:13px "IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}.cursor-label{pointer-events:none;position:absolute;z-index:1;top:18px;color:#c0d2c8;letter-spacing:.11em}.cursor-label{right:20px}.camera{position:absolute;bottom:15px;right:15px;display:flex;align-items:center;background:#1a2c28ed;border:1px solid #79938759;border-radius:8px;color:#e0e8df}.camera button{width:35px;height:34px;background:transparent;color:inherit;border:0;font-size:19px}.camera button:hover:enabled{background:#486057}.camera output{font-size:12px;min-width:37px;text-align:center}.camera #reset{border-radius:0 8px 8px 0;border-left:1px solid #647e704d}.flat .camera{display:none}
-.board-foot{padding:12px 18px;color:var(--muted);font-size:13px}.board-foot span:last-child{font-size:12px;letter-spacing:.08em}
-aside{display:grid;gap:15px}.panel{padding:20px}.turn{display:flex;align-items:center;gap:14px;margin:18px 0}.turn strong,.turn small{display:block}.turn strong{font-size:21px;letter-spacing:.06em}.turn small{font-size:13px;color:var(--muted);margin-top:4px}.stone,.pip{display:inline-block;border-radius:50%}.stone{width:40px;height:38px;box-shadow:1px 3px 5px #28382c33}.black{background:radial-gradient(ellipse at 35% 22%,#68716e,#29312f 52%,#111816 90%)}.white{border:1px solid #bdc8be;background:radial-gradient(ellipse at 34% 22%,#fffef8,#e7e9df 65%,#c3c7bc)}.pip{width:12px;height:12px}.captures{display:flex;border-block:1px solid var(--line);padding:12px 0}.captures>div{flex:1;display:flex;flex-direction:column;gap:5px}.captures>div+div{border-left:1px solid var(--line);padding-left:14px}.captures span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.captures b{font:24px Georgia,serif}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.actions button{padding:9px 5px;font-size:14px}.primary{background:var(--accent);border-color:var(--accent);color:white}.primary:hover:enabled{background:#346d5e}
-.panel p,.score{margin:11px 0 0;font-size:13px;line-height:1.65;color:var(--muted)}.panel-head span{font-size:12px;color:var(--muted)}#open-map{display:block;width:100%;margin-top:12px;border-radius:6px;background:#edf1e7;overflow:hidden}#map{width:100%;height:84px;display:block}.score{border-bottom:1px solid var(--line);padding-bottom:8px}
-details{margin:18px 0 26px;padding:14px 2px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}summary{cursor:pointer;color:var(--ink);width:fit-content}details p{max-width:800px;line-height:1.8}
-@media(max-width:850px){.layout{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}.scene{height:clamp(355px,54vh,540px)}.panel{padding:16px}}
-@media(max-width:560px){.shell{width:94%}.mast-inner{height:50px}nav{gap:16px}.brand{font-size:16px;gap:9px}.heading{margin:16px 0}.layout{gap:12px}.board-bar{padding:9px 12px}.board-foot{padding:11px}.scene{height:clamp(290px,88vw,420px)}.scene.flat{height:clamp(520px,152vw,740px)}.cursor-label{top:14px}.camera{bottom:9px;right:9px}.camera button{width:39px;height:39px}.actions button,.switch button{min-height:40px}.panel{padding:14px}.map-panel{display:none}aside{display:block}.turn{margin:12px 0}.captures>div{flex-direction:row;align-items:center;justify-content:space-between;padding-right:12px}.board-foot span:last-child{white-space:nowrap}.new-game{padding:9px}.game{position:relative}.game h2{font-size:15px}h1{font-size:31px}details{margin-top:14px}}
-nav button{align-self:stretch;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:0 6px;font-weight:550;font-size:15px;color:var(--muted)}
-nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
-.view-controls{display:flex;align-items:center;gap:10px}#focus,#export{font-size:14px;padding:7px 10px}#export{background:transparent;border:0;color:var(--muted);padding:4px}
-.heading{flex-wrap:wrap;gap:10px}.game-controls{display:flex;align-items:center;gap:12px}
-.scene{height:clamp(465px,65vh,860px)}
-body.focused{overflow:hidden}.focused .board-card{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;border:0;border-radius:0}.focused .scene{flex:1;height:auto;min-height:0}.focused .board-bar,.focused .board-foot{flex:none}
-@media(max-width:850px){.scene{height:clamp(420px,60vh,700px)}}
-@media(max-width:560px){.mast-inner{height:55px}nav{gap:6px}nav button{font-size:14px;padding:0 5px}.brand{letter-spacing:0;gap:7px}.brand-mark{width:26px;height:16px}
-.scene{height:clamp(340px,105vw,515px)}.scene.flat{height:clamp(620px,188vw,870px)}.focused .scene.flat{height:auto}h1{font-size:clamp(24px,6.1vw,31px)}h1 em{font-size:.48em;margin-left:0}
-.board-bar{gap:4px}.view-controls{gap:5px}.switch button{padding:5px 8px}.board-bar h2{gap:5px}#focus{font-size:13px;padding:7px}.new-game{font-size:13px;padding:7px}.map-panel{display:none}.board-foot{gap:8px}.board-foot span:last-child{font-size:11px}}
-@media(max-width:380px){nav{gap:2px}nav button{padding:0 4px;white-space:nowrap}}
-#bottle-views{position:absolute;bottom:15px;left:15px;display:flex;padding:3px;background:#1a2c28ed;border:1px solid #79938775;border-radius:8px}
-#bottle-views button{min-height:29px;padding:4px 11px;background:transparent;border:0;color:#d1dfd6;font-size:14px}
-#bottle-views button[aria-pressed=true]{background:#dbe5d9;color:#244638}
-@media(max-width:460px){.mast-inner{height:auto;align-items:stretch;flex-direction:column}.brand{padding-top:10px}nav{height:41px;justify-content:space-between}nav button{white-space:nowrap}#bottle-views{bottom:9px;left:9px}#bottle-views button{padding:5px 7px;min-height:33px}}
-@media(max-width:740px){nav{gap:3px}nav button{white-space:nowrap}.mast-inner{height:auto;flex-direction:column;align-items:stretch}.brand{padding-top:10px}nav{height:42px;justify-content:space-between}}
-#band-mode{width:fit-content;margin-top:9px}
-#map.paper-faces{height:142px}
-#map.projective-map{height:clamp(140px,18vh,180px)}
-@media(max-width:560px){.scene.projective.flat{height:clamp(340px,105vw,515px)}.focused .scene.projective.flat{height:auto}}
-@media(max-width:490px){nav{height:auto;display:grid;grid-template-columns:repeat(3,1fr)}nav button{min-height:36px}}
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta name="application-version" content="1.2.0">
+  <title>六面训练棋盘 · 拓扑棋室</title>
+  <style>* { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --ink: #252625;
+  --muted: #686964;
+  --accent: #49645b;
+  --accent-hover: #354f46;
+  --wash: #edf2ee;
+  --line: #e2e2dc;
+  --paper: #fff;
+  --soft: #f5f5f2;
+  --serif: 'Noto Serif SC', 'Songti SC', STSong, 'Noto Serif CJK SC', SimSun, serif;
+  --gap: clamp(16px, 2.2svh, 24px);
+  --radius: 18px;
+  --pad: clamp(19px, 1.75vw, 28px);
+  --mast: clamp(76px, 9.2svh, 92px);
+  --air: clamp(26px, 4.4svh, 62px);
+  --room: clamp(580px, 100svh - var(--mast) - 2 * var(--air), 1120px);
+  --lift: 0 2px 4px #23262004, 0 10px 34px #23262008;
+  font: 15px/1.5 "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--ink);
+  background: #f5f5f2;
+}
+body { margin: 0; isolation: isolate; }
+[hidden] { display: none !important; }
+a, button, select, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+a, button, select { cursor: pointer; }
+a, button, .switch, h2, .brand, .utilities, .view-controls, .camera, .guide, .guide > span, .setting-row > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+a, button { justify-content: center; text-decoration: none; white-space: nowrap; }
+button, select {
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 38px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s, transform .16s;
+}
+button:disabled, input:disabled { color: #908b81; cursor: default; }
+button:enabled:hover, select:hover { background-color: var(--soft); border-color: #c2c3be; }
+button:enabled:active { transform: translateY(1px); }
+:focus-visible { outline: 3px solid #66877a; outline-offset: 2px; }
+select {
+  min-width: 0;
+  max-width: 100%;
+  appearance: none;
+  padding: 6px 31px 6px 13px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23575148' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center / 16px;
+}
+.primary { color: white; background: var(--ink); border-color: transparent; }
+.primary:enabled:hover { color: white; background: #474339; border-color: transparent; }
+.primary:disabled { background: #e5e1d7; }
+.icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+h1, h2, h3, p { margin: 0; }
+h2 { font-weight: 600; font-size: 16px; letter-spacing: .035em; }
+.shell { width: min(1600px, 91.5%); margin-inline: auto; }
+.mast {
+  background: #fcfcfa;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 3px 14px #62513305;
+}
+.mast-inner, .panel-head, .board-bar, .board-foot, .setting-row, .match-settings label, .session-bar, #cube-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mast-inner { min-height: calc(var(--mast) - 1px); gap: 18px; }
+.brand { flex-shrink: 0; gap: 11px; }
+.brand span { font: 800 25px/1.12 var(--serif); letter-spacing: .09em; }
+.brand small { display: block; font: 600 10px/1.2 Georgia, serif; letter-spacing: .52em; margin: 6px 0 0 2px; }
+nav { display: flex; align-self: stretch; gap: clamp(12px, 2.2vw, 44px); }
+nav button, .utilities button, #cube-challenge, .game .record-actions button {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+  color: #47443e;
+}
+nav button { position: relative; padding: 0 4px; gap: 8px; font-size: 15px; }
+nav .icon { height: 25px; width: 25px; stroke-width: 1.35; }
+nav [data-board=mobius] .icon { width: 30px; stroke-width: 1.6; }
+nav button[aria-pressed=true] { color: var(--accent); font-weight: 650; }
+nav button[aria-pressed=true]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+nav button:enabled:hover, .utilities button:enabled:hover, .game .record-actions button:enabled:hover,
+#cube-challenge:enabled:hover, .mast a:hover { background: transparent; color: var(--accent); }
+.utilities { gap: 0; }
+.utilities .icon { width: 21px; height: 21px; }
+#sound { width: 40px; border-radius: 50%; }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
+#sound[aria-pressed=true] { color: var(--accent); }
+#sound + *::before { content: ""; width: 1px; height: 19px; background: var(--line); margin: 0 11px 0 9px; }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 402px);
+  gap: clamp(28px, 3vw, 60px);
+  padding-block: var(--air);
+}
+.board-card, aside { min-width: 0; }
+.board-card { align-self: start; position: sticky; top: var(--air); }
+.stage { height: var(--room); position: relative; display: flex; flex-direction: column; }
+.heading { flex-shrink: 0; }
+h1 {
+  display: flex;
+  align-items: center;
+  font: 700 clamp(30px, 2.55vw, 43px)/1.35 var(--serif);
+  letter-spacing: .045em;
+}
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 9px 0 0 2px;
+}
+#symbol {
+  font: 500 12px/1.2 system-ui, sans-serif;
+  letter-spacing: .19em;
+  color: #73736d;
+  text-transform: uppercase;
+}
+.switch { border-radius: 10px; padding: 3px; gap: 2px; background: #f0f0ed; }
+.switch button { min-height: 32px; padding: 5px 12px; color: var(--muted); border: 0; background: transparent; border-radius: 8px; }
+.switch button[aria-pressed=false]:hover { background: #ffffff87; color: var(--ink); }
+.switch button[aria-pressed=true] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 5px #38210d20; font-weight: 600; }
 
-/* The playing room and its model selector. The training board shares the canvas styles above. */
-.play-room {
-  --ink:#203a32; --muted:#52695e; --accent:#24634e; --line:#d6dfd5; --paper:#fffefa; --room-background:#f4f5ef;
-  min-height:100vh; background:var(--room-background); color:var(--ink);
+/* The ground shadow sits behind the canvas and never intercepts input. */
+.scene { position: relative; min-height: 0; flex: 1; isolation: isolate; }
+.scene:not(.flat)::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  bottom: 0;
+  left: 20%;
+  width: 62%;
+  height: 13%;
+  background: radial-gradient(ellipse, #52310f50, #6b4a2630 38%, #73543600 70%);
+  filter: blur(8px);
+  z-index: -1;
 }
-.play-room .shell {width:min(1320px,94%);}
-.play-room .mast {background:var(--paper);}
-.play-room .mast-inner {height:auto; min-height:64px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:24px;}
-.play-room .brand {padding:0; font-size:20px; white-space:nowrap;}
-.play-room nav {height:auto; display:flex; justify-content:center; align-items:center; gap:4px;}
-.play-room nav button {min-height:36px; border:none; border-radius:7px; padding:6px 13px; white-space:nowrap;}
-.play-room nav button[aria-pressed=true] {background:#e4eee5; color:#174a38;}
-.play-room .training-link {white-space:nowrap; text-decoration:none;}
-.play-room .training-link:hover {text-decoration:underline;}
-.play-room .heading {margin:26px 0 16px; gap:10px 20px;}
-.play-room .board-heading,.play-room #cube-controls {display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px;}
-.play-room h1 {margin:0; font-size:clamp(28px,3vw,42px); line-height:1.2; color:#193b2e;}
-.play-room h1 em {color:#6b8070;}
-.play-room #band-mode {margin:0;}
-.play-room #cube-controls {gap:8px;}
-.play-room #cube-challenge {padding:7px 10px; color:var(--accent); background:#edf3e9; border-color:#bacdbb; font-size:14px; font-weight:600;}
-.play-room #cube-challenge:hover {background:#dfebdf;}
-.play-room .match-settings {
-  display:flex; align-items:center; flex-wrap:wrap; gap:10px 18px; padding:12px 20px;
-  margin-bottom:16px; background:var(--room-background); border:1px solid var(--line); border-radius:12px; color:var(--ink);
+#board {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -4px;
 }
-.play-room .match-settings h2 {padding-right:18px; border-right:1px solid var(--line); font-size:16px; white-space:nowrap;}
-.play-room #opponent-control,.play-room #go-time-control,.play-room #cube-sides {display:flex; align-items:center; gap:9px; margin:0; color:var(--muted);}
-.play-room #go-time-control {margin-left:auto; font-size:14px;}
-.play-room #opponent,.play-room #go-time {
-  font-size:14px; min-height:36px; max-width:none; border:1px solid #adbdb0; padding:5px 9px;
-  border-radius:6px; color:var(--ink); background:var(--paper); cursor:pointer;
+#board.drag { cursor: grabbing; }
+.flat #board { cursor: crosshair; touch-action: pan-y; }
+.board-bar, .board-foot { gap: 10px; position: relative; z-index: 1; }
+.view-controls { gap: 12px; }
+.stage .switch, #focus, .camera, #return-record, .training #reset {
+  border: 1px solid #ddded9;
+  background: white;
+  border-radius: 999px;
+  color: var(--ink);
+  box-shadow: 0 3px 7px #3b2f1908;
 }
-.play-room .match-settings :is(select,button):focus-visible {outline:2px solid var(--accent); outline-offset:2px;}
-.play-room #quick-ai {color:var(--accent); background:#e4eee5; border:1px solid #adc4b2; border-radius:6px; min-height:36px; padding:5px 14px; font-weight:650;}
-.play-room #quick-ai:hover {background:#d8e7d9;}
-.play-room #cube-sides {justify-content:space-between; flex:1 1 auto; gap:12px;}
-.play-room .model-name {display:flex; align-items:baseline; gap:8px; font-size:14px;}
-.play-room #cube-version {font:600 15px/1.3 "IBM Plex Mono",Consolas,monospace; color:var(--accent); white-space:nowrap;}
-.play-room #cube-sides .switch {background:var(--paper); border-color:#adbdb0;}
-.play-room #cube-sides button {color:var(--muted); white-space:nowrap;}
-.play-room #cube-sides button[aria-pressed=true] {background:#e4eee5; color:#174a38; font-weight:650;}
-.play-room #cube-sides button:hover:not([aria-pressed=true]) {background:#eff3ed;}
-.play-room .layout {grid-template-columns:minmax(0,1fr) clamp(260px,23vw,320px); gap:18px;}
-.play-room .board-card,.play-room .panel {border-radius:12px; box-shadow:0 2px 8px #21372b08;}
-.play-room .board-bar {min-height:52px; padding:8px 14px;}
-.play-room #board-turn {display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:650; line-height:1.25;}
-.play-room #board-turn:before {content:""; flex:none; width:12px; height:12px; background:#27342c; border:1px solid #1e3026; border-radius:50%;}
-.play-room #board-turn[data-state=white]:before {background:#fbfbf4; border-color:#889584;}
-.play-room #board-turn[data-state=waiting]:before {background:#bb903d; border-color:#936b21;}
-.play-room #board-turn[data-state=scoring]:before {background:#648770; border-color:#45674f;}
-.play-room .board-foot {gap:10px; padding:9px 15px; line-height:1.4;}
-.play-room .board-foot #dimensions {white-space:nowrap;}
-.play-room .panel-head {gap:8px;}
-.play-room .panel-head h2 {font-size:17px;}
-.play-room #mode-name {color:var(--accent); font-family:inherit; font-size:13px; font-weight:600; line-height:1.4;}
-.play-room .turn {margin:19px 0;}
-.play-room .turn strong {font-size:20px;}
-.play-room .captures {gap:10px; padding:12px 0;}
-.play-room .captures>div {flex-direction:row; justify-content:space-between; align-items:center; gap:6px;}
-.play-room .captures span {white-space:nowrap;}
-.play-room .captures b {font:500 20px/1 "IBM Plex Mono",Consolas,monospace;}
-.play-room .actions {margin-top:13px;}
-.play-room .record-actions {display:flex; justify-content:space-between; margin-top:14px; padding-top:9px; border-top:1px solid var(--line);}
-.play-room .record-actions button {min-height:34px; padding:4px 6px; border:0; color:var(--accent); background:transparent; font-size:14px;}
-.play-room .record-actions button:hover:enabled {background:#e9efe6;}
-.play-room details {background:var(--paper); border:1px solid var(--line); border-radius:9px; padding:12px 17px;}
-.play-room details summary {width:100%; font-weight:600;}
-.play-room #retry-model {padding:6px 10px; margin-top:8px;}
-.play-room.focused .board-card {border-radius:0;}
+.stage .switch { padding: 4px; }
+.stage .switch button { border-radius: 999px; color: #585348; min-height: 34px; padding: 6px 15px; }
+.stage .switch button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+#focus, .training #reset { min-height: 44px; width: 44px; padding: 0; flex-shrink: 0; }
+#focus .icon { width: 21px; height: 21px; }
+#focus[aria-pressed=true] { color: var(--accent); }
+#bottle-views { position: absolute; right: 0; top: 82px; z-index: 2; }
+.board-foot { justify-content: center; min-height: 48px; gap: 22px; font-size: 14px; }
+.guide { gap: 18px; color: var(--muted); }
+.guide > span { gap: 5px; }
+.guide .icon { width: 19px; height: 19px; }
+#flat-guide:empty, #cursor-label:empty { display: none; }
+#cursor-label:not(:empty) { padding: 6px 14px; color: var(--ink); background: white; border-radius: 8px; }
+.board-foot:has(#cursor-label:not(:empty)) :is(.guide,#flat-guide) { display: none; }
+.camera { gap: 0; font-size: 14px; font-variant-numeric: tabular-nums; padding-inline: 3px; }
+.camera button { padding: 0; height: 42px; width: 42px; font: 22px/1 system-ui; border: 0; background: transparent; border-radius: 50%; }
+.camera #reset { margin-left: 6px; position: relative; }
+.camera #reset::before { content: ""; background: var(--line); height: 20px; width: 1px; position: absolute; left: -3px; }
+#zoom { width: 48px; text-align: center; }
+.stage:has(.flat) :is(.camera, #reset) { display: none; }
+#flat-guide { color: var(--muted); padding: 6px 12px; background: transparent; border-radius: 10px; }
 
-@media(max-width:960px) {
-  .play-room .mast-inner {gap:12px;}
-  .play-room nav button {padding-inline:8px;}
+/* Game settings, live position and fold-out map */
+aside { display: flex; flex-direction: column; gap: var(--gap); min-height: var(--room); }
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--pad);
+  box-shadow: var(--lift);
 }
-@media(max-width:850px) {
-  .play-room .layout {grid-template-columns:1fr;}
-  .play-room aside {grid-template-columns:1fr 1fr;}
-  .play-room .mast-inner {grid-template-columns:1fr auto; padding-top:10px; gap:4px; min-height:0;}
-  .play-room nav {grid-row:2; grid-column:1/-1; justify-content:space-between; margin:0 0 5px;}
-  .play-room .training-link {grid-column:2; grid-row:1;}
-  .play-room .heading {margin:16px 0 12px;}
+.panel p, .score { color: var(--muted); font-size: 13px; line-height: 1.65; }
+.game { padding-bottom: 8px; }
+.session-bar { padding-bottom: 17px; gap: 10px; border-bottom: 1px solid var(--line); }
+#game-switch { padding: 0; background: none; gap: 24px; }
+#game-switch button, #fixed-game {
+  position: relative;
+  font: 600 18px/1.3 var(--serif);
+  padding: 6px 0;
+  background: none;
+  box-shadow: none;
 }
-@media(max-width:600px) {
-  .play-room .mast-inner {padding-top:9px;}
-  .play-room .brand {font-size:17px;}
-  .play-room .training-link {font-size:13px;}
-  .play-room nav {gap:0; flex-wrap:wrap;}
-  .play-room nav button {min-height:36px; font-size:14px; padding:5px;}
-  .play-room .heading {gap:8px; margin:13px 0 10px;}
-  .play-room .board-heading {gap:6px 9px;}
-  .play-room h1 {font-size:clamp(23px,5.6vw,30px);}
-  .play-room .switch button,.play-room #cube-challenge {font-size:13px; padding:5px 8px; min-height:35px;}
-  .play-room .match-settings {padding:9px 10px; gap:8px; border-radius:9px; margin-bottom:10px;}
-  .play-room .match-settings h2 {padding-right:8px; font-size:14px;}
-  .play-room #opponent,.play-room #go-time {font-size:13px; padding:4px;}
-  .play-room #quick-ai {font-size:13px; padding-inline:9px;}
-  .play-room #go-time-control {margin-left:0;}
-  .play-room #cube-sides {gap:5px;}
-  .play-room .model-name {flex-direction:column; gap:0; line-height:1.2; font-size:12px;}
-  .play-room #cube-version {font-size:13px;}
-  .play-room #cube-sides .switch button {padding-inline:6px;}
-  .play-room .board-bar {padding:7px 9px; min-height:46px; gap:5px;}
-  .play-room #board-turn {font-size:13px; gap:5px;}
-  .play-room .view-controls {gap:4px;}
-  .play-room .view-controls button {font-size:12px;}
-  .play-room .board-foot {padding:8px 10px; font-size:12px;}
-  .play-room .map-panel {display:none;}
-  .play-room aside {display:block;}
+#game-switch button[aria-pressed=true], #fixed-game { font-weight: 800; color: var(--ink); }
+#game-switch button:hover { color: var(--accent); }
+#game-switch button[aria-pressed=true]::after, #fixed-game::after {
+  content: "";
+  position: absolute;
+  bottom: -20px;
+  height: 3px;
+  background: var(--accent);
+  border-radius: 3px;
+  inset-inline: 0;
 }
-@media(max-width:365px) {
-  .play-room nav button {padding-inline:3px; font-size:13px;}
-  .play-room .match-settings {column-gap:6px;}
-  .play-room #cube-sides .switch button {padding-inline:4px;}
-  .play-room .board-bar {align-items:flex-start; flex-direction:column; gap:4px;}
-  .play-room .board-bar .view-controls {align-self:flex-end;}
-  .play-room #board-turn,.play-room .board-bar button {white-space:nowrap;}
+#new, #import { color: white; background: var(--accent); box-shadow: 0 2px 4px #344c3e1c; gap: 6px; }
+#new:hover, #import:hover { background: var(--accent-hover); }
+.match-settings { padding-block: 18px; display: grid; gap: 12px; border-bottom: 1px solid var(--line); }
+.setting-row, #cube-controls, .match-settings label { gap: 8px; }
+.setting-row, .match-settings label, #cube-controls, #match-title { color: #544e45; font-size: 14px; font-weight: 500; letter-spacing: 0; }
+.setting-row .icon { color: var(--muted); }
+.match-settings :is(select,#band-mode) { width: 174px; font-size: 14px; color: var(--ink); }
+.match-settings .switch button { flex: 1; padding: 5px 7px; font-size: 13px; }
+#cube-challenge, #training-link { color: var(--accent); font-size: 13px; gap: 4px; }
+#cube-challenge .icon { width: 15px; }
+#cube-version { font: 600 16px Georgia, serif; color: #90612e; }
+#cube-sides .switch { display: flex; }
+#cube-sides label { margin-top: 12px; }
+#cube-controls:has(#cube-challenge:not([hidden])) > span { display: none; }
+#cube-controls .switch { min-width: 150px; }
+.turn { display: flex; align-items: center; gap: 15px; padding: 21px 0; }
+.turn strong, .turn small { display: block; }
+.turn strong { font-size: 20px; line-height: 1.36; font-weight: 650; }
+.turn small, .panel-head > span { font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+#quick-ai { margin-left: auto; padding: 6px 10px; min-height: 34px; font-size: 13px; color: var(--accent); gap: 5px; border-color: #c1cec6; }
+#quick-ai:hover { background: var(--wash); border-color: var(--accent); }
+.stone, .pip { display: inline-block; border-radius: 50%; flex-shrink: 0; }
+.stone {
+  width: 51px;
+  height: 48px;
+  box-shadow: inset -2px -4px 5px #0a0a0a23, 1px 3px 3px #3129164d, 3px 6px 12px #30281429;
 }
-</style><style>.training .mast-inner{height:60px;flex-direction:row;align-items:center}
-.training .brand,.training .match-link{color:var(--accent);text-decoration:none}
-.training .match-link{font-size:14px;font-weight:600;padding:8px 0}
-.training .match-link:hover{text-decoration:underline;text-underline-offset:4px}
-.training main{padding-bottom:32px}
-.training .heading{flex-wrap:wrap;gap:12px}
-.training .heading p{margin:8px 0 0;color:var(--muted);font-size:14px}
-.training .record-actions,.training .size-control,.training .puzzle-controls,.training #line-row{display:flex;align-items:center;gap:9px}
-.training .record-actions button,.training #reference{padding:8px 14px;min-height:40px;font:inherit;font-size:14px;font-weight:600}
-.training #export{background:var(--paper);border:1px solid var(--line);color:var(--ink)}
-.training .training-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:12px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
-.training .training-toolbar label,.training #size-label,.training .training-tools label{font-size:14px;color:var(--muted)}
-.training .size-control{padding-right:20px;border-right:1px solid var(--line)}
-.training .puzzle-controls{flex-wrap:wrap;min-width:0}
-.training select{max-width:100%;min-width:0;min-height:40px;padding:5px 8px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:7px}
-.training .board-bar h2{display:block;min-width:0;overflow-wrap:anywhere;font-size:17px}
-.training .board-bar .switch{flex-shrink:0}
-.training .board-foot{flex-wrap:wrap;gap:5px 12px}
-.training .board-foot span{white-space:normal}
-.training #point,.training #step{font-variant-numeric:tabular-nums}
-.training .timeline{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:12px 16px}
-.training .timeline input{flex:1;min-width:0;height:32px;accent-color:var(--accent)}
-.training .timeline button{min-height:38px;padding:7px 12px}
-.training aside{align-content:start}
-.training .training-tools label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
-.training .training-tools select{flex:1;max-width:72%}
-.training #note{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:14px}
-.training #count{border-left:3px solid var(--accent)}
-.training #notice{margin:0 0 12px;padding:9px 12px;border-left:3px solid var(--accent);background:#e7efe9;color:var(--accent);font-size:14px;line-height:1.5}
-.training #notice:empty{display:none}
-@media(max-width:850px){
-  .training aside{grid-template-columns:1fr 1fr}
+.pip { width: 16px; height: 16px; box-shadow: 0 1px 2px #30291445; }
+.black {
+  background: radial-gradient(ellipse 29% 20% at 33% 21%, #e7e8ea77, transparent),
+    radial-gradient(ellipse at 39% 18%, #65686b, #242629 37%, #08090b 70%, #22201e 90%, #0c0b0a);
 }
-@media(max-width:650px){
-  .training .mast-inner{height:52px}
-  .training .brand{padding:0}
-  .training .heading{align-items:flex-start;gap:12px}
-  .training .training-toolbar{gap:10px;margin-bottom:12px;padding:12px}
-  .training .size-control{border-right:0;padding:0}
-  .training .puzzle-controls{display:grid;grid-template-columns:auto minmax(0,1fr) auto;flex-basis:100%;gap:7px;border-top:1px solid var(--line);padding-top:10px}
-  .training #reference{padding:7px 9px}
-  .training .puzzle-controls select{width:100%}
-  .training .timeline{padding:9px 12px}
-  .training aside{display:grid;grid-template-columns:1fr}
+.white {
+  border: 1px solid #d3cfc5;
+  background: radial-gradient(ellipse at 36% 22%, #fff 8%, #fafafa 40%, #e9e6de 66%, #b4afa7 85%, #e4ded6);
 }
-</style></head>
+.captures { display: flex; background: var(--soft); padding: 13px 0; border-radius: 10px; }
+.captures > div { display: flex; flex: 1; align-items: center; gap: 8px; padding-inline: 5%; font-size: 13px; color: #504d48; }
+.captures > div + div { border-left: 1px solid #dbdcd6; }
+.captures b { margin-left: auto; font: 500 19px/1.2 system-ui, sans-serif; color: var(--ink); }
+.actions { display: flex; gap: 12px; margin-top: 18px; }
+.actions button { flex: 1; min-height: 44px; font-size: 15px; }
+.actions:not(:has(button:not([hidden]))) { display: none; }
+.score, #message:not(:empty) { margin-top: 12px; border-radius: 8px; background: var(--wash); padding: 8px 12px; color: #405c4f; }
+#retry-model { margin-top: 8px; }
+.game .record-actions { display: flex; justify-content: space-around; margin-top: 16px; border-top: 1px solid var(--line); padding-top: 5px; }
+.game .record-actions button { font-size: 13px; gap: 6px; min-height: 40px; }
+.game .record-actions button:disabled { color: #918a80; }
+.game .record-actions .icon { height: 16px; width: 16px; }
+#review { color: var(--accent); font-weight: 600; }
+.map-panel { display: flex; flex-direction: column; gap: 12px; flex: 1; max-height: 325px; }
+#map-title { font: 750 18px/1.4 var(--serif); }
+#map-title .icon { width: 19px; height: 19px; color: var(--accent); }
+#dimensions:not(:empty)::after { content: " · "; }
+#open-map { flex: 1; position: relative; width: 100%; padding: 0; border-color: transparent; background: transparent; min-height: 138px; }
+#open-map:hover { background: var(--soft); }
+#map { position: absolute; width: 100%; height: 100%; inset: 0; }
+[data-board=mobius] #open-map { min-height: 88px; }
+:is([data-board=torus],[data-board=klein]) #open-map { min-height: 118px; }
+.note { display: flex; gap: 8px; align-items: flex-start; }
+.note .icon { width: 16px; height: 16px; margin-top: 3px; }
+#training-link { border-left: 1px solid #cdcdc6; padding-left: 12px; line-height: 1; }
+#training-link .icon { width: 14px; height: 14px; }
+#training-link:hover { text-decoration: underline; }
+dialog {
+  width: min(510px,92%);
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: var(--radius);
+  padding: var(--pad);
+  box-shadow: 0 16px 80px #2f240f50;
+}
+dialog::backdrop { background: #26211766; backdrop-filter: blur(4px); }
+dialog p { font-size: 14px; line-height: 1.85; color: #565046; margin-top: 12px; }
+dialog h2 { font: bold 22px var(--serif); }
+dialog h3 { margin-top: 20px; font-size: 16px; }
+dialog button { padding: 6px; min-height: 32px; }
+.confirm-option { display: flex; gap: 9px; align-items: center; font-size: 14px; margin-top: 16px; padding: 12px; border-radius: 9px; background: var(--wash); cursor: pointer; }
+.confirm-option input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.site-version { display: block; font-size: 12px; color: var(--muted); margin-top: 18px; text-align: center; }
+
+/* Fit the complete match controls alongside the board on short screens. */
+@media (min-width: 901px) and (max-height: 880px) {
+  :root { --air: 24px; --pad: 19px; --gap: 16px; --mast: 72px; }
+  .session-bar { padding-bottom: 13px; }
+  #game-switch button[aria-pressed=true]::after, #fixed-game::after { bottom: -16px; }
+  .match-settings { padding-block: 14px; gap: 9px; }
+  .turn { padding-block: 15px; }
+  .captures { padding-block: 10px; }
+  .actions { margin-top: 14px; }
+  .game .record-actions { margin-top: 12px; padding-top: 3px; }
+  .map-panel { gap: 8px; }
+}
+@media (min-width: 901px) and (max-height: 765px) {
+  :root { --air: 18px; --pad: 16px; --gap: 13px; --mast: 65px; }
+  .brand > svg { width: 45px; height: 45px; }
+  .brand span { font-size: 22px; }
+  .brand small { font-size: 9px; margin-top: 4px; }
+  .session-bar { padding-bottom: 10px; }
+  #game-switch button[aria-pressed=true]::after, #fixed-game::after { bottom: -13px; }
+  .match-settings { padding-block: 11px; gap: 8px; }
+  .turn { padding-block: 12px; }
+  .stone { width: 43px; height: 41px; }
+  .game .actions { margin-top: 11px; }
+  .actions button { min-height: 40px; }
+  .game .record-actions { margin-top: 10px; padding-top: 2px; }
+  .game { padding-bottom: 3px; }
+  .captures { padding-block: 8px; }
+  .map-panel { gap: 6px; }
+  .map-panel #open-map { min-height: 118px; }
+  body[data-board=mobius] #open-map { min-height: 84px; }
+}
+@media (max-width: 1199px) {
+  .shell { width: 94%; }
+  .mast-inner { gap: 10px; }
+  nav { gap: 1.1vw; }
+  nav button { gap: 5px; font-size: 14px; padding-inline: 2px; }
+  nav .icon { width: 22px; height: 22px; }
+  .utilities #help span { display: none; }
+  #help { min-width: 42px; }
+  #sound + *::before { margin: 0 6px 0 2px; }
+  .brand { gap: 7px; }
+  .brand span { font-size: 21px; }
+  .brand > svg { width: 42px; height: 42px; }
+  .brand small { font-size: 9px; margin-top: 4px; }
+  .layout { gap: 22px; }
+  .view-controls { gap: 8px; }
+  .stage .switch button { padding-inline: 11px; gap: 6px; }
+  .guide { font-size: 13px; gap: 12px; }
+  .board-foot { gap: 16px; }
+}
+@media (min-width: 901px) and (max-width: 1050px) {
+  .layout { grid-template-columns: minmax(0,1fr) 317px; }
+  :root { --pad: 16px; }
+  .view-controls .switch button { font-size: 13px; padding-inline: 9px; }
+  .view-controls .switch .icon { display: none; }
+  h1 { font-size: 26px; }
+  nav { gap: 7px; }
+  .match-settings :is(select,#band-mode) { width: 167px; }
+  .guide > span { gap: 4px; }
+  .guide .icon { width: 16px; }
+  .brand span { font-size: 19px; }
+  .brand small { font-size: 8px; }
+}
+@media (max-width: 900px) {
+  :root { --air: 19px; --gap: 15px; --radius: 16px; --pad: 18px; --mast: 62px; }
+  .play-room .mast-inner { display: grid; grid-template-columns: 1fr auto; gap: 0; }
+  .brand { min-height: 60px; }
+  .play-room .utilities { grid-area: 1/2; }
+  .utilities #help span { display: inline; }
+  nav { grid-column: 1/-1; justify-content: space-between; }
+  nav button { min-height: 46px; }
+  .layout { display: flex; flex-direction: column; gap: 16px; }
+  .board-card { width: 100%; position: static; }
+  .stage { height: clamp(364px, 54svh, 620px); }
+  .stage:has(.flat) { height: clamp(480px, 68svh, 740px); }
+  h1 { font-size: 26px; }
+  .subtitle { margin-top: 5px; }
+  #symbol { font-size: 10px; }
+  aside { min-height: 0; }
+  .map-panel { max-height: none; }
+  .play-room:not(.focused) .game { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; padding-block: 16px; }
+  .session-bar { padding-bottom: 10px; }
+  #game-switch button[aria-pressed=true]::after, #fixed-game::after { bottom: -13px; }
+  .match-settings { padding: 12px 0 0; border-bottom: 0; gap: 10px; align-content: start; }
+  #control-dock { grid-area: 1 / 2 / 3; }
+  .turn { padding: 0 0 12px; gap: 10px; }
+  .turn strong { font-size: 18px; }
+  .stone { width: 40px; height: 38px; }
+  .captures { padding-block: 8px; }
+  .actions { margin-top: 12px; }
+  .game .record-actions { margin-top: 10px; padding-top: 4px; }
+  #bottle-views { top: 60px; }
+}
+@media (max-width: 720px) {
+  .shell { width: calc(100% - 32px); }
+  nav button { flex-direction: column; min-height: 59px; font-size: 12px; gap: 4px; padding: 3px 0 8px; }
+  nav button[aria-pressed=true]::after { height: 2px; }
+  .play-room:not(.focused) .game { display: flex; flex-direction: column; padding: 15px 17px 7px; }
+  .map-panel { display: none; }
+  .play-room .match-settings { order: 1; border-block: 1px solid var(--line); padding-block: 11px; gap: 9px; }
+  .match-settings:has(#band-mode:not([hidden])) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .match-settings:has(#band-mode:not([hidden])) .setting-row > :first-child { display: none; }
+  #go-time-control { grid-column: 1/-1; }
+  #opponent-control, .match-settings #opponent, .match-settings #band-mode { width: 100%; min-width: 0; }
+  #opponent-control { max-width: 192px; }
+  #control-dock { display: contents; }
+  .turn { padding-block: 14px; }
+  .actions { margin: 0 0 12px; }
+  .captures { order: 0; margin: 0 0 12px; }
+  .game .record-actions { order: 2; margin: 0; border: 0; }
+  #message:not(:empty), .score, #retry-model { margin: 0 0 12px; }
+  .stage .switch button { min-height: 31px; font-size: 13px; padding-inline: 9px; gap: 4px; }
+  #focus { width: 40px; min-height: 40px; }
+  .board-foot { justify-content: space-between; min-height: 40px; font-size: 13px; }
+  .board-foot:has(#flat-guide:not(:empty)) { justify-content: center; text-align: center; }
+  .guide > span:first-child { display: none; }
+  .camera button { width: 38px; height: 38px; }
+  #zoom { width: 42px; }
+  #cursor-label:not(:empty) { padding: 0; background: none; }
+  h1 { font-size: 22px; letter-spacing: .015em; }
+  .view-controls { gap: 6px; }
+  .view-controls .icon:not(.focus) { display: none; }
+}
+
+@media (max-width: 560px) {
+  :root { --air: 16px; }
+  .layout { gap: 13px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .brand { min-height: 56px; gap: 6px; }
+  .brand > svg { width: 36px; height: 36px; }
+  .brand span { font-size: 19px; }
+  .brand small { font-size: 8px; }
+  .utilities button, .utilities a { font-size: 13px; gap: 6px; }
+  .utilities .icon { width: 19px; height: 19px; }
+  .play-room:not(.focused) .stage { height: clamp(320px, 100svh - 500px, 116vw); }
+  .play-room:not(.focused) .stage:has(.flat) { height: clamp(523px, 68svh, 675px); }
+  .play-room:not(.focused) .stage:has(.flat.projective) { height: calc(90vw + 90px); }
+  .play-room .stage .switch { padding: 3px; }
+  .play-room .stage .switch button { padding: 6px 10px; font-size: 13px; }
+  .view-suffix { display: none; }
+  .subtitle { margin-top: 4px; gap: 7px; }
+  #training-link { padding-left: 7px; font-size: 12px; }
+  #symbol { font-size: 9px; }
+  .play-room h1 { font-size: clamp(18px, 5vw, 23px); }
+  .guide { gap: 8px; font-size: 12px; }
+  .guide > span { gap: 4px; white-space: nowrap; }
+  .guide .icon { width: 16px; height: 16px; }
+  .board-foot { gap: 8px; }
+  .camera button { width: 34px; height: 35px; }
+  #zoom { width: 39px; }
+  .play-room:not(.focused) .game { padding: 12px 14px 4px; }
+  #game-switch button, #fixed-game { font-size: 17px; }
+  #game-switch { gap: 18px; }
+  #new { min-height: 36px; padding: 6px 13px; }
+  .session-bar { padding-bottom: 9px; }
+  #game-switch button[aria-pressed=true]::after, #fixed-game::after { bottom: -11px; }
+  .match-settings :is(select,.switch button) { font-size: 13px; }
+  .match-settings .switch button { padding-inline: 4px; }
+  #opponent { padding-left: 9px; padding-right: 24px; background-position: right 6px center; }
+  #quick-ai { min-height: 36px; }
+  .turn { padding-block: 11px; }
+  .captures { margin-bottom: 10px; }
+  .captures > div { padding-inline: 6%; }
+  .actions button { min-height: 41px; }
+  #bottle-views { right: 0; top: 49px; }
+}
+@media (max-width: 389px) {
+  .shell { width: calc(100% - 22px); }
+  .guide .icon { display: none; }
+  .view-controls { gap: 4px; }
+  .play-room .stage .switch button { padding-inline: 7px; }
+  #focus { width: 35px; min-height: 35px; }
+  .play-room:not(.focused) .game { padding-inline: 11px; }
+  .play-room .match-settings { gap: 6px; }
+  .match-settings :is(select,.switch button) { font-size: 12px; }
+  .match-settings .switch button { padding-inline: 2px; }
+  #new { font-size: 13px; }
+  .turn strong { font-size: 16px; }
+  .turn small { font-size: 12px; }
+  #quick-ai { font-size: 12px; padding-inline: 7px; }
+  nav button { font-size: 11px; }
+  #cursor-label { font-size: 12px; }
+}
+@media (max-width: 350px) {
+  .play-room h1 { font-size: 16px; }
+  .guide { font-size: 11px; }
+  .match-settings:has(#band-mode:not([hidden])) { grid-template-columns: 1fr; }
+  .match-settings:has(#band-mode:not([hidden])) .setting-row > :first-child { display: inline-flex; }
+  .match-settings :is(#band-mode,#opponent-control) { max-width: 162px; }
+  #quick-ai .icon { display: none; }
+}
+
+/* Enlarged board keeps the turn and primary actions close at hand. */
+.focused { overflow: hidden; }
+.focused :is(.mast,.heading,.session-bar,.match-settings,.map-panel,.captures,.record-actions,#quick-ai) { display: none; }
+.focused .layout {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  grid-template-columns: 100%;
+  grid-template-rows: minmax(0,1fr) auto;
+  padding: 0;
+  gap: 0;
+}
+.focused .board-card { position: static; align-self: stretch; min-height: 0; }
+.focused .board-card .stage { height: 100%; padding: 16px; }
+.focused .board-bar { justify-content: flex-end; }
+.focused aside, .focused .game { display: contents; }
+.focused #control-dock {
+  display: flex;
+  grid-area: auto;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 16px max(10px,env(safe-area-inset-bottom));
+  gap: 10px 22px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.focused .turn { padding: 0; }
+.focused .turn strong { font-size: 16px; }
+.focused .stone { width: 36px; height: 35px; }
+.focused :is(.actions,.score,#message) { margin: 0; }
+.focused .actions button { min-width: 110px; }
+.focused :is(.score,#message) { max-width: 420px; }
+.focused #bottle-views { top: 16px; left: 16px; right: auto; }
+@media (max-width: 620px) {
+  .focused #control-dock { justify-content: space-between; padding-inline: 12px; gap: 8px; }
+  .focused .actions button { min-width: 73px; padding-inline: 9px; }
+  .focused .actions .icon, .focused .stone { display: none; }
+  .focused #message, .focused .score { font-size: 12px; }
+  .focused .score { order: 1; }
+  .focused #bottle-views button { font-size: 12px; padding-inline: 5px; }
+  .focused .board-card .stage { padding: 12px; }
+  .focused #bottle-views { top: 12px; left: 12px; }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  .focused .layout { grid-template-columns: minmax(0,1fr) 170px; grid-template-rows: 100%; }
+  .focused #control-dock { align-content: center; overflow-y: auto; padding: 10px; }
+  .focused .actions { flex-direction: column; width: 100%; }
+  .focused .guide, .focused .stone { display: none; }
+  .focused .board-foot { justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, select { transition: none; }
+}
+</style>
+  <style>.training {
+  --heading-height: clamp(44px, 3.6vw, 60px);
+  --timeline-height: 62px;
+}
+.match-link { gap: 7px; font-size: 14px; }
+.training .heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  margin-top: var(--air);
+  min-height: var(--heading-height);
+}
+.training .heading .switch { background: #e9e9e4; }
+.training .heading .switch button { min-width: 68px; }
+.training .record-actions { display: flex; gap: 10px; margin-left: auto; }
+.training .layout { padding-top: var(--gap); }
+.training aside { min-height: 0; }
+@media (min-width: 901px) {
+  .training .stage {
+    height: calc(var(--room) - var(--heading-height) - var(--gap) - var(--timeline-height));
+  }
+}
+.training .board-bar .switch { flex-shrink: 0; }
+.training .board-foot { justify-content: center; }
+.training #point, #step {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.training #point { margin-left: auto; text-align: right; color: var(--muted); }
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--timeline-height);
+  padding: 8px 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+}
+.timeline input { flex: 1; min-width: 0; height: 36px; accent-color: var(--accent); cursor: pointer; }
+.timeline input:disabled { cursor: default; }
+.timeline button { border-color: transparent; }
+.training .panel h2 { font: 700 18px/1.4 var(--serif); }
+.training .panel h2 .icon { color: var(--accent); }
+#position-title {
+  display: block;
+  font: bold 23px/1.4 var(--serif);
+  overflow-wrap: anywhere;
+}
+#summary { margin-top: 4px; }
+.training label, .puzzle-controls {
+  color: var(--muted);
+  font-size: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.puzzle-controls { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.puzzle-controls label { flex-shrink: 0; margin: 0; }
+.training select { flex: 1; max-width: 68%; color: var(--ink); }
+.training .actions { margin: 16px 0 0; }
+#reference { width: 100%; margin-top: 14px; color: var(--accent); }
+#reference:disabled { display: none; }
+#note, #count-text, #record-info, #notice { margin-top: 12px; font-size: 14px; }
+#notice, #record-info { padding: 10px 14px; background: var(--wash); color: var(--accent-hover); border-radius: 9px; }
+#record-info { overflow-wrap: anywhere; }
+#notice { margin: 0; }
+#notice:empty, #note:empty { display: none; }
+@media (max-width: 900px) {
+  .training aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  #notice, #count { grid-column: 1/-1; }
+  .training .switch button { padding-inline: 10px; }
+  .training .heading .switch button { min-width: 60px; }
+}
+@media (max-width: 740px) {
+  .training { --timeline-height: 50px; }
+  .match-link { font-size: 13px; gap: 4px; }
+  .training .heading { justify-content: space-between; flex-wrap: wrap; gap: 12px 6px; }
+  .training .record-actions { width: 100%; gap: 8px; }
+  .training .record-actions button { flex: 1; min-height: 38px; padding-block: 5px; }
+  .training .board-bar, .training .board-foot { gap: 8px; min-height: 44px; }
+  .training #reset { width: 40px; min-height: 40px; }
+  .training #point, #step { font-size: 12px; }
+  #return-record { padding: 4px 9px; min-height: 36px; font-size: 13px; }
+  .timeline { padding: 4px; gap: 6px; }
+  .timeline button { padding: 6px 8px; font-size: 13px; gap: 5px; }
+  .timeline .icon { width: 15px; }
+  .training aside { grid-template-columns: minmax(0,1fr); }
+  #notice, #count { order: -1; }
+  #position-title { font-size: 20px; }
+  .training .heading h1 { font-size: 21px; letter-spacing: .015em; }
+  .training .heading .switch button { min-width: 51px; font-size: 13px; padding-inline: 6px; }
+}
+@media (max-width: 375px) {
+  .training .heading h1 { font-size: 18px; }
+  .training .heading .switch button { min-width: 46px; padding-inline: 4px; }
+  .training .mast-inner { gap: 4px; }
+  .training .match-link .icon { display: none; }
+  .training .board-bar .switch .icon { display: none; }
+}
+</style>
+</head>
 <body class="training">
-<header class="mast"><div class="shell mast-inner"><a class="brand" href="./index.html"><i class="brand-mark" aria-hidden="true"></i>拓扑棋室</a><a class="match-link" href="./index.html#cube5">六面人机对弈 <span aria-hidden="true">→</span></a></div></header>
+<header class="mast">
+  <div class="shell mast-inner">
+    <a href="./index.html"><div class="brand">
+      <svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true">
+        <path fill="currentColor" d="M42 7C27-2 5 10 3 29 2 45 17 47 27 35L39 21C46 14 52 19 49 28 47 40 35 50 23 50l6 1-5 1C41 54 55 38 54 23 53 11 42 7 33 15L19 30C13 36 7 36 8 28 9 17 22 5 35 6l-8 1c5 0 11 0 15 2z"/>
+        <path fill="currentColor" d="M13 42c8 12 28 6 32-9-7 9-17 12-23 6-2 2-6 3-9 3M4 21Q11 3 31 3 12 5 4 21"/>
+        <circle cx="21" cy="18" r="6.5" fill="#607d6d"/>
+      </svg>
+      <span>拓扑棋室<small>TOPOGO</small></span>
+    </div></a>
+    <div class="utilities"><button id="sound" aria-pressed="false" aria-label="落子音效" title="开启落子音效">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="icon"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m-5 0 5-5"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+      </button>
+    <a class="match-link" href="./index.html#cube5"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg>六面人机对弈</a>
+    </div>
+  </div>
+</header>
 <main class="shell">
-  <div class="heading"><div><h1>六面训练棋盘</h1><p id="summary"></p></div>
+  <div class="heading">
+    <h1>六面训练棋盘</h1>
+    <div class="switch" role="group" aria-label="每面路数">
+      <button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button>
+    </div>
     <div class="record-actions" role="group" aria-label="棋谱文件">
-      <button id="import" class="primary">导入棋谱</button><button id="export">导出棋谱</button>
+      <button id="import" class="primary"><svg aria-hidden="true" class="icon import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>导入棋谱</button>
+      <button id="export"><svg aria-hidden="true" class="icon export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>导出棋谱</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
     </div>
   </div>
-  <section class="training-toolbar" aria-label="选择棋盘与训练题">
-    <div class="size-control"><span id="size-label">每面路数</span><div class="switch" role="group" aria-labelledby="size-label"><button data-size="5">5 × 5</button><button data-size="7">7 × 7</button><button data-size="9">9 × 9</button></div></div>
-    <div class="puzzle-controls">
-      <label for="problem">训练题</label><select id="problem" aria-label="训练题"></select>
-      <button id="reference">载入参考变化</button>
-    </div>
-    <label id="line-row" hidden>参考变化<select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select></label>
-  </section>
-  <p id="notice" role="status" aria-live="polite"></p>
   <div class="layout">
-    <section class="board-card">
-      <div class="board-bar"><h2 id="position-title">自由摆棋</h2><div class="switch" role="group" aria-label="棋盘视图"><button id="solid">立体</button><button id="flat">分面</button></div></div>
-      <div class="scene" id="scene"><canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas></div>
-      <div class="board-foot"><strong id="step"></strong><span id="point"></span></div>
-      <div class="timeline"><button id="prev" aria-label="上一手">上一手</button><input id="scrub" type="range" min="0" value="0" aria-label="回放手数"><button id="next" aria-label="下一手">下一手</button></div>
+    <section class="board-card" aria-label="棋盘与回放">
+      <div class="stage">
+        <div class="board-bar">
+          <div class="switch" role="group" aria-label="棋盘视图">
+            <button id="solid"><svg aria-hidden="true" class="icon cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v10M3 12l9 5 9-5"/></svg>立体</button><button id="flat"><svg aria-hidden="true" class="icon grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>分面</button>
+          </div>
+          <span id="point"></span>
+          <button id="reset" title="复位视角" aria-label="复位视角"><svg aria-hidden="true" class="icon reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 1 8"/></svg></button>
+        </div>
+        <div class="scene" id="scene">
+          <canvas id="board" tabindex="0" aria-label="六面训练棋盘，方向键选点，回车落子"></canvas>
+        </div>
+        <div class="board-foot">
+          <strong id="step"></strong>
+          <button id="return-record" hidden><svg aria-hidden="true" class="icon review" viewBox="0 0 24 24"><path d="M3 5v5h5m-5 0a9 9 0 1 1 2 8m6-10v8l6-4z"/></svg>回到原谱</button>
+        </div>
+      </div>
+      <div class="timeline">
+        <button id="prev" aria-label="上一手"><svg aria-hidden="true" class="icon back" viewBox="0 0 24 24"><path d="M4 12h16M10 6l-6 6 6 6"/></svg>上一手</button>
+        <input id="scrub" type="range" min="0" value="0" aria-label="回放手数">
+        <button id="next" aria-label="下一手">下一手<svg aria-hidden="true" class="icon next" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </div>
     </section>
     <aside aria-label="训练操作">
-      <section class="panel training-tools"><h2>试下与摆子</h2>
+      <section class="panel training-toolbar">
+        <h2 id="position-title">自由摆棋</h2>
+        <p id="summary"></p>
+        <p id="record-info" hidden></p>
+        <div class="puzzle-controls">
+          <label for="problem">训练题</label>
+          <select id="problem" aria-label="训练题"></select>
+        </div>
         <p id="note"></p>
-        <label>操作方式<select id="tool"><option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option><option value="0">擦除棋子</option><option value="read">选择棋块读棋</option></select></label>
-        <label id="turn-row" hidden>起始行棋方<select id="side"><option value="1">黑先</option><option value="2">白先</option></select></label>
-        <div class="actions"><button id="pass">停一手</button><button id="resume" hidden>恢复行棋</button><button id="blank">空盘摆棋</button></div>
+        <label id="line-row" hidden>参考变化
+          <select id="line"><option value="main">先封口</option><option value="alt">先提子</option></select>
+        </label>
+        <button id="reference"><svg aria-hidden="true" class="icon review" viewBox="0 0 24 24"><path d="M3 5v5h5m-5 0a9 9 0 1 1 2 8m6-10v8l6-4z"/></svg>载入参考变化</button>
       </section>
-      <section class="panel" id="count" hidden><h2>终局归属</h2><p id="count-text"></p></section>
+      <section class="panel training-tools">
+        <h2><svg aria-hidden="true" class="icon tune" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>试下与摆子</h2>
+        <label>操作方式
+          <select id="tool">
+            <option value="play">交替行棋</option><option value="1">摆黑子</option><option value="2">摆白子</option>
+            <option value="0">擦除棋子</option><option value="read">选择棋块读棋</option>
+          </select>
+        </label>
+        <label id="turn-row" hidden>起始行棋方
+          <select id="side"><option value="1">黑先</option><option value="2">白先</option></select>
+        </label>
+        <div class="actions">
+          <button id="blank">空盘摆棋</button>
+          <button id="pass" class="primary"><svg aria-hidden="true" class="icon pass" viewBox="0 0 24 24"><path d="m6 5 10 7-10 7zM19 5v14"/></svg>停一手</button>
+          <button id="resume" class="primary" hidden>恢复行棋</button>
+        </div>
+      </section>
+      <section class="panel" id="count" hidden>
+        <h2><svg aria-hidden="true" class="icon grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>终局归属</h2><p id="count-text"></p>
+      </section>
+      <p id="notice" role="status" aria-live="polite"></p>
     </aside>
   </div>
-</main><script>
+</main>
+<script>
 (()=>{
 const module_rules=(()=>{
 function createCubeGrid(size){
@@ -679,11 +1195,14 @@ function torusFrame(u,v){
   return {p:[ring*cu,.94*sv,ring*su],n:[cv*cu,sv,cv*su],a:[-su,0,cu],b:[-sv*cu,cv,-sv*su],
     radius:Math.min(.238,ring*tau/24*.43)};
 }
-const bandRadius=2.92, spacing=.42, halfThickness=.051;
+const bandRadius=2.92, spacing=.42, halfThickness=.062;
 function bandFrame(u,row){
-  const cu=Math.cos(u),su=Math.sin(u),cv=Math.cos(u/2),sv=Math.sin(u/2);
+  // Let the ribbon turn a little faster along the open side. Both the twist
+  // and its derivative must still match at the reflected seam.
+  const cu=Math.cos(u),su=Math.sin(u),twist=u*.5+.06*su,rate=.5+.06*cu;
+  const cv=Math.cos(twist),sv=Math.sin(twist);
   const w=(row-4)*spacing,ring=bandRadius+w*cv;
-  const along=[-ring*su-.5*w*sv*cu,.5*w*cv,ring*cu-.5*w*sv*su];
+  const along=[-ring*su-rate*w*sv*cu,rate*w*cv,ring*cu-rate*w*sv*su];
   const a=unit(along),b=[cv*cu,sv,cv*su];
   return {p:[ring*cu,w*sv,ring*su],a,b,n:cross(b,a),radius:.43*Math.min(spacing,Math.hypot(...along)*tau/32)};
 }
@@ -706,14 +1225,17 @@ function bandShape(board){
   const min=-.42,max=rows-1+.42;
   // The two skins meet with reversed transverse coordinates and opposite normals after one circuit.
   for(const side of [1,-1]){
-    const sheet=mesh(160,28,(s,t)=>{
+    const sheet=mesh(224,20,(s,t)=>{
       const row=min+(max-min)*t,{p,n}=bandFrame(tau*s,row);
       return [...p.map((c,k)=>c+side*halfThickness*n[k]),...n.map(c=>c*side),columns*s,row];
     },side<0);
-    surfaces.push(chart(sheet,columns,rows-1,(u,v)=>pointId(u,v,side<0?1:0)));
+    const skin=chart(sheet,columns,rows-1,(u,v)=>pointId(u,v,side<0?1:0));
+    // Carry the fibres through one circuit onto the reversed underside.
+    skin.woodUV=sheet.vertices.map(v=>[v[6]*32,(side>0?v[7]:rows-1-v[7])*54]);
+    surfaces.push(skin);
   }
   for(const edge of [-1,1]){
-    const rim=mesh(160,6,(s,t)=>{
+    const rim=mesh(224,8,(s,t)=>{
       const row=edge===1?max:min,{p,n,b}=bandFrame(tau*s,row);
       const angle=(t-.5)*Math.PI,normal=n.map((c,k)=>Math.sin(angle)*c+edge*Math.cos(angle)*b[k]);
       return [...p.map((c,k)=>c+halfThickness*normal[k]),...normal,s*columns,t];
@@ -730,7 +1252,7 @@ function bandShape(board){
     return f;
   });
   return {surfaces,frames,doubleSidedStones:!board.paperFaces,
-    home:{yaw:-.74,tilt:.62,zoom:1}};
+    home:{yaw:-.76,tilt:.59,roll:.015,zoom:1}};
 }
 // Successive circular sections run up the belly, around the handle and back
 // through the wall. The last circle meets the first with its row order reversed.
@@ -806,7 +1328,9 @@ function cubeShape(board){
       const n=[0,0,0];n[face.axis]=face.side;
       return [...face.position(span*s,span*t).map(c=>c*spacing),...n,span*s,span*t];
     });
-    return chart(geometry,span,span,face.id);
+    // Grain follows the same layer of the wooden block around all four sides.
+    const woodUV=geometry.vertices.map(([x,y,z])=>face.axis===1?[x*104,z*112]:[(x-z)*104,y*112]);
+    return {...chart(geometry,span,span,face.id),woodUV};
   });
   return {surfaces,frames,home:{yaw:.64,tilt:.42,zoom:1}};
 }
@@ -864,7 +1388,8 @@ function sphereShape(board){
       const u=span*s,v=span*t,n=unit(face.position(u,v));
       return [...n.map(c=>radius*c),...n,u,v];
     });
-    return chart(geometry,span,span,face.id);
+    const woodUV=geometry.vertices.map(([x,y,z])=>[x*115+z*82,y*102]);
+    return {...chart(geometry,span,span,face.id),woodUV};
   });
   return {surfaces,frames,home:{yaw:.32,tilt:.35,zoom:1}};
 }
@@ -880,39 +1405,98 @@ const tau = 2 * Math.PI;
 const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 const textureWidth = 1024, textureHeight = 512;
 
-// Wood grain flows continuously through both periodic texture seams.
+// Cut a repeatable strip of growth rings, then bend the fibres along the grain.
+// Periodic profiles keep the texture continuous around a curved board.
 function makeWood() {
+  let seed=173;
+  function random(){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    return seed/4294967296;
+  }
+  const profile=new Float32Array(textureHeight*4);
+  let start=0;
+  while(start<profile.length){
+    const width=Math.floor(13+random()*46),contrast=7+random()*10,base=random()*8-4;
+    for(let i=0;i<width&&start<profile.length;i++){
+      const t=i/width;
+      const latewood=Math.exp(-125*(t-.85)**2);
+      profile[start++]=base+3*Math.sin(t*tau)-latewood*contrast+random()*4-2;
+    }
+  }
+  const warp=new Float32Array(textureHeight),tone=new Float32Array(textureHeight);
+  for(let y=0;y<textureHeight;y++){
+    const v=tau*y/textureHeight;
+    warp[y]=Math.sin(3*v)+.36*Math.cos(9*v)+.1*Math.sin(37*v);
+    tone[y]=4*Math.sin(4*v)+2.5*Math.sin(13*v+1.9)+1.2*Math.sin(42*v);
+  }
   const texture = new Uint32Array(textureWidth * textureHeight);
   for (let x = 0; x < textureWidth; x++) {
     const u = tau * x / textureWidth;
-    const bend = .34 * Math.sin(2*u) + .16 * Math.sin(5*u + .4);
+    const bend=3.5*Math.sin(2*u)+1.8*Math.sin(4*u+.5)+.21*Math.cos(12*u);
+    const drift=5*Math.cos(u)+1.5*Math.sin(4*u);
+    const ribbon=2.2*Math.sin(3*u);
     for (let y = 0; y < textureHeight; y++) {
-      const v = tau * y / textureHeight;
-      const phase = v + .047 * Math.sin(v*3 + 2*u) + bend * .075;
-      const grain = 4*Math.sin(phase*27) + 2*Math.sin(phase*119 + Math.sin(u*3))
-        + 4*Math.sin(phase*9 + 2*Math.sin(v + u)) - 6*Math.pow(.5+.5*Math.sin(phase*58),12);
-      const r=223+grain, g=175+grain, b=112+grain;
+      const ring=(y+bend+drift*warp[y])*4;
+      const i=Math.floor(ring),fraction=ring-i;
+      const grain=profile[i&(profile.length-1)]*(1-fraction)+profile[(i+1)&(profile.length-1)]*fraction;
+      // Darker fibres come and go as the cut crosses the rings.
+      const value=grain*(.78+.19*warp[y])+tone[y]+ribbon+random()*4-2;
+      const r=232+value*.62, g=174+value, b=103+value*.93;
       texture[y*textureWidth+x] = (r|0) | ((g|0)<<8) | ((b|0)<<16);
     }
   }
   return texture;
 }
 
-const spindle=mesh(20,10,(s,t)=>{
+// Sample a studio reflection by the interpolated surface normal. The dark
+// stones catch a softbox above them and a warm, much fainter bounce below.
+function stoneFinish(dark){
+  const colors=new Uint32Array(256*256);
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+    const nx=x/127.5-1,ny=y/127.5-1,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
+    const diffuse=Math.max(0,-.42*nx-.66*ny+.62*nz);
+    const rim=(1-nz)**2,sky=Math.max(0,-ny),bounce=Math.max(0,ny);
+    const softbox=(nx+.25)**2+2.8*(ny+.38+.15*nx)**2;
+    const reflection=Math.exp(-softbox*6),glint=Math.exp(-softbox*40);
+    const edge=Math.exp(-((nx-.73)**2+1.5*(ny+.47)**2)*21);
+    const windowLight=Math.exp(-((nx+.39)**2+4*(ny+.26+.21*nx)**2)*160);
+    const floorLight=bounce**2*(1-rim);
+    let r,g,b;
+    if(dark){
+      const shine=4+diffuse**2*23+reflection*53+glint*89+windowLight*66+edge*46+rim*(18+sky*60);
+      r=shine+46*floorLight;
+      g=shine+2+sky*5+31*floorLight;
+      b=shine+4+sky*11+16*floorLight;
+    }else{
+      const porcelain=124+diffuse*71+39*nz+reflection*16+glint*22+edge*50+rim*(5+sky*48);
+      r=porcelain+10+floorLight*66;
+      g=porcelain+9+floorLight*47;
+      b=porcelain+8+sky*5+floorLight*27;
+    }
+    colors[y*256+x]=(Math.min(r,255)|0)|(Math.min(g,255)<<8)|(Math.min(b,255)<<16);
+  }
+  return colors;
+}
+
+const spindle=mesh(28,14,(s,t)=>{
   const latitude=(t-.5)*Math.PI, equator=Math.cos(latitude);
   return [equator*Math.cos(tau*s),equator*Math.sin(tau*s),Math.sin(latitude)];
 });
+// Stone vertices additionally carry the normal's y and z components.
+spindle.projected=new Float64Array(spindle.vertices.length*8);
+const finishes=[null,stoneFinish(true),stoneFinish(false)];
 let woodTexture;
 function stoneAt(j, stoneVertices, shape){
   if(stoneVertices.has(j))return stoneVertices.get(j);
   const f=shape.frames[j], radius=f.radius;
-  const thick=radius*(shape.doubleSidedStones?.78:.43);
-  const lift=shape.doubleSidedStones?0:.68;
+  const thick=radius*(shape.doubleSidedStones?.81:.49);
+  const lift=shape.doubleSidedStones?0:.66;
   const vertices=spindle.vertices.map(([x,y,z])=>{
-    const p=[], n=[];
+    // A pair of gently convex caps, with a narrower waist near the edge.
+    const p=[], n=[],profile=.8*z+.2*z*z*z, slope=.8+.6*z*z;
     for(let k=0;k<3;k++){
-      p[k]=f.p[k]+radius*(x*f.a[k]+y*f.b[k])+thick*(z+lift)*f.n[k];
-      n[k]=x*f.a[k]+y*f.b[k]+z*radius/thick*f.n[k];
+      p[k]=f.p[k]+radius*(x*f.a[k]+y*f.b[k])+thick*(profile+lift)*f.n[k];
+      n[k]=x*f.a[k]+y*f.b[k]+z*radius/(thick*slope)*f.n[k];
     }
     const length=Math.hypot(...n);
     return [...p,...n.map(value=>value/length),x,z];
@@ -932,6 +1516,7 @@ function makeModel(canvas, board=boards.torus) {
   const mid=(board.faceSize-1)/2;
   let offsetX=0,offsetY=0;
   let image, depths, hits, centers=[], scale, matrix, pixelRatio=1, territory;
+  const shadowScale=new Float32Array(frames.length);
   const home={roll:-.15,...shape.home,panX:0,panY:0};
   const camera={...home};
   function reset() { Object.assign(camera,home); }
@@ -989,7 +1574,7 @@ function makeModel(canvas, board=boards.torus) {
 
   // Surface, stone and hit buffer use the same projection and camera-space depth.
   function triangles(geometry, material, id, marker, chart) {
-    const stride=6, data=geometry.projected, indices=geometry.indices, width=image.width, height=image.height;
+    const stride=geometry===spindle?8:6, data=geometry.projected, indices=geometry.indices, width=image.width, height=image.height;
     const pixels=new Uint32Array(image.data.buffer);
     const wire=camera.cutaway&&chart?.belly;
     // On the small cube the coarse cells can be strongly skewed on screen.
@@ -1036,12 +1621,12 @@ function makeModel(canvas, board=boards.torus) {
             const point=chart.ids[line*chart.stride+col];
             const logical=pointIds?pointIds[point]:point;
             const gapU=Math.abs(u-col),gapV=Math.abs(row-line);
-            const grid=Math.max(clamp(.55+.48*pixelRatio-gapU*spacingU,0,1)*Math.min(1,spacingU/4),
-              clamp(.55+.48*pixelRatio-gapV*spacingV,0,1)*Math.min(1,spacingV/4));
+            const grid=Math.max(clamp(.50+.56*pixelRatio-gapU*spacingU,0,1)*Math.min(1,spacingU/4),
+              clamp(.50+.56*pixelRatio-gapV*spacingV,0,1)*Math.min(1,spacingV/4));
             const cubeStar=(col===mid&&line===mid)||(mid===4&&(col===2||col===6)&&(line===2||line===6));
             const starPoint=pointIds?board.neighbors[logical].length===3||board.points[logical][0]===0&&board.points[logical][2]===0:
               board.star?board.star(col,line):!isSphere && (isBand ? col%8===0 && line===4 : isCube ? cubeStar : col%6===0&&line%5===0);
-            const star=starPoint&&gapU*gapU+gapV*gapV<.005;
+            const star=starPoint&&gapU*gapU+gapV*gapV<.0058;
             if(wire){
               const owner=territory&&gapU<.14&&gapV<.14&&territory[point];
               if(owner){
@@ -1056,10 +1641,32 @@ function makeModel(canvas, board=boards.torus) {
             const tx=Math.floor((grain?w*ga[0]+wb*gb[0]+wc*gc[0]:u*64)+.5)&(textureWidth-1);
             const ty=Math.floor((grain?w*ga[1]+wb*gb[1]+wc*gc[1]:row*64)+.5)&(textureHeight-1);
             const color=wood[ty*textureWidth+tx];
-            const ink=star ? .85 : grid*.75;
-            r=((color&255)*(1-ink)+82*ink)*light;
-            g=(((color>>8)&255)*(1-ink)+55*ink)*light;
-            blue=((color>>16)*(1-ink)+35*ink)*light;
+            const ink=star ? .97 : grid*.81;
+            let shade=light;
+            // Narrow polished bevels run along the shared edges of the cube.
+            if(isCube){
+              const edge=Math.min(u,row,mid*2-u,mid*2-row)*4.64/(mid*2);
+              if(edge<.07)shade+=.26*(1-edge/.07);
+            }else if(isBand){
+              // A fine buffed edge around the flat part of the ribbon.
+              const margin=Math.min(row,board.rows-1-row)+.42;
+              if(margin<.10)shade+=.19*(1-margin/.10);
+            }
+            // Measure contact in view space so the shadow foreshortens with
+            // the face and stays attached to its stone when rotating.
+            if(shadowScale[point]){
+              const center=centers[point],factor=shadowScale[point];
+              const sx=(x+.5-center[0])*factor,sy=(y+.5-center[1])*factor;
+              const sz=(z-center[2])/frames[point].radius;
+              const distance=sx*sx+sy*sy+sz*sz;
+              const cast=distance-.34*sx-.49*sy+.18*sz;
+              const contact=clamp(1.55-distance,0,1), penumbra=clamp(1.32-cast,0,1);
+              shade*=1-.41*contact*contact-.36*penumbra*penumbra;
+            }
+            const varnish=Math.max(0,shade-1),warm=Math.max(0,.91-shade)*shade*2;
+            r=((color&255)*shade-117*varnish+24*warm)*(1-ink)+48*shade*ink;
+            g=(((color>>8)&255)*shade+42*varnish-16*warm)*(1-ink)+29*shade*ink;
+            blue=((color>>16)*shade+146*varnish-27*warm)*(1-ink)+16*shade*ink;
             if(paired>=0&&logical===paired){
               const ring=gapU*gapU+gapV*gapV;
               if(ring>.17&&ring<.25){r=38*light;g=113*light;blue=100*light;}
@@ -1074,14 +1681,21 @@ function makeModel(canvas, board=boards.torus) {
             }
           }else if(material===4){
             const mark=Math.round(u),gap=Math.abs(u-mark);
-            const inlay=pointIds?Math.abs(row-.25)<.085||gap<(mark%5===0?.07:.025):Math.abs(row-.5)<.12;
-            r=(inlay?228:122)*light;g=(inlay?182:85)*light;blue=(inlay?102:49)*light;
+            const inlay=pointIds?Math.abs(row-.25)<.085||gap<(mark%5===0?.07:.025):Math.abs(row-.5)<.09;
+            const gleam=Math.max(0,light-.90);
+            r=(inlay?252:123)*light+gleam*90;
+            g=(inlay?189:62)*light+gleam*104;
+            blue=(inlay?97:29)*light+gleam*84;
             hits[off]=pointIds&&gap<.46?chart.ids[mark]:-1;
           }else{
             const pole=shape.doubleSidedStones?Math.abs(row):row;
             const dark=material===1, rim=marker && pole>.905 && pole<.963;
             const cross=marker===2 && pole>.7 && (Math.abs(Math.abs(u)-Math.sqrt(Math.max(0,1-row*row)/2))<.10);
-            r=dark?16+light*54:135+light*112; g=dark?23+light*52:142+light*108; blue=dark?24+light*50:133+light*109;
+            const nx=light,ny=w*data[a+6]+wb*data[b+6]+wc*data[c+6],nz=w*data[a+7]+wb*data[b+7]+wc*data[c+7];
+            const length=128/Math.sqrt(nx*nx+ny*ny+nz*nz);
+            const sx=clamp(128+nx*length,0,255)|0,sy=clamp(128+ny*length,0,255)|0;
+            const color=finishes[material][sy*256+sx];
+            r=color&255;g=(color>>8)&255;blue=color>>16;
             if(rim||cross){ r=dark?234:102; g=dark?188:62; blue=dark?106:29; }
             if(marker===4 && pole>.74 && pole<.87){r=234;g=165;blue=57;}
             if(marker===3){
@@ -1100,11 +1714,18 @@ function makeModel(canvas, board=boards.torus) {
     for(let i=0;i<vertices.length;i++){
       const [px,py,pz,wx,wy,wz,x,z]=vertices[i];
       const [nx,ny,nz]=transform(wx,wy,wz);
-      const diffuse=Math.max(0,-.39*nx-.60*ny+.70*nz);
-      const shine=Math.pow(Math.max(0,-.25*nx-.44*ny+.863*nz),23);
-      spindle.projected.set([...project([px,py,pz]),.14+.75*diffuse+.78*shine,x,z],i*6);
+      spindle.projected.set([...project([px,py,pz]),nx,x,z,ny,nz],i*8);
     }
     triangles(spindle,color,j,marker);
+  }
+  function woodLight(nx,ny,nz,x,y){
+    // Two broad light sources and a long, soft highlight of satin varnish.
+    const diffuse=Math.max(0,(-.55*nx-.7*ny+.49*nz+.34)/1.34);
+    const rim=Math.max(0,.86*nx-.46*ny+.22*nz);
+    const gloss=Math.max(0,-.29*nx-.36*ny+.886*nz)**24;
+    const edge=(1-Math.abs(nz))**3;
+    return .53+.54*diffuse+.19*rim**3+.18*gloss+edge*(.15-.06*ny)
+      -.08*(x-offsetX)/image.width-.12*(y-offsetY)/image.height;
   }
   function markWireIntersections(){
     // Give the visible crossings a small click target. The spaces between
@@ -1145,8 +1766,11 @@ function makeModel(canvas, board=boards.torus) {
     territory=score?.territory;
     const selected=hover>=0?hover:state.last;
     paired=pointIds&&board.copies[selected]?.length===2?selected:-1;
-    const box=canvas.getBoundingClientRect(),displayRatio=globalThis.devicePixelRatio||1;
-    const dpr=focal?Math.min(Math.max(1.35,displayRatio),2,Math.sqrt(1800000/Math.max(1,box.width*box.height)))
+    const box=canvas.getBoundingClientRect();
+    // Supersample the silhouette on low-density displays. A raw image buffer
+    // without a display keeps its native pixel coordinates.
+    const displayRatio=globalThis.devicePixelRatio?Math.max(1.35,globalThis.devicePixelRatio):1;
+    const dpr=focal?Math.min(displayRatio,2,Math.sqrt(1800000/Math.max(1,box.width*box.height)))
       :Math.min(displayRatio,1.65,1500/box.width);
     pixelRatio=dpr;
     const width=Math.max(1,Math.round(box.width*dpr)),height=Math.max(1,Math.round(box.height*dpr));
@@ -1169,21 +1793,26 @@ function makeModel(canvas, board=boards.torus) {
     const [pivotX,pivotY]=shape.orbitDiameter?viewPoint([0,-shape.orbitDepth*matrix[7],0]):[(xmax+xmin)/2,(ymax+ymin)/2];
     offsetX=width*(.5+camera.panX)-scale*pivotX;
     offsetY=height*(.50+camera.panY)-scale*pivotY-(focal&&!shape.orbitDiameter?8*dpr:0);
-    centers=frames.map(f=>project(f.p));
+    centers=frames.map((f,i)=>{
+      const center=project(f.p),id=pointIds?pointIds[i]:i;
+      const lens=focal?focal/(focal-center[2]):1;
+      shadowScale[i]=state.board[id]&&!(finished&&dead.has(id))?1/(f.radius*scale*lens):0;
+      return center;
+    });
     let wireChart;
     for(const chart of surfaces){
       const surface=chart.geometry;
       for(let i=0;i<surface.vertices.length;i++){
         const [x,y,z,nx,ny,nz,u,v]=surface.vertices[i], n=transform(nx,ny,nz);
-        const diffuse=Math.max(0,-.43*n[0]-.64*n[1]+.63*n[2]);
-        const cavity=board.id==='torus'?.91+.09*Math.cos(v*tau/board.rows):1;
-        const gloss=.10*Math.pow(Math.max(0,-.22*n[0]-.35*n[1]+.91*n[2]),15);
+        const p=project([x,y,z]);
+        // A curved surface receives less ambient light inside the bend.
+        const cavity=board.id==='torus'?.86+.14*Math.cos(v*tau/board.rows):
+          isBand?1-.25*Math.max(0,-(x*nx+z*nz)/Math.hypot(x,z)):1;
+        const light=woodLight(n[0],n[1],n[2],p[0],p[1]);
         if(chart.backLight){
-          const diffuseBack=Math.max(0,.43*n[0]+.64*n[1]-.63*n[2]);
-          const glossBack=.10*Math.pow(Math.max(0,.22*n[0]+.35*n[1]-.91*n[2]),15);
-          chart.backLight[i]=.65+.49*diffuseBack+glossBack;
+          chart.backLight[i]=woodLight(-n[0],-n[1],-n[2],p[0],p[1]);
         }
-        surface.projected.set([...project([x,y,z]),(.65+.49*diffuse+gloss)*cavity,u,v],i*6);
+        surface.projected.set([...p,light*cavity,u,v],i*6);
       }
       if(camera.cutaway&&chart.belly)wireChart=chart;
       else triangles(surface,chart.rim?4:0,-1,false,chart);
@@ -1194,7 +1823,7 @@ function makeModel(canvas, board=boards.torus) {
       const marker=state.winningPoints?.includes(id)?4:dead.has(id)?2:id===state.last?1:0;
       drawStone(j,state.board[id],marker);
     }
-    if(focal)shadeContacts();
+    if(focal||isBand)shadeContacts();
     if(wireChart)markWireIntersections();
     if(hover>=0 && !state.board[hover] && !finished && state.passes!==2){
       if(pointIds){for(const j of board.copies[hover])drawStone(j,state.turn,3);}
@@ -1238,7 +1867,7 @@ function makeModel(canvas, board=boards.torus) {
 return {makeModel};
 })();
 const module_projective_map=(()=>{
-function makeProjectiveMap(canvas,mini,board,paintStone){
+function makeProjectiveMap(canvas,mini,board,paintStone,paintWood){
   const ctx=canvas.getContext('2d'),dots=board.diskPoints,ids=board.pointIds;
   const curves=board.edges.map(([a,b])=>{
     const p=board.locations[a],q=board.locations[b];
@@ -1249,17 +1878,16 @@ function makeProjectiveMap(canvas,mini,board,paintStone){
   function draw(state,dead,score,hover,finished){
     const {width,height}=canvas.getBoundingClientRect();
     if(!width||!height)return;
-    const density=Math.min(globalThis.devicePixelRatio||1,2);
+    const density=mini?2:Math.min(globalThis.devicePixelRatio||1,2);
     const w=Math.round(width*density),h=Math.round(height*density);
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     ctx.setTransform(w/width,0,0,h/height,0,0);ctx.clearRect(0,0,width,height);
-    cx=width/2;cy=height/2;radius=Math.max(1,Math.min(cx,cy)-(mini?5:28));
+    cx=width/2;cy=height/2;radius=Math.max(1,Math.min(cx,cy)-(mini?8:28));
     function circle(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);}
-    circle(cx,cy,radius+2);
-    const wood=ctx.createLinearGradient(cx-radius,cy-radius,cx+radius,cy+radius);
-    wood.addColorStop(0,mini?'#f3ebd7':'#f1d2a1');wood.addColorStop(1,mini?'#d5c6a3':'#d3a16a');
-    ctx.fillStyle=wood;ctx.fill();ctx.strokeStyle='#ae834e';ctx.lineWidth=mini?1:3;ctx.stroke();
-    ctx.lineWidth=mini?.55:1;ctx.strokeStyle=mini?'#8c8066':'#815e3c';ctx.beginPath();
+    const outer=radius+(mini?3:7);
+    paintWood(ctx,cx-outer,cy-outer,2*outer,2*outer,density,true);
+    circle(cx,cy,radius);ctx.strokeStyle='#704323';ctx.lineWidth=mini?1:1.5;ctx.stroke();
+    ctx.lineWidth=mini?.68:1;ctx.strokeStyle=mini?'#63421f':'#412b1c';ctx.beginPath();
     for(const [a,m,b] of curves){
       ctx.moveTo(cx+radius*a[0],cy+radius*a[1]);ctx.lineTo(cx+radius*m[0],cy+radius*m[1]);ctx.lineTo(cx+radius*b[0],cy+radius*b[1]);
     }
@@ -1271,7 +1899,7 @@ function makeProjectiveMap(canvas,mini,board,paintStone){
       ctx.setLineDash(mini?[2,2]:[4,6]);ctx.strokeStyle='#267466';ctx.lineWidth=mini?.8:1.2;ctx.stroke();ctx.setLineDash([]);
     }
     for(const [i,[x,y]] of dots.entries()){
-      const j=ids[i],xx=cx+radius*x,yy=cy+radius*y,r=.42*radius*spacing[i];
+      const j=ids[i],xx=cx+radius*x,yy=cy+radius*y,r=.45*radius*spacing[i];
       const color=finished&&dead.has(j)?0:state.board[j],preview=j===hover&&!color&&!finished&&state.passes!==2;
       if(pair?.length===2&&j===selected){
         circle(xx,yy,r+Math.max(mini?.8:2,r*.16));ctx.strokeStyle='#216c60';ctx.lineWidth=mini?1:2;ctx.stroke();
@@ -1285,7 +1913,7 @@ function makeProjectiveMap(canvas,mini,board,paintStone){
       if(!mini&&board.copies[j].length===2){
         const number=board.coordinate(j).slice(-2);
         if((Number(number)-1)%5===0||j===selected){
-          ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e1e9df';ctx.font='12px Consolas, monospace';
+          ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#534438';ctx.font='12px Consolas, monospace';
           ctx.fillText(number,cx+(radius+20)*x,cy+(radius+20)*y);
         }
       }
@@ -1324,25 +1952,94 @@ const {boards}=module_practice_boards;
 
 const {makeProjectiveMap}=module_projective_map;
 
+// Each face in an atlas is cut to the same size. Cache the polished wood,
+// including its bevel and shadow, across model rotations and pointer moves.
+function woodFinish(canvas,mini){
+  const plate=canvas.ownerDocument?.createElement('canvas');
+  const pad=mini?4:15,depth=mini?1.4:4;
+  let cachedWidth,cachedHeight,density;
+  return function paint(ctx,x,y,w,h,ratio,disk=false){
+    if(!plate){
+      ctx.fillStyle='#edbd7d';
+      if(disk){ctx.beginPath();ctx.arc(x+w/2,y+h/2,w/2,0,2*Math.PI);ctx.fill();}
+      else ctx.fillRect(x,y,w,h);
+      return;
+    }
+    if(w!==cachedWidth||h!==cachedHeight||ratio!==density){
+      cachedWidth=w;cachedHeight=h;density=ratio;
+      plate.width=Math.ceil((w+2*pad)*ratio);plate.height=Math.ceil((h+2*pad)*ratio);
+      const g=plate.getContext('2d');
+      g.setTransform(ratio,0,0,ratio,pad*ratio,pad*ratio);
+      function outline(offset){
+        g.beginPath();
+        if(disk)g.arc(w/2,h/2+offset,w/2,0,Math.PI*2);
+        else g.roundRect(0,offset,w,h,mini?2:Math.min(6,h*.05));
+      }
+      outline(depth);
+      g.shadowColor='#53280054';g.shadowBlur=(mini?1.8:8)*ratio;g.shadowOffsetY=depth*.6*ratio;
+      const edge=g.createLinearGradient(0,0,w,0);
+      edge.addColorStop(0,'#8e4b25');edge.addColorStop(.14,'#be773e');edge.addColorStop(1,'#85441f');
+      g.fillStyle=edge;g.fill();g.shadowColor='transparent';
+      outline(0);g.save();g.clip();
+      const wood=g.createLinearGradient(0,0,w*.26,h);
+      wood.addColorStop(0,'#f8d59a');wood.addColorStop(.45,'#f2c485');wood.addColorStop(1,'#e3a860');
+      g.fillStyle=wood;g.fillRect(0,0,w,h);
+      // A deterministic cut: paired early and late wood fibres curve together.
+      for(let i=-9;i<h+8;i+=mini?1:1.5){
+        const a=2*Math.sin(i*.13)+Math.sin(i*3.86),b=2*Math.cos(i*.04);
+        g.beginPath();g.moveTo(0,i+a);
+        g.bezierCurveTo(.37*w,i-2*b,.67*w,i+a*1.3+b,w,i+b);
+        g.lineWidth=.35+.27*(1+Math.sin(i*1.17));
+        g.strokeStyle=i%3===0?'#fff3cb43':'#94421223';g.stroke();
+      }
+      g.restore();
+      outline(0);g.strokeStyle='#9e5d28';g.lineWidth=mini?.8:1.25;g.stroke();
+      const shine=g.createLinearGradient(0,0,0,h);
+      shine.addColorStop(0,'#fff4ce');shine.addColorStop(1,'#ffde9e88');
+      g.clip();g.strokeStyle=shine;g.lineWidth=mini?1.7:3.5;g.stroke();
+    }
+    ctx.drawImage(plate,x-pad,y-pad,plate.width/ratio,plate.height/ratio);
+  };
+}
+
 function paintStone(ctx,mini,state,dead,hover,j,xx,yy,r,color,preview){
   const black=(color||state.turn)===1;
-  const fill=ctx.createRadialGradient(xx-r*.33,yy-r*.43,r*.02,xx,yy,r);
-  fill.addColorStop(0,black?'#717c78':'#fffefa');fill.addColorStop(.55,black?'#303a36':'#f1f1e7');fill.addColorStop(1,black?'#141b18':'#bec4bb');
+  if(!preview){
+    const shadow=ctx.createRadialGradient(xx,yy,r*.65,xx+r*.12,yy+r*.21,r*1.23);
+    shadow.addColorStop(0,'#371b0be0');shadow.addColorStop(.56,'#35160565');shadow.addColorStop(1,'#47220c00');
+    ctx.fillStyle=shadow;
+    ctx.beginPath();ctx.arc(xx+r*.12,yy+r*.21,r*1.23,0,2*Math.PI);ctx.fill();
+  }
+  const fill=ctx.createRadialGradient(xx-r*.31,yy-r*.47,0,xx,yy,r);
+  fill.addColorStop(0,black?'#848991':'#ffffff');
+  fill.addColorStop(.23,black?'#3d4148':'#fffefa');
+  fill.addColorStop(.52,black?'#17191d':'#f5f4ef');
+  fill.addColorStop(.83,black?'#050607':'#dedad0');
+  fill.addColorStop(.95,black?'#1e1b1a':'#bdb6ab');
+  fill.addColorStop(1,black?'#0b0909':'#a39a8d');
   ctx.globalAlpha=preview?.55:1;ctx.fillStyle=fill;ctx.beginPath();ctx.arc(xx,yy,r,0,2*Math.PI);ctx.fill();ctx.globalAlpha=1;
+  if(!mini&&!preview){
+    // A reflected softbox, separate from the diffuse shading under the glaze.
+    const reflection=ctx.createRadialGradient(0,0,0,0,0,1);
+    reflection.addColorStop(0,black?'#ffffffab':'#fff');reflection.addColorStop(1,'#ffffff00');
+    ctx.save();ctx.translate(xx-r*.31,yy-r*.48);ctx.rotate(-.48);ctx.scale(.45*r,.22*r);
+    ctx.fillStyle=reflection;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();
+  }
   if(state.winningPoints?.includes(j)){
     ctx.strokeStyle='#eaa539';ctx.lineWidth=mini?1:2;ctx.beginPath();ctx.arc(xx,yy,r*.70,0,2*Math.PI);ctx.stroke();
   }else if(j===state.last||dead.has(j)||j===hover){
-    ctx.strokeStyle=black?'#f4d29d':'#8e603c';ctx.lineWidth=mini?1:1.6;ctx.beginPath();
+    ctx.strokeStyle=black?'#ffdfae':'#405f51';ctx.lineWidth=mini?1.1:Math.max(1.55,r*.125);ctx.beginPath();
     if(dead.has(j)){
       ctx.moveTo(xx-r*.45,yy-r*.45);ctx.lineTo(xx+r*.45,yy+r*.45);
       ctx.moveTo(xx+r*.45,yy-r*.45);ctx.lineTo(xx-r*.45,yy+r*.45);
-    }else{ctx.arc(xx,yy,r*.33,0,2*Math.PI);}
+    }else{ctx.arc(xx,yy,r*.37,0,2*Math.PI);}
     ctx.stroke();
   }
 }
 
 function makeMap(canvas, mini=false, board=boards.torus){
-  if(board.id==='projective')return makeProjectiveMap(canvas,mini,board,paintStone);
+  const paintWood=woodFinish(canvas,mini);
+  if(board.id==='projective')return makeProjectiveMap(canvas,mini,board,paintStone,paintWood);
   const ctx=canvas.getContext('2d'),faceted=Boolean(board.faces),band=board.id==='mobius'||Boolean(board.paperFaces),sphere=board.id==='sphere';
   const faceMid=(board.faceSize-1)/2;
   let panels=[],vertical=false,activeFace=0;
@@ -1351,9 +2048,9 @@ function makeMap(canvas, mini=false, board=boards.torus){
     if(faceted){
       const across=board.atlasColumns-Number(vertical),down=board.faces.length/across,pad=mini?3:14;
       const size=board.faceSize,mid=(size-1)/2;
+      const width=(w-pad*2)/across,height=(h-pad*2)/down;
+      const step=Math.max(1,Math.min((width-(mini?4:15))/size,(height-(mini?6:32))/size));
       return board.faces.map((face,i)=>{
-        const width=(w-pad*2)/across,height=(h-pad*2)/down;
-        const step=Math.min((width-(mini?4:15))/size,(height-(mini?6:32))/size);
         return {id:face.id,nx:size,ny:size,step,name:face.name,
           x:pad+(i%across+.5)*width-mid*step,y:pad+(Math.floor(i/across)+.5)*height-mid*step+(mini?0:7)};
       });
@@ -1362,7 +2059,7 @@ function makeMap(canvas, mini=false, board=boards.torus){
     const names=board.paperFaces??[''];
     const width=vertical?w/names.length:w,height=vertical?h:h/names.length;
     const labelHeight=board.paperFaces?(mini?14:24):0;
-    const step=Math.min((width-(mini?14:50))/nx,(height-labelHeight-(mini?9:66))/ny);
+    const step=Math.max(1,Math.min((width-(mini?14:48))/nx,(height-labelHeight-(mini?9:46))/ny));
     return names.map((name,face)=>({nx,ny,step,name,
       x:(vertical?face*width:0)+(width-(nx-1)*step)/2,
       y:(vertical?0:face*height)+(height+labelHeight-(ny-1)*step)/2+(mini?0:5),
@@ -1371,7 +2068,7 @@ function makeMap(canvas, mini=false, board=boards.torus){
   function draw(state,dead,score,hover,finished){
     const {width,height}=canvas.getBoundingClientRect();
     if(!width||!height)return;
-    const ratio=Math.min(globalThis.devicePixelRatio||1,2);
+    const ratio=mini?2:Math.min(globalThis.devicePixelRatio||1,2);
     if(canvas.width!==Math.round(width*ratio)||canvas.height!==Math.round(height*ratio)){
       canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
     }
@@ -1388,13 +2085,9 @@ function makeMap(canvas, mini=false, board=boards.torus){
     }
     for(const p of panels){
       const {x,y,nx,ny,step}=p;
-      if(!mini){
-        const wood=ctx.createLinearGradient(x,y-step,x,y+ny*step);
-        wood.addColorStop(0,'#efcf9d');wood.addColorStop(1,'#d9ad78');
-        ctx.fillStyle=wood;ctx.fillRect(x-.48*step,y-.48*step,(nx-.04)*step,(ny-.04)*step);
-      }
+      paintWood(ctx,x-.48*step,y-.48*step,(nx-.04)*step,(ny-.04)*step,ratio);
       const bleedX=faceted||band&&vertical?0:.45,bleedY=faceted||band&&!vertical?0:.45;
-      ctx.lineWidth=mini?.65:1;ctx.strokeStyle=mini?'#839580':'#805e3c';
+      ctx.lineWidth=mini?.78:1.05;ctx.strokeStyle=mini?'#65411fd6':'#412b1c';
       ctx.beginPath();
       for(let col=0;col<nx;col++){
         ctx.moveTo(x+col*step,y-bleedY*step);ctx.lineTo(x+col*step,y+(ny-1+bleedY)*step);
@@ -1405,19 +2098,28 @@ function makeMap(canvas, mini=false, board=boards.torus){
       ctx.stroke();
       if(board.paperFaces){
         ctx.font=mini?'11px sans-serif':'bold 14px sans-serif';
-        ctx.fillStyle=mini?'#435a50':'#eff4ed';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#4e3929';ctx.textAlign='center';ctx.textBaseline='middle';
         ctx.fillText(p.name,x+(nx-1)*step/2,y-step*.55-(mini?8:29));
       }
       if(!mini){
-        ctx.font='12px Consolas, monospace';ctx.fillStyle='#e0e8df';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font='12px Consolas, monospace';ctx.fillStyle='#534438';ctx.textAlign='center';ctx.textBaseline='middle';
         if(faceted)ctx.fillText(p.name+(sphere?'区':'面'),x+(nx-1)*step/2,y-step*.55-9);
         else{
-          for(let i=0;i<nx;i++)ctx.fillText((vertical?board.rowLabel:board.columnLabel)(i),x+i*step,y-step*.52-9);
-          for(let i=0;i<ny;i++)ctx.fillText((vertical?board.columnLabel:board.rowLabel)(i),x-step*.58-10,y+i*step);
+          const [col,row]=board.points[hover]??[];
+          const fontSize=Math.max(9,Math.min(12,Math.floor(step*(vertical?.9:.77))));
+          ctx.font=fontSize+'px Consolas, monospace';
+          for(let i=0;i<nx;i++){
+            ctx.fillStyle=i===(vertical?row:col)?'#405f51':'#534438';
+            ctx.fillText((vertical?board.rowLabel:board.columnLabel)(i),x+i*step,y-step*.52-9);
+          }
+          for(let i=0;i<ny;i++){
+            ctx.fillStyle=i===(vertical?col:row)?'#405f51':'#534438';
+            ctx.fillText((vertical?board.columnLabel:board.rowLabel)(i),x-step*.58-10,y+i*step);
+          }
         }
       }
       for(let v=0;v<ny;v++)for(let u=0;u<nx;u++){
-        const j=p.id(u,v),xx=x+u*step,yy=y+v*step,r=step*.40;
+        const j=p.id(u,v),xx=x+u*step,yy=y+v*step,r=step*.45;
         const color=finished&&dead.has(j)?0:state.board[j],preview=j===hover&&!color&&!finished&&state.passes!==2;
         if(seamPartners.includes(j)&&!mini){
           ctx.beginPath();ctx.arc(xx,yy,r*1.15,0,Math.PI*2);ctx.strokeStyle='#246c68';ctx.lineWidth=2;ctx.stroke();
@@ -1431,7 +2133,7 @@ function makeMap(canvas, mini=false, board=boards.torus){
             const cubeStar=(u===faceMid&&v===faceMid)||(faceMid===4&&(u===2||u===6)&&(v===2||v===6));
             const star=board.star?board.star(col,row):sphere?board.neighbors[j].length===3:faceted?cubeStar:band?col%8===0&&row===4:col%6===0&&row%5===0;
             if(star){
-              ctx.beginPath();ctx.arc(xx,yy,Math.max(.7,step*(sphere?.14:.07)),0,2*Math.PI);ctx.fillStyle=sphere?'#a45f37':'#6d5539';ctx.fill();
+              ctx.beginPath();ctx.arc(xx,yy,Math.max(mini?1.18:1.6,step*(sphere?.14:.08)),0,2*Math.PI);ctx.fillStyle=sphere?'#a3482b':'#372414';ctx.fill();
             }
           }
           continue;
@@ -1684,9 +2386,38 @@ function validateSetup(graph,state){
   }
 }
 
-function replay(record,{draft=false}={}){
-  if(record?.format!==recordFormat||![5,7,9].includes(record.size))throw Error('需要六面训练棋谱 topogo-cube/1。');
-  const graph=cubeBoard(record.size), state=graph.rules.fresh();
+// The playing room uses 3D coordinates, while training records use point IDs.
+// Preserve the original scoring separately from the training referee's verdict.
+function fromPlayingRoom(game,graph){
+  if(game.initial!=='empty'||(game.blackKomiStones!==undefined&&game.blackKomiStones!==3.75))
+    throw Error('只支持从空盘开始、黑贴 3.75 子的六面围棋棋谱。');
+  if(!Array.isArray(game.moves)||game.moves.length>10000)throw Error('着手记录缺失或过长。');
+  const ids=new Map(graph.points.map((point,id)=>[point.join(),id]));
+  function pointId(point){
+    if(Array.isArray(point)&&point.length===3&&point.every(Number.isInteger))return ids.get(point.join());
+  }
+  const record=newRecord(game.size);
+  record.moves=game.moves.map((move,i)=>{
+    if(move==='pass')return -1;
+    if(move==='resume')return -2;
+    const id=pointId(move);
+    if(id===undefined)throw Error('第 '+(i+1)+' 手的坐标不在棋盘上。');
+    return id;
+  });
+  const dead=game.dead??[];
+  if(!Array.isArray(dead)||dead.length>graph.points.length)throw Error('死子标记有误。');
+  record.originalGame={dead:dead.map(pointId)};
+  for(const field of ['computerColor','computerModel','endReason','confirmed','result','scoreSource']){
+    if(Object.hasOwn(game,field))record.originalGame[field]=game[field];
+  }
+  return record;
+}
+
+function replay(raw,{draft=false}={}){
+  if(![recordFormat,'cube-go/1'].includes(raw?.format)||![5,7,9].includes(raw.size))
+    throw Error('请使用六面围棋或六面训练棋谱。');
+  const graph=cubeBoard(raw.size), state=graph.rules.fresh();
+  const record=raw.format==='cube-go/1'?fromPlayingRoom(raw,graph):raw;
   if(![1,2].includes(record.turn)||!Array.isArray(record.setup)||!Array.isArray(record.moves))throw Error('棋谱缺少初始局面或行棋记录。');
   if(record.moves.length>10000||record.setup.length>graph.points.length)throw Error('棋谱长度超出范围。');
   state.turn=record.turn;
@@ -1704,7 +2435,13 @@ function replay(record,{draft=false}={}){
     if(typeof next==='string')throw Error('第 '+(i+1)+' 手：'+next);
     history.push(next);
   }
-  return {graph,history};
+  if(record.originalGame){
+    const {dead,confirmed}=record.originalGame, last=history.at(-1);
+    if(!Array.isArray(dead)||dead.some(id=>!Number.isInteger(id)||!last.board[id])||
+       new Set(dead).size!==dead.length||((dead.length||confirmed)&&last.passes!==2))
+      throw Error('原局死子标记或终局状态与着手不符。');
+  }
+  return {graph,history,record};
 }
 
 function reportRound(records){
@@ -1815,16 +2552,57 @@ function problems(graph){
 
 return {problems};
 })();
+const module_stone_sound=(()=>{
+// A short wooden knock and the higher overtones of a stone. No sample download.
+function setupStoneSound(button){
+  const storageKey='topogo.sound';
+  let context,enabled=false;
+  try{enabled=localStorage.getItem(storageKey)==='on';}catch{}
+  if(!window.AudioContext){button.hidden=true;return ()=>{};}
+  function update(){
+    button.setAttribute('aria-pressed',String(enabled));
+    button.title=enabled?'关闭落子音效':'开启落子音效';
+  }
+  function play(color){
+    if(!enabled)return;
+    try{
+      context??=new AudioContext();
+      if(context.state==='suspended')context.resume().catch(()=>{});
+      const now=context.currentTime;
+      for(const [hz,volume,duration] of [[560,.07,.11],[1170,.09,.063],[2440,.05,.029],[4150,.028,.012]]){
+        const tone=context.createOscillator(),amp=context.createGain();
+        tone.frequency.value=hz*(color===1?.94:1.03);
+        amp.gain.setValueAtTime(volume,now);
+        amp.gain.exponentialRampToValueAtTime(.0001,now+duration);
+        tone.connect(amp).connect(context.destination);
+        tone.start(now);tone.stop(now+duration);
+      }
+    }catch{button.hidden=true;enabled=false;}
+  }
+  update();
+  button.onclick=()=>{
+    enabled=!enabled;
+    update();play(1);
+    try{localStorage.setItem(storageKey,enabled?'on':'off');}catch{}
+  };
+  return play;
+}
+
+return {setupStoneSound};
+})();
 const module_training_ui=(()=>{
 const {cubeBoard}=module_practice_boards;
 const {makeModel}=module_torus_model;
 const {makeMap}=module_torus_map;
 const {newRecord,replay,readFight,adjudicate,validateSetup}=module_training_referee;
 const {problems}=module_training_problems;
+const {setupStoneSound}=module_stone_sound;
 
 const $=id=>document.getElementById(id), canvas=$('board'), dead=new Set();
+const stoneSound=setupStoneSound($('sound'));
 let graph,model,map,bank,puzzle,record,history,cursor,hover=-1,view='solid',frame=0,score=null;
 let message='',drag=null,manual=false,recordName='';
+let reviewing=false,original=null;
 const current=()=>history[cursor];
 const setupMode=()=>['0','1','2'].includes($('tool').value);
 const key=size=>'topogo.training.v1.'+size;
@@ -1840,8 +2618,29 @@ function paint(){
 }
 function repaint(){if(!frame)frame=requestAnimationFrame(paint);}
 function save(){
-  try{localStorage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,recordName,puzzle:puzzle?.id,line:$('line').value}));}
+  // Opening a game from the playing room must not overwrite a training draft.
+  try{
+    const storage=reviewing?sessionStorage:localStorage;
+    storage.setItem(key(record.size),JSON.stringify({record,cursor,view,manual,recordName,original,puzzle:puzzle?.id,line:$('line').value}));
+  }
   catch{message='浏览器无法保存，导出棋谱可保留这次变化。';}
+}
+function describeGame(game){
+  if(!game)return '';
+  const details=['原局'];
+  if(game.computerColor==='white'||game.computerColor==='black'){
+    const version=game.computerModel?.version;
+    const opponent=typeof version==='string'?version:'电脑';
+    details.push(opponent+(game.computerColor==='white'?' 执白':' 执黑'));
+  }
+  if(game.endReason==='manual')details.push('手动结束');
+  else if(game.confirmed===3&&typeof game.result==='string'){
+    details.push(game.result);
+    if(game.scoreSource==='manual')details.push('人工确认');
+    if(game.scoreSource==='referee')details.push('裁判核实');
+  }else details.push('未定胜负');
+  if(game.dead.length)details.push('标死 '+game.dead.length+' 子');
+  return details.join(' · ');
 }
 function render(){
   const s=current(),end=s.passes===2;
@@ -1849,8 +2648,13 @@ function render(){
   for(const mode of ['flat','solid'])$(mode).setAttribute('aria-pressed',String(view===mode));
   for(const btn of document.querySelectorAll('[data-size]'))btn.setAttribute('aria-pressed',String(+btn.dataset.size===record.size));
   $('summary').textContent='每面 '+record.size+' × '+record.size+' · 全盘 '+graph.points.length+' 个交点 · 黑贴 3.75 子';
-  $('position-title').textContent=puzzle?.title||recordName||'自由摆棋';
-  $('note').textContent=puzzle?.note||(recordName?'拖动棋盘下方的进度条复盘，也可从当前手数继续试下。':'点击交点试下，或选择摆子工具设置起始局面。');
+  $('position-title').textContent=original?'试下变化':puzzle?.title||recordName||'自由摆棋';
+  $('record-info').textContent=describeGame(record.originalGame);
+  $('record-info').hidden=!record.originalGame;
+  $('return-record').hidden=!original&&!reviewing;
+  $('return-record').lastChild.textContent=original?'回到原谱':'返回训练';
+  $('note').textContent=puzzle?.note||(recordName?'拖动进度条逐手复盘。试下后可回到原谱。':'点击交点试下，或选择摆子工具设置起始局面。');
+  if(original)$('note').textContent='正在试下。点击「回到原谱」可返回第 '+original.cursor+' 手。';
   $('problem').value=puzzle?.id??'';
   $('reference').disabled=!puzzle;
   $('line-row').hidden=!puzzle?.alternative;
@@ -1871,28 +2675,47 @@ function render(){
       const prisoners=dead.size?'叉号标出 '+dead.size+' 颗已证死子，已从数子中移除。':'';
       $('count-text').textContent=(result.status==='seki'?'双活。':'')+score.result+'。'+prisoners+'面积差（黑减白，含贴点）'+result.labels.marginPoints+' 点。空点小方块表示黑空或白空，公空 '+score.space[0]+' 点。';
     }else $('count-text').textContent=advice[result.status]+' 本局暂不生成终局标签。';
+    if(record.originalGame)$('count-text').textContent='训练裁判复核 · '+$('count-text').textContent;
   }
   $('notice').textContent=message;
   repaint();
 }
-function install(raw,position=0){
-  const parsed=replay(raw,{draft:true});
+function useReplay(parsed,position){
+  const raw=parsed.record;
   record={...newRecord(raw.size),setup:raw.setup.map(p=>p.slice()),turn:raw.turn,moves:raw.moves.slice()};
+  if(raw.originalGame)record.originalGame=raw.originalGame;
   history=parsed.history;cursor=Math.min(history.length-1,Math.max(0,Number.isInteger(position)?position:0));hover=-1;
 }
-function boardSize(size){
+function install(raw,position=0){
+  useReplay(replay(raw,{draft:true}),position);
+}
+function configureBoard(size){
   graph=cubeBoard(size);model=makeModel(canvas,graph);map=makeMap(canvas,false,graph);bank=problems(graph);
   $('problem').replaceChildren(new Option('自由摆棋',''),...bank.map(p=>new Option(p.title,p.id)));
-  puzzle=null;manual=false;recordName='';view='solid';message='';$('tool').value='play';$('line').value='main';
-  install(newRecord(size));
+  original=null;puzzle=null;manual=false;recordName='';view='solid';message='';$('tool').value='play';$('line').value='main';
+}
+function updateAddress(){
+  window.history.replaceState(null,'','#'+(reviewing?'review-':'')+record.size);
+}
+function boardSize(size,review=false){
+  configureBoard(size);
+  reviewing=review;
   try{
-    const data=JSON.parse(localStorage.getItem(key(size)));
+    const storage=reviewing?sessionStorage:localStorage;
+    const data=JSON.parse(storage.getItem(key(size)));
     if(data?.record?.size===size){
+      if(data.original?.record?.size===size){
+        replay(data.original.record);
+        original=data.original;
+      }
       install(data.record,data.cursor);puzzle=bank.find(p=>p.id===data.puzzle)??null;manual=Boolean(data.manual);
       recordName=typeof data.recordName==='string'?data.recordName:'';
       view=data.view==='flat'?'flat':'solid';$('line').value=data.line==='alt'?'alt':'main';
-    }
-  }catch{message='本机棋谱无法读取，已打开空盘。';}
+    }else install(newRecord(size));
+  }catch{
+    original=null;install(newRecord(size));
+    message='本机棋谱无法读取，已打开空盘。';
+  }
   render();
 }
 function replaceOK(){return !manual||confirm('替换当前训练局面？可先取消并导出棋谱。');}
@@ -1900,21 +2723,31 @@ function loadProblem(id){
   if(!replaceOK()){render();return;}
   puzzle=bank.find(p=>p.id===id)??null;
   install(puzzle?.record??newRecord(graph.faceSize));
-  manual=false;recordName='';message='';$('tool').value='play';$('line').value='main';
+  original=null;manual=false;recordName='';message='';$('tool').value='play';$('line').value='main';
   if(puzzle)view='flat';
   save();render();
 }
 function jump(i){
   cursor=i;hover=-1;message='';$('tool').value='play';save();render();
 }
+function beginVariation(){
+  if(!recordName||original)return;
+  original={record,cursor,name:recordName,manual};
+  record={...record,moves:record.moves.slice()};
+  delete record.originalGame;
+}
+function changeSetup(raw){
+  beginVariation();
+  install(raw);puzzle=null;recordName='';manual=true;message='';save();render();
+}
 function move(point){
   if(setupMode()&&point>=0){
     const s=current();
-    if(record.moves.length&&!confirm('以当前画面为新起点摆棋？这会清除本条着手记录。'))return;
+    if(record.moves.length&&(!recordName||original)&&!confirm('以当前画面为新起点摆棋？这会清除本条着手记录。'))return;
     const board=s.board.slice();board[point]=Number($('tool').value);
     const raw=newRecord(record.size);raw.setup=Array.from(board.entries()).filter(([,v])=>v);
     raw.turn=record.moves.length?s.turn:record.turn;
-    install(raw);puzzle=null;recordName='';manual=true;message='';save();render();return;
+    changeSetup(raw);if(board[point])stoneSound(board[point]);return;
   }
   if($('tool').value==='read'&&point>=0){
     try{validateSetup(graph,history[0]);}catch(e){message=e.message;render();return;}
@@ -1930,15 +2763,33 @@ function move(point){
   const stack=history.slice(0,cursor+1), next=graph.rules.advance(stack,point);
   if(typeof next==='string'){message=next;render();return;}
   if(cursor<record.moves.length&&record.moves[cursor]===point){jump(cursor+1);return;}
-  if(cursor<record.moves.length&&manual&&!confirm('从这一手另走，会替换后续变化。继续？'))return;
+  if(recordName&&!original)beginVariation();
+  else if(cursor<record.moves.length&&manual&&!confirm('从这一手另走，会替换后续变化。继续？'))return;
   record.moves.splice(cursor,record.moves.length-cursor,point);
+  if(point>=0)stoneSound(next.board[point]);
   history=[...stack,next];manual=true;jump(cursor+1);
 }
 for(const btn of document.querySelectorAll('[data-size]'))btn.onclick=()=>{
   const size=Number(btn.dataset.size);if(size===record.size)return;
-  save();boardSize(size);window.history.replaceState(null,'','#'+size);
+  save();boardSize(size);updateAddress();
+};
+$('return-record').onclick=()=>{
+  if(original){
+    install(original.record,original.cursor);
+    recordName=original.name;manual=original.manual;original=null;
+    $('tool').value='play';message='';save();render();
+  }else if(reviewing&&replaceOK()){
+    boardSize(record.size);updateAddress();
+  }
 };
 for(const mode of ['flat','solid'])$(mode).onclick=()=>{view=mode;hover=-1;save();render();};
+$('reset').onclick=()=>{model.reset();hover=-1;repaint();};
+canvas.addEventListener('wheel',event=>{
+  if(view!=='solid')return;
+  event.preventDefault();
+  model.camera.zoom=Math.min(2.5,Math.max(.7,model.camera.zoom*Math.exp(-Math.sign(event.deltaY)*.085)));
+  hover=-1;repaint();
+},{passive:false});
 $('blank').onclick=()=>loadProblem('');
 $('problem').onchange=()=>loadProblem($('problem').value);
 function reference(){
@@ -1954,23 +2805,30 @@ $('tool').onchange=()=>{message='';render();};
 $('side').onchange=()=>{
   if(record.moves.length&&!confirm('将当前局面设为新起点并指定先后手？')){render();return;}
   const raw=newRecord(record.size);raw.turn=Number($('side').value);raw.setup=Array.from(current().board.entries()).filter(([,v])=>v);
-  install(raw);puzzle=null;recordName='';manual=true;save();render();
+  changeSetup(raw);
 };
 $('pass').onclick=()=>move(-1);$('resume').onclick=()=>move(-2);
 $('import').onclick=()=>$('file').click();
+function openRecord(parsed,name,fromLink=false){
+  useReplay(parsed,fromLink?parsed.record.moves.length:0);
+  original=null;puzzle=null;recordName=name;manual=!fromLink;
+  $('tool').value='play';view='flat';
+  message=fromLink?'':'已导入 '+record.moves.length+' 手，终局标签将按实际着手重新计算。';
+  save();updateAddress();
+}
 $('file').onchange=async()=>{
   const file=$('file').files[0];$('file').value='';if(!file)return;
   try{
     if(file.size>2*1024*1024)throw Error('棋谱超过 2 MB。');
-    const raw=JSON.parse(await file.text());replay(raw);
-    if(raw.size===record.size&&!replaceOK())return;
-    if(raw.size!==record.size){
-      const original=record.size;save();boardSize(raw.size);
-      if(!replaceOK()){boardSize(original);return;}
+    const parsed=replay(JSON.parse(await file.text()));
+    const size=parsed.record.size;
+    if(size===record.size&&!replaceOK())return;
+    if(size!==record.size){
+      const previousSize=record.size, wasReviewing=reviewing;
+      save();boardSize(size);
+      if(!replaceOK()){boardSize(previousSize,wasReviewing);return;}
     }
-    install(raw);manual=true;puzzle=null;recordName=file.name.replace(/\.json$/i,'')||'导入棋谱';$('tool').value='play';view='flat';
-    window.history.replaceState(null,'','#'+record.size);
-    message='已导入 '+record.moves.length+' 手，终局标签将按实际着手重新计算。';save();
+    openRecord(parsed,file.name.replace(/\.json$/i,'')||'导入棋谱');
   }catch(e){message='导入失败。'+e.message;}
   render();
 };
@@ -2008,11 +2866,31 @@ canvas.onkeydown=e=>{
   if(dir){e.preventDefault();view='flat';render();paint();hover=map.move(Math.max(0,hover),...dir);repaint();}
   else if((e.key==='Enter'||e.key===' ')&&hover>=0){e.preventDefault();move(hover);}
 };
-const requested=Number(location.hash.slice(1));
-boardSize([5,7,9].includes(requested)?requested:5);
+function openBoard(){
+  const hash=location.hash.slice(1);
+  if(hash.startsWith('review=')){
+    try{
+      const parsed=replay(JSON.parse(decodeURIComponent(hash.slice(7))));
+      reviewing=true;
+      configureBoard(parsed.record.size);
+      openRecord(parsed,'实战复盘',true);
+    }catch(error){
+      boardSize(5);updateAddress();
+      message='复盘失败。'+error.message;
+    }
+    render();return;
+  }
+  const review=hash.startsWith('review-');
+  const size=Number(review?hash.slice(7):hash);
+  boardSize([5,7,9].includes(size)?size:5,review);
+}
+openBoard();
+window.addEventListener('hashchange',openBoard);
 new ResizeObserver(repaint).observe(canvas);
 
 return {};
 })();
 })();
-</script></body></html>
+</script>
+</body>
+</html>

@@ -10,17 +10,18 @@ export async function practicePage(training=false){
     ['sphere-game','sphere'],['projective-game','projective'],['gomoku','createGomokuRules'],['practice-boards','boards,cubeBoard'],['practice-geometry','mesh,boardShape'],['torus-model','makeModel'],['projective-map','makeProjectiveMap'],['torus-map','makeMap']
   ];
   const workerModules=modules.slice(0,6);
+  const cubeModels=[['cube-model-version','cubeModel'],['cube-models','cubeModel,cubeR5B,matchesCubeAsset']];
   const entry=training?'training-ui':'torus';
   modules.push(['training-referee','newRecord,replay,readFight,adjudicate,validateSetup']);
   if(training)modules.push(['training-problems','problems']);
   else{
     modules.splice(1,0,['go-ai','chooseGoMove,rankGoMoves'],['go-search','searchGoMove'],['gomoku-ai','chooseGomokuMove'],['ai-worker','createComputerWorker']);
-    modules.push(['cube-model-version','cubeModel'],['cube-opponent','loadCubeWeights,cubeWorker']);
+    modules.push(...cubeModels,['cube-opponent','loadCubeWeights,cubeWorker']);
   }
-  modules.push([entry,'']);
+  modules.push(['stone-sound','setupStoneSound'],[entry,'']);
   const script=await bundle(modules);
   const worker=training?'':await bundle([...workerModules,['training-referee','adjudicate'],['search','chainLiberties,searchPosition,pickMove'],
-    ['cube-model-version','cubeModel'],['cube-network','createCubeNetwork'],['cube-worker','']]);
+    ...cubeModels,['cube-network','createCubeNetwork'],['cube-worker','']]);
   const css=await read('torus.css');
   const trainingCss=training?await read('training.css'):'';
   return (await read(training?'training.html':'torus.html')).replace('<link rel="stylesheet" href="./torus.css">',()=>'<style>'+css+'</style>')
